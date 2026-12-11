@@ -21,9 +21,9 @@ Repository settings:
 ## 2. Supabase project (new, dedicated)
 
 1. Create a new project (region close to your readers, e.g. Mumbai `ap-south-1` for India). Save the database password in a password manager.
-2. Dashboard **Connect** button → connection strings (replace `[YOUR-PASSWORD]`):
+2. Dashboard **Connect** button → connection strings (replace `[YOUR-PASSWORD]`, **including the square brackets**, with the password):
    - **Session pooler** (port 5432) → `DATABASE_URL_DIRECT`, used for migrations, seed and `admin:grant`. Prefer it over the direct `db.<ref>.supabase.co` host, which is IPv6-only unless you buy the IPv4 add-on.
-   - **Transaction pooler** (port 6543) → `DATABASE_URL`, with `DATABASE_POOLER=true`.
+   - **Transaction pooler** (port 6543) → `DATABASE_URL`, with `DATABASE_POOLER=true`. This flag is required: besides turning off prepared statements, it turns off postgres.js query pipelining, which Supavisor does not support (pipelined queries never return and every page hangs until the 300 s function timeout).
 3. Run migrations and the seed from your machine:
    ```bash
    npm run db:migrate        # uses DATABASE_URL_DIRECT; Supabase already has auth.*, so the local shim is skipped
@@ -31,15 +31,16 @@ Repository settings:
    npm run jobs:run -- ingest --force
    ```
 4. **Authentication → Providers → Email:** enabled, **Confirm email: ON** (required. `ADMIN_EMAILS` promotes verified emails only).
-5. **Authentication → URL configuration:** Site URL = production URL; add `https://<your-domain>/auth/confirm` to the redirect allow-list (plus preview URLs if you test auth on previews).
+5. **Authentication → URL configuration:** Site URL = production URL; add `https://<your-domain>/**` (and `http://localhost:3000/**` for local testing) to the redirect allow-list.
 6. **Authentication → Email templates:** keep the defaults (they link to the redirect URL above), or use `{{ .SiteURL }}/auth/confirm?token_hash={{ .TokenHash }}&type=email`.
-7. Configure custom SMTP before launch (Supabase's built-in mailer is rate-limited and meant for testing).
+7. Configure custom SMTP before launch. Supabase's built-in mailer is rate-limited and by default only delivers to your project team's addresses, so other people signing up get no confirmation email.
 8. Keep the **secret (service-role) key unused**: RocNews connects with the database URL and enforces RLS itself through `withUser()`.
 9. **Data API (recommended):** RocNews never calls PostgREST. In **Settings → Data API**, disable the Data API (or remove `public` from the exposed schemas). RLS already protects every table; this also stops anyone posting correction reports directly to the REST endpoint, which would bypass the app's rate limits.
 
 ## 3. Vercel project (new)
 
-1. Import the GitHub repository as a **new** project (framework preset: Next.js). Do not attach it to an existing project or domain.
+1. Import the GitHub repository as a **new** project (framework preset: Next.js). Do not attach it to an existing project or domain. `vercel.json` pins `"framework": "nextjs"`, because a project created with `vercel project add` has no preset and the deploy fails looking for a `public` output folder.
+   `vercel.json` also pins functions to `bom1` (Mumbai), next to a Supabase project in `ap-south-1`. If your database is elsewhere, change `regions` to the nearest Vercel region: every page makes several queries, so a cross-continent hop adds seconds.
 2. Environment variables (Production; set Preview separately with a **separate** Supabase project or branch):
 
 | Variable | Value |

@@ -19,7 +19,8 @@ loadEnv();
 export async function seed(url, { log = console.log } = {}) {
   // Transaction poolers (Supabase port 6543) don't support prepared statements.
   const pooled = url === process.env.DATABASE_URL && process.env.DATABASE_POOLER === 'true';
-  const sql = postgres(url, { max: 1, prepare: !pooled, onnotice: () => {} });
+  // Behind a transaction pooler: no prepared statements and no pipelining (see lib/db connectionOptions).
+  const sql = postgres(url, { max: 1, prepare: !pooled, ...(pooled ? { max_pipeline: 1 } : {}), onnotice: () => {} });
   try {
     await sql.begin(async (tx) => {
       // Categories (parents first)
