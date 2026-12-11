@@ -33,12 +33,25 @@ Rate limit: 8/hour per IP anonymous, 30/hour per signed-in user (`429`).
 ```
 Every citation number refers to an entry in `sources`. Invalid citations are removed before the response is sent, and facts left with no valid citation are dropped.
 
+### `POST /api/push/subscribe` · `DELETE /api/push/subscribe`
+Saves (or removes) this browser's push subscription. Same-origin only (`403` otherwise); needs reading access (`401`/`402`-style errors from the reader gate);
+`503` when VAPID keys are not set; rate limit 30 per 10 minutes per user. Body `{ "endpoint": "https://…", "keys": { "p256dh": "…", "auth": "…" } }`
+(base64url keys; HTTPS endpoint only). Saving removes the reader's other endpoints, so only the active device gets alerts.
+
+### `POST /api/push/test`
+Sends a test alert to the reader's own device. Same-origin only; rate limit 5 per 10 minutes. `502` if the device cannot be reached.
+
+### `POST /api/billing/webhook`
+Called by Dodo Payments, not by browsers. Verifies the Standard Webhooks signature (`webhook-id`, `webhook-timestamp`, `webhook-signature`; ±5 minutes)
+with `DODO_PAYMENTS_WEBHOOK_KEY`. `401` for a missing or bad signature, `413` above 512 KB, `503` when billing is not configured,
+`500` on a processing error (so Dodo retries). Each webhook id is processed once.
+
 ## Protected endpoint
 
 ### `GET|POST /api/cron/<job>`
 Header `Authorization: Bearer <CRON_SECRET>`; anything else returns `401`.
 - `tick`: runs every due job within a time budget, then returns `{ ok, results: [{ job, status, summary }] }`.
-- `<job>`: one of `ingest`, `notifications`, `enrich`, `opportunity_status`, `deadline_reminders`, `opportunity_monitor`, `sports_sync`, `daily_brief`, `email_digest`, `maintenance`. Returns `500` if the job failed and `404` for unknown names.
+- `<job>`: one of `ingest`, `notifications`, `enrich`, `opportunity_status`, `deadline_reminders`, `opportunity_monitor`, `push`, `daily_brief`, `email_digest`, `maintenance`. Returns `500` if the job failed and `404` for unknown names.
 
 ## Auth callbacks
 
@@ -49,7 +62,8 @@ Redirects to `next` (same-origin only) or to `/signin?error=link`.
 
 | Module | Actions |
 |---|---|
-| `app/actions/auth.js` | `signUpAction`, `signInAction`, `signOutAction`, `forgotPasswordAction`, `changePasswordAction` |
+| `app/actions/auth.js` | `signUpAction`, `signInAction`, `signOutAction`, `claimDeviceAction`, `forgotPasswordAction`, `changePasswordAction` |
+| `app/actions/billing.js` | `startCheckout` (creates a Dodo checkout link; refuses if the reader already has access), `openBillingPortal` |
 | `app/actions/user.js` | `toggleBookmark`, `updateBookmarkNote`, `createCollection`, `deleteCollection`, `addToCollection`, `removeFromCollection`, `setTracking`, `toggleFollow`, `savePreferences`, `applyPreset`, `saveProfile`, `markNotificationRead`, `markAllNotificationsRead`, `deleteNotification`, `deleteAccount` |
 | `app/actions/feedback.js` | `submitReport` |
 | `app/actions/admin.js` | `updateSource`, `fetchSourceNow`, `setStoryStatus`, `editStory`, `mergeStory`, `saveOpportunity`, `dismissCandidate`, `acceptCandidate`, `resolveReport`, `setUserRole` (admin), `runJobNow` (admin) |

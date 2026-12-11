@@ -1,4 +1,5 @@
 import Link from 'next/link';
+import { requireReader } from '@/lib/access';
 import { briefArchive, latestBrief } from '@/lib/data/misc';
 import { formatDate, formatDateTime, timeAgo } from '@/lib/format';
 import { STATUS_META } from '@/lib/opportunities/status';
@@ -43,6 +44,7 @@ function Section({ n, title, children }) {
 
 export default async function BriefPage({ searchParams }) {
   const sp = await searchParams;
+  await requireReader('/brief');
   const date = typeof sp.date === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(sp.date) ? sp.date : null;
   const [brief, archive] = await Promise.all([latestBrief('global', date), briefArchive(14)]);
   if (!brief) {

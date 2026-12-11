@@ -1,0 +1,295 @@
+import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
+import { randomUUID } from 'node:crypto';
+import { createUser, db, deleteUsers, ensureCategories, hasTestDb } from './helpers.js';
+
+// Request cookies (device binding) and the push network call are the only fakes.
+const { jar, sent } = vi.hoisted(() => ({ jar: new Map(), sent: [] }));
+vi.mock('next/headers', () => ({
+  cookies: async () => ({
+    get: (name) => (jar.has(name) ? { name, value: jar.get(name) } : undefined),
+    set: (name, value) => jar.set(name, value),
+    delete: (name) => jar.delete(name),
+  }),
+  headers: async () => new Headers(),
+}));
+vi.mock('web-push', () => ({
+  sendNotification: vi.fn(async (sub, body) => {
+    if (sub.endpoint.includes('gone')) throw Object.assign(new Error('Gone'), { statusCode: 410 });
+    sent.push({ endpoint: sub.endpoint, payload: JSON.parse(body) });
+    return { statusCode: 201 };
+  }),
+}));
+
+const env = {
+  PAYWALL_ENABLED: 'true',
+  SESSION_SECRET: 'integration-test-secret-integration-test-secret',
+  DEVICE_LIMIT: '',
+  NEXT_PUBLIC_VAPID_PUBLIC_KEY: 'test-public',
+  VAPID_PRIVATE_KEY: 'test-private',
+  VAPID_SUBJECT: 'https://example.test/contact',
+};
+
+describe.skipIf(!hasTestDb)('billing, devices and push (integration)', () => {
+  let sql, closeDb;
+  const users = [];
+  const saved = {};
+  const tag = randomUUID().slice(0, 8);
+
+  beforeAll(async () => {
+    for (const [k, v] of Object.entries(env)) {
+      saved[k] = process.env[k];
+      process.env[k] = v;
+    }
+    const mod = await db();
+    sql = mod.getSql();
+    closeDb = mod.closeDb;
+    await ensureCategories(sql);
+  });
+
+  afterAll(async () => {
+    await sql`delete from stories where slug like ${`itest-${tag}-%`}`;
+    await deleteUsers(sql, users);
+    for (const [k, v] of Object.entries(saved)) {
+      if (v === undefined) delete process.env[k];
+      else process.env[k] = v;
+    }
+    await closeDb?.();
+  });
+
+  const newUser = async (role) => {
+    const id = await createUser(sql, role);
+    users.push(id);
+    return id;
+  };
+
+  describe('webhooks', () => {
+    let handleWebhook, readingAccess;
+    beforeAll(async () => {
+      ({ handleWebhook } = await import('../../lib/billing/webhook.js'));
+      ({ readingAccess } = await import('../../lib/billing/access.js'));
+    });
+    const ev = (type, data, timestamp) => ({ type, timestamp, data });
+    const sub = (userId, over = {}) => ({
+      subscription_id: `sub_${userId.slice(0, 8)}`,
+      status: 'active',
+      product_id: 'pdt_x',
+      next_billing_date: new Date(Date.now() + 30 * 86400000).toISOString(),
+      cancel_at_next_billing_date: false,
+      customer: { customer_id: `cus_${userId.slice(0, 8)}`, email: `itest-${userId}@example.test` },
+      metadata: { user_id: userId },
+      ...over,
+    });
+
+    it('activates access once, ignores duplicates and stale events', async () => {
+      const u = await newUser();
+      const reader = { id: u, role: 'reader' };
+      expect((await readingAccess(reader)).reason).toBe('no_subscription');
+
+      const t1 = new Date(Date.now() - 60_000).toISOString();
+      const t0 = new Date(Date.now() - 120_000).toISOString();
+      expect(await handleWebhook(sql, { id: `wh_${u}_1`, event: ev('subscription.active', sub(u), t1) })).toMatchObject({ result: 'applied' });
+      expect(await handleWebhook(sql, { id: `wh_${u}_1`, event: ev('subscription.active', sub(u), t1) })).toEqual({ result: 'duplicate' });
+      expect((await readingAccess(reader)).reason).toBe('subscribed');
+
+      // An older "expired" event delivered late must not undo the newer activation.
+      expect(await handleWebhook(sql, { id: `wh_${u}_0`, event: ev('subscription.expired', sub(u, { status: 'expired' }), t0) })).toEqual({ result: 'stale' });
+      expect((await readingAccess(reader)).ok).toBe(true);
+
+      const t2 = new Date().toISOString();
+      await handleWebhook(sql, { id: `wh_${u}_2`, event: ev('subscription.expired', sub(u, { status: 'expired' }), t2) });
+      expect((await readingAccess(reader)).reason).toBe('lapsed');
+    });
+
+    it('keeps access after cancelling until the period end', async () => {
+      const u = await newUser();
+      const end = new Date(Date.now() + 5 * 86400000).toISOString();
+      await handleWebhook(sql, { id: `wh_${u}_c`, event: ev('subscription.cancelled', sub(u, { status: 'cancelled', next_billing_date: end }), new Date().toISOString()) });
+      const access = await readingAccess({ id: u, role: 'reader' });
+      expect(access.ok).toBe(true);
+      expect(access.subscription.status).toBe('cancelled');
+    });
+
+    it('a late event from an old subscription does not replace an active one', async () => {
+      const u = await newUser();
+      await handleWebhook(sql, { id: `wh_${u}_new`, event: ev('subscription.active', sub(u, { subscription_id: `sub_new_${tag}` }), new Date().toISOString()) });
+      const res = await handleWebhook(sql, { id: `wh_${u}_old`, event: ev('subscription.expired', sub(u, { subscription_id: `sub_old_${tag}`, status: 'expired' }), new Date().toISOString()) });
+      expect(res).toEqual({ result: 'superseded' });
+      const [row] = await sql`select subscription_id, status from subscriptions where user_id = ${u}`;
+      expect(row).toEqual({ subscription_id: `sub_new_${tag}`, status: 'active' });
+    });
+
+    it('matches by email when metadata is missing, and logs unknown payers without a row', async () => {
+      const u = await newUser();
+      const res = await handleWebhook(sql, { id: `wh_${u}_e`, event: ev('subscription.active', sub(u, { metadata: {} }), new Date().toISOString()) });
+      expect(res.result).toBe('applied');
+      const stranger = await handleWebhook(sql, {
+        id: `wh_stranger_${tag}`,
+        event: ev('subscription.active', { ...sub(randomUUID()), metadata: {}, customer: { customer_id: `cus_none_${tag}`, email: `nobody-${tag}@example.test` } }, new Date().toISOString()),
+      });
+      expect(stranger).toEqual({ result: 'unmatched' });
+      const [{ n }] = await sql`select count(*)::int as n from billing_events where id = ${`wh_stranger_${tag}`}`;
+      expect(n).toBe(1);
+    });
+
+    it('records payment events but ignores them for access', async () => {
+      expect(await handleWebhook(sql, { id: `wh_pay_${tag}`, event: ev('payment.succeeded', { payment_id: 'pay_1' }, new Date().toISOString()) })).toMatchObject({ result: 'ignored' });
+    });
+
+    it('staff read without a subscription', async () => {
+      const admin = await newUser('admin');
+      expect((await readingAccess({ id: admin, role: 'admin' })).reason).toBe('staff');
+    });
+  });
+
+  describe('one device per account', () => {
+    let registerDevice, releaseDevice, deviceState, currentDeviceId;
+    beforeAll(async () => {
+      ({ registerDevice, releaseDevice, deviceState, currentDeviceId } = await import('../../lib/auth/devices.js'));
+    });
+    beforeEach(() => jar.clear());
+
+    it('a new device signs the old one out; the same browser can sign back in freely', async () => {
+      const u = await newUser();
+      const reader = { id: u, role: 'reader' };
+      const a = await registerDevice(u, { userAgent: 'Mozilla/5.0 (Linux; Android 15) Chrome/140' });
+      expect(a).toMatchObject({ ok: true, replaced: 0 });
+      const phoneCookie = new Map(jar);
+      expect(await deviceState(reader)).toBe('ok');
+
+      // Sign out and back in on the same phone: same device, no switch used.
+      await releaseDevice(u);
+      const again = await registerDevice(u);
+      expect(again).toMatchObject({ ok: true, deviceId: a.deviceId, kept: true });
+
+      jar.clear(); // a laptop
+      expect(await deviceState(reader)).toBe('missing');
+      const b = await registerDevice(u, { userAgent: 'Mozilla/5.0 (Windows NT 10.0) Edg/140' });
+      expect(b).toMatchObject({ ok: true, replaced: 1 });
+      expect(await currentDeviceId(u)).toBe(b.deviceId);
+
+      // Back on the phone: it was signed out by the laptop.
+      jar.clear();
+      for (const [k, v] of phoneCookie) jar.set(k, v);
+      expect(await deviceState(reader)).toBe('revoked');
+      const [{ n }] = await sql`select count(*)::int as n from user_devices where user_id = ${u} and revoked_at is null`;
+      expect(n).toBe(1);
+    });
+
+    it('allows five new devices in 30 days, then refuses with the next date', async () => {
+      const u = await newUser();
+      for (let i = 0; i < 5; i += 1) {
+        jar.clear();
+        expect((await registerDevice(u)).ok).toBe(true);
+      }
+      jar.clear();
+      const sixth = await registerDevice(u);
+      expect(sixth.ok).toBe(false);
+      expect(sixth.error).toBe('limit');
+      expect(new Date(sixth.nextAt).getTime()).toBeGreaterThan(Date.now() + 29 * 86400000);
+    });
+
+    it('switching device removes the old device’s push subscription', async () => {
+      const u = await newUser();
+      const a = await registerDevice(u);
+      await sql`insert into push_subscriptions (user_id, device_id, endpoint, p256dh, auth) values (${u}, ${a.deviceId}, ${`https://push.example/${u}`}, 'k', 'a')`;
+      jar.clear();
+      await registerDevice(u);
+      const [{ n }] = await sql`select count(*)::int as n from push_subscriptions where user_id = ${u}`;
+      expect(n).toBe(0);
+    });
+
+    it('staff are exempt', async () => {
+      const admin = await newUser('editor');
+      expect(await registerDevice(admin)).toMatchObject({ ok: true, deviceId: null });
+      expect(await deviceState({ id: admin, role: 'editor' })).toBe('exempt');
+    });
+  });
+
+  describe('alerts and push', () => {
+    let runStoryNotifications, runPushAlerts;
+    beforeAll(async () => {
+      ({ runStoryNotifications } = await import('../../lib/notifications/index.js'));
+      ({ runPushAlerts } = await import('../../lib/push/alerts.js'));
+    });
+
+    const story = async (slug, headline, { category = 'ai', signals = [], importance = 40 } = {}) => {
+      const [s] = await sql`
+        insert into stories (slug, headline, title_norm, category, first_published_at, last_source_at, status, signals, importance)
+        values (${`itest-${tag}-${slug}`}, ${headline}, ${slug}, ${category}, now(), now(), 'published', ${signals}, ${importance}) returning id`;
+      return s.id;
+    };
+    const subscribe = async (u) => {
+      await sql`insert into subscriptions (user_id, provider, subscription_id, status, current_period_end)
+        values (${u}, 'manual', ${`sub_${u}`}, 'active', now() + interval '30 days')`;
+    };
+
+    it('creates keyword and act-now alerts only for paying readers, then pushes them grouped', async () => {
+      const payer = await newUser();
+      const free = await newUser();
+      await subscribe(payer);
+      for (const u of [payer, free]) {
+        await sql`update user_preferences set alert_keywords = ${[`Zorblax${tag}`]}, alert_categories = '{ai}', alert_level = 'actionable' where user_id = ${u}`;
+      }
+      await story('kw', `Zorblax${tag} ships a new API`, { category: 'developers' });
+      await story('act', `Free credits for builders ${tag}`, { signals: ['credits', 'actionable'] });
+      await story('act-other', `Free stickers ${tag}`, { category: 'devices', signals: ['free', 'actionable'] });
+
+      await runStoryNotifications();
+      const mine = await sql`select kind, title, body from notifications where user_id = ${payer} and title like ${`%${tag}%`} order by kind`;
+      expect(mine.map((n) => n.kind)).toEqual(['actionable', 'keyword']); // devices story filtered by alert categories
+      expect(mine.find((n) => n.kind === 'keyword').body).toBe(`Matches “Zorblax${tag}”`);
+      expect(mine.find((n) => n.kind === 'actionable').body).toBe('Free credits');
+      const [{ n: freeCount }] = await sql`select count(*)::int as n from notifications where user_id = ${free} and title like ${`%${tag}%`}`;
+      expect(freeCount).toBe(0);
+
+      await sql`insert into push_subscriptions (user_id, endpoint, p256dh, auth, created_at) values (${payer}, ${`https://push.example/ok-${payer}`}, 'k', 'a', now() - interval '1 hour')`;
+      sent.length = 0;
+      await runPushAlerts();
+      const mineSent = sent.filter((s) => s.endpoint.endsWith(payer));
+      expect(mineSent).toHaveLength(1);
+      expect(mineSent[0].payload.title).toBe(`Zorblax${tag} ships a new API`);
+      expect(mineSent[0].payload.body).toMatch(/\+1 more on RocNews$/);
+      const [{ n: unpushed }] = await sql`select count(*)::int as n from notifications where user_id = ${payer} and pushed_at is null`;
+      expect(unpushed).toBe(0);
+
+      // Nothing new: no second push.
+      sent.length = 0;
+      await runPushAlerts();
+      expect(sent.filter((s) => s.endpoint.endsWith(payer))).toHaveLength(0);
+    });
+
+    it('"important" readers also get top stories in their categories; gone endpoints are removed', async () => {
+      const u = await newUser();
+      await subscribe(u);
+      await sql`update user_preferences set alert_level = 'important', alert_categories = '{security}' where user_id = ${u}`;
+      await sql`insert into push_subscriptions (user_id, endpoint, p256dh, auth, created_at) values
+        (${u}, ${`https://push.example/ok-${u}`}, 'k', 'a', now() - interval '1 hour'),
+        (${u}, ${`https://push.example/gone-${u}`}, 'k', 'a', now() - interval '1 hour')`;
+      await story('sec-major', `Major breach ${tag}`, { category: 'security', importance: 80 });
+      await story('sec-minor', `Minor patch ${tag}`, { category: 'security', importance: 20 });
+      await story('ai-major', `Big AI news ${tag}`, { category: 'ai', importance: 90 });
+      sent.length = 0;
+      await runPushAlerts();
+      const mine = sent.filter((s) => s.endpoint.endsWith(u));
+      expect(mine).toHaveLength(1);
+      expect(mine[0].payload.title).toBe(`Major breach ${tag}`);
+      expect(mine[0].payload.count).toBe(1);
+      const left = await sql`select endpoint from push_subscriptions where user_id = ${u}`;
+      expect(left.map((r) => r.endpoint)).toEqual([`https://push.example/ok-${u}`]);
+    });
+
+    it('no push for lapsed readers or level "off"', async () => {
+      const lapsed = await newUser();
+      const off = await newUser();
+      await subscribe(off);
+      await sql`update user_preferences set alert_level = 'off' where user_id = ${off}`;
+      for (const u of [lapsed, off]) {
+        await sql`insert into push_subscriptions (user_id, endpoint, p256dh, auth) values (${u}, ${`https://push.example/ok-${u}`}, 'k', 'a')`;
+        await sql`insert into notifications (user_id, kind, title, dedupe_key) values (${u}, 'breaking', 'Test', ${`t:${u}`})`;
+      }
+      sent.length = 0;
+      await runPushAlerts();
+      expect(sent.filter((s) => s.endpoint.endsWith(lapsed) || s.endpoint.endsWith(off))).toHaveLength(0);
+    });
+  });
+});

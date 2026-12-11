@@ -1,11 +1,13 @@
 'use server';
 
+import { headers } from 'next/headers';
 import { redirect } from 'next/navigation';
 import { z } from 'zod';
 import { authProvider } from '@/lib/env';
 import {
   authCallbackUrl,
   getCurrentUser,
+  getSession,
   localChangePassword,
   localSignIn,
   localSignUp,
@@ -15,11 +17,35 @@ import {
   supabaseServer,
 } from '@/lib/auth';
 import { passwordProblem } from '@/lib/auth/password';
+import { DEVICE_SWITCH_LIMIT, registerDevice, releaseDevice } from '@/lib/auth/devices';
+import { formatDate } from '@/lib/format';
 import { clientIp, rateLimit } from '@/lib/security/rate-limit';
 import { log } from '@/lib/log';
 
 const email = z.string().trim().toLowerCase().email('Enter a valid email address.').max(200);
 const TOO_MANY = { ok: false, error: 'Too many attempts. Please wait a few minutes and try again.' };
+
+function deviceLimitMessage(nextAt) {
+  return `This account has been signed in on ${DEVICE_SWITCH_LIMIT} new devices in the last 30 days, which is the limit. You can add another device from ${formatDate(nextAt)}. Until then, keep using the device you signed in on most recently.`;
+}
+
+/**
+ * Makes this browser the account's only active device. On the limit, the new
+ * session is ended again and the reader is told when a switch is next possible.
+ */
+async function claimThisDevice(userId) {
+  const userAgent = (await headers()).get('user-agent') || '';
+  const res = await registerDevice(userId, { userAgent });
+  if (!res.ok) {
+    await signOutCurrent();
+    return { ok: false, error: deviceLimitMessage(res.nextAt) };
+  }
+  if (res.replaced && authProvider() === 'supabase' && supabaseConfigured()) {
+    // End the other devices' Supabase sessions too, not just their RocNews device binding.
+    await (await supabaseServer()).auth.signOut({ scope: 'others' }).catch(() => {});
+  }
+  return { ok: true };
+}
 
 function notConfigured() {
   return { ok: false, error: 'Sign-in is not configured on this deployment yet (Supabase credentials missing).' };
@@ -48,9 +74,13 @@ export async function signUpAction(_prev, formData) {
       return { ok: false, error: 'Could not create the account. If you already have one, sign in instead.' };
     }
     if (!data.session) return { ok: true, message: 'Check your inbox to confirm your email, then sign in.' };
+    const claimed = await claimThisDevice(data.user.id);
+    if (!claimed.ok) return claimed;
   } else {
     const res = await localSignUp({ email: parsed.data.email, password, displayName });
     if (!res.ok) return res;
+    const claimed = await claimThisDevice(res.userId);
+    if (!claimed.ok) return claimed;
   }
   const dest = safeNext(next, '/');
   redirect(dest === '/' ? '/onboarding' : dest);
@@ -68,18 +98,33 @@ export async function signInAction(_prev, formData) {
   if (authProvider() === 'supabase') {
     if (!supabaseConfigured()) return notConfigured();
     const supabase = await supabaseServer();
-    const { error } = await supabase.auth.signInWithPassword({ email: parsed.data.email, password: parsed.data.password });
+    const { data, error } = await supabase.auth.signInWithPassword({ email: parsed.data.email, password: parsed.data.password });
     if (error) return { ok: false, error: error.code === 'email_not_confirmed' ? 'Confirm your email first (check your inbox).' : 'Email or password is incorrect.' };
+    const claimed = await claimThisDevice(data.user.id);
+    if (!claimed.ok) return claimed;
   } else {
     const res = await localSignIn(parsed.data);
     if (!res.ok) return res;
+    const claimed = await claimThisDevice(res.userId);
+    if (!claimed.ok) return claimed;
   }
   redirect(safeNext(parsed.data.next, '/'));
 }
 
 export async function signOutAction() {
+  const user = await getCurrentUser();
+  if (user) await releaseDevice(user.id).catch(() => {});
   await signOutCurrent();
   redirect('/');
+}
+
+/** "Continue on this device": used when a signed-in session has no device yet. */
+export async function claimDeviceAction(_prev, formData) {
+  const session = await getSession();
+  if (!session.user) redirect('/signin');
+  const res = await claimThisDevice(session.user.id);
+  if (!res.ok) return res;
+  redirect(safeNext(String(formData.get('next') || '/'), '/'));
 }
 
 export async function forgotPasswordAction(_prev, formData) {

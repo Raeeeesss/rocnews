@@ -6,7 +6,7 @@ import { asAnon, withUser } from '@/lib/db';
 import { clientIp, rateLimit } from '@/lib/security/rate-limit';
 
 const schema = z.object({
-  kind: z.enum(['correction', 'opportunity_update', 'takedown', 'general']),
+  kind: z.enum(['correction', 'opportunity_update', 'takedown', 'general', 'billing']),
   item_type: z.enum(['story', 'opportunity', 'discovery', 'other']).optional(),
   item_id: z.uuid().optional().or(z.literal('')),
   page_url: z.string().trim().max(500).optional(),

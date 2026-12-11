@@ -99,6 +99,7 @@ create table public.subscriptions (
   status text not null check (status in ('pending', 'active', 'past_due', 'on_hold', 'paused', 'cancelled', 'failed', 'expired')),
   cancel_at_period_end boolean not null default false,
   current_period_end timestamptz,
+  last_event_at timestamptz,
   created_at timestamptz not null default now(),
   updated_at timestamptz not null default now()
 );
@@ -106,7 +107,7 @@ create trigger subscriptions_updated before update on public.subscriptions for e
 
 -- Access rule shared by SQL and lib/billing/access.js (keep them in step).
 create or replace function public.subscription_grants_access(p_status text, p_period_end timestamptz)
-returns boolean language sql immutable as $$
+returns boolean language sql stable as $$
   select p_status = 'active'
       or (p_status in ('cancelled', 'past_due', 'on_hold') and p_period_end is not null and p_period_end > now());
 $$;
@@ -162,11 +163,36 @@ create policy subscriptions_own_read on public.subscriptions for select to authe
 grant select (id, user_id, label, created_at, last_seen_at, revoked_at, revoked_reason) on public.user_devices to authenticated;
 create policy user_devices_own_read on public.user_devices for select to authenticated using (user_id = auth.uid());
 
--- Push subscriptions: users manage their own.
-grant select, insert, delete on public.push_subscriptions to authenticated;
-create policy push_own on public.push_subscriptions for all to authenticated
-  using (user_id = auth.uid()) with check (user_id = auth.uid());
+-- Push subscriptions: users may see and remove their own; the server adds them
+-- (it binds each one to the account's active device).
+grant select (id, user_id, device_id, user_agent, created_at, last_success_at), delete on public.push_subscriptions to authenticated;
+create policy push_own_read on public.push_subscriptions for select to authenticated using (user_id = auth.uid());
+create policy push_own_delete on public.push_subscriptions for delete to authenticated using (user_id = auth.uid());
 
 -- billing_events: no policies (server only).
 
 -- user_preferences already has table-level select/insert/update for its owner (0003), covering the new alert columns.
+
+-- ── 8. Billing and refund requests through the contact form ───────────────
+alter table public.corrections_reports drop constraint if exists corrections_reports_kind_check;
+alter table public.corrections_reports add constraint corrections_reports_kind_check
+  check (kind in ('correction', 'opportunity_update', 'takedown', 'general', 'billing'));
+
+-- ── 9. Push delivery state (server only) ──────────────────────────────────
+-- story_cursor: newest story already considered for this reader's
+-- "important"/"everything" pushes; last_push_at drives the grouping window.
+create table public.push_state (
+  user_id uuid primary key references public.profiles(id) on delete cascade,
+  story_cursor timestamptz,
+  last_push_at timestamptz
+);
+alter table public.push_state enable row level security;
+revoke all on public.push_state from anon, authenticated;
+
+-- ── 10. Alert-type defaults for the new kinds ─────────────────────────────
+-- Act-now and keyword alerts are on unless a reader turns them off; sports and
+-- policy switches no longer exist. Existing choices are kept (right side wins).
+alter table public.user_preferences alter column notify set default
+  '{"actionable":true,"breaking":true,"followed_entity":true,"keyword":true,"product_launch":false,"opportunity_open":true,"deadline":true,"reopened":true,"status_change":true}'::jsonb;
+update public.user_preferences
+  set notify = '{"actionable":true,"keyword":true}'::jsonb || (notify - 'sports' - 'policy');

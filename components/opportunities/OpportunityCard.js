@@ -5,8 +5,8 @@ import BookmarkButton from '@/components/actions/BookmarkButton';
 import Icon from '@/components/ui/Icon';
 
 const TONES = {
-  open: 'bg-green text-white',
-  urgent: 'bg-red text-white',
+  open: 'bg-green-soft text-green',
+  urgent: 'bg-red-soft text-red',
   warn: 'bg-amber-soft text-amber',
   info: 'bg-blue-soft text-blue',
   muted: 'bg-paper-2 text-ink-2',
@@ -37,7 +37,7 @@ export function DeadlineText({ at, label, compact = false }) {
 
 export default function OpportunityCard({ o, saved = false }) {
   return (
-    <article className="card flex h-full flex-col p-4">
+    <article className="card hover-lift flex h-full flex-col p-4">
       <div className="flex items-start justify-between gap-2">
         <div className="flex flex-wrap items-center gap-1.5">
           <StatusPill status={o.status} />

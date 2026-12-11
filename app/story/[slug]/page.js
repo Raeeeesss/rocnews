@@ -1,6 +1,7 @@
 import Link from 'next/link';
+import { requireReader } from '@/lib/access';
 import { notFound, permanentRedirect } from 'next/navigation';
-import { getCurrentUser, isStaff } from '@/lib/auth';
+import { isStaff } from '@/lib/auth';
 import { getStoryBySlug, relatedStories } from '@/lib/data/stories';
 import { userItemState } from '@/lib/data/user';
 import { CATEGORY_HREF, CATEGORY_LABELS } from '@/lib/sections';
@@ -11,7 +12,7 @@ import FollowButton from '@/components/actions/FollowButton';
 import StoryCard from '@/components/news/StoryCard';
 import { AiBadge, MaturityBadge, SignalChips, VERIFICATION_META, VerificationBadge } from '@/components/news/Badges';
 import { Notice, SectionHeader } from '@/components/ui/Primitives';
-import Icon from '@/components/ui/Icon';
+import Icon, { CategoryGlyph } from '@/components/ui/Icon';
 
 const TIER = { 1: 'Primary source', 2: 'Established publisher', 3: 'Specialist / regional', 4: 'Unverified source' };
 
@@ -48,7 +49,7 @@ export default async function StoryPage({ params }) {
     if (story.redirectTo) permanentRedirect(`/story/${story.redirectTo}`);
     notFound();
   }
-  const user = await getCurrentUser();
+  const { user } = await requireReader(`/story/${slug}`);
   const related = story.status === 'published' ? await relatedStories(story, 6) : [];
   const state = await userItemState(user?.id, { storyIds: [story.id, ...related.map((r) => r.id)], entityIds: story.entities.map((e) => e.id) });
   const synthesised = story.summary_method === 'ai' || story.summary_method === 'editor';
@@ -71,10 +72,11 @@ export default async function StoryPage({ params }) {
   return (
     <article className="container-page py-6">
       {jsonLd && <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd).replace(/</g, '\\u003c') }} />}
-      <div className="grid gap-10 lg:grid-cols-[minmax(0,1fr)_320px]">
-        <div className="min-w-0">
-          <nav className="mb-3 text-[13px] font-semibold text-muted" aria-label="Breadcrumb">
-            <Link href={CATEGORY_HREF[story.category] || '/latest'} className="hover:text-green">
+      <div className="grid gap-10 xl:grid-cols-[minmax(0,1fr)_300px]">
+        <div className="min-w-0 max-w-[720px]">
+          <nav className="mb-4 flex items-center gap-1 text-[13px] font-semibold text-muted" aria-label="Breadcrumb">
+            <Link href={CATEGORY_HREF[story.category] || '/latest'} className="inline-flex items-center gap-2 hover:text-green">
+              <CategoryGlyph category={story.category} size={24} />
               {CATEGORY_LABELS[story.category] || story.category}
             </Link>
             {story.regions.filter((r) => r !== 'global').map((r) => (
@@ -99,9 +101,9 @@ export default async function StoryPage({ params }) {
             <MaturityBadge maturity={story.maturity} />
             <AiBadge method={story.summary_method} />
           </div>
-          <h1 className="text-[28px] font-extrabold leading-[1.12] tracking-tight sm:text-[38px]">{story.headline}</h1>
+          <h1 className="text-[28px] font-bold leading-[1.15] tracking-tight sm:text-[36px]">{story.headline}</h1>
 
-          <div className="mt-3 flex flex-wrap items-center gap-x-3 gap-y-1 text-[13px] text-muted">
+          <div className="mono mt-3 flex flex-wrap items-center gap-x-3 gap-y-1 text-[12px] text-muted">
             <span>
               First reported <time dateTime={new Date(story.first_published_at).toISOString()}>{formatDateTime(story.first_published_at)}</time>
             </span>
@@ -171,11 +173,11 @@ export default async function StoryPage({ params }) {
           </section>
 
           <section className="mt-8">
-            <SectionHeader title="Sources" description="Every report we matched to this story, best source first." />
+            <SectionHeader title="Sources" icon="layers" description="Every report we matched to this story, best source first." />
             <ol className="card divide-y divide-line">
               {story.sources.map((s, i) => (
                 <li key={s.url} className="flex items-start gap-3 p-3.5">
-                  <span className="mt-0.5 w-5 shrink-0 text-[12px] font-bold text-faint">{i + 1}</span>
+                  <span className="mono mt-0.5 w-5 shrink-0 text-[12px] font-bold text-faint">{String(i + 1).padStart(2, '0')}</span>
                   <div className="min-w-0 flex-1">
                     <a href={s.url} target="_blank" rel="noopener noreferrer nofollow" className="text-[14.5px] font-semibold leading-snug hover:text-green">
                       {s.title}
@@ -209,7 +211,9 @@ export default async function StoryPage({ params }) {
 
         <aside className="space-y-6">
           <section className="card p-4">
-            <h2 className="text-[14.5px] font-bold">How verified is this?</h2>
+            <h2 className="flex items-center gap-2 text-[14.5px] font-bold">
+              <Icon name="shield" size={16} className="text-green" /> How verified is this?
+            </h2>
             <div className="mt-2">
               <VerificationBadge status={story.verification_status} count={story.publisher_count} />
             </div>
@@ -252,7 +256,7 @@ export default async function StoryPage({ params }) {
             <section>
               <SectionHeader title="Related" />
               {related.map((r) => (
-                <StoryCard key={r.id} story={r} variant="row" saved={state.bookmarks.has(`story:${r.id}`)} />
+                <StoryCard key={r.id} story={r} variant="compact" saved={state.bookmarks.has(`story:${r.id}`)} />
               ))}
             </section>
           )}

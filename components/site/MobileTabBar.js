@@ -3,28 +3,39 @@
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import Icon from '@/components/ui/Icon';
+import { isActive } from './nav';
 
 const TABS = [
-  { href: '/', label: 'Top', icon: 'home' },
-  { href: '/opportunities', label: 'Opportunities', icon: 'compass' },
-  { href: '/brief', label: 'Brief', icon: 'brief' },
-  { href: '/ask', label: 'Ask', icon: 'ask' },
-  { href: '/for-you', label: 'For You', icon: 'user' },
+  { href: '/', label: 'Home', icon: 'home' },
+  { href: '/opportunities', label: 'Act now', icon: 'bolt' },
+  { href: '/search', label: 'Search', icon: 'search' },
+  { href: '/notifications', label: 'Alerts', icon: 'bell' },
+  { href: '/account', label: 'You', icon: 'user' },
 ];
 
-export default function MobileTabBar() {
+/** App-style bottom navigation on phones (the installed PWA's main navigation). */
+export default function MobileTabBar({ unread = 0 }) {
   const pathname = usePathname() || '/';
   if (pathname.startsWith('/admin')) return null;
   return (
-    <nav aria-label="Primary" className="fixed inset-x-0 bottom-0 z-40 border-t border-line bg-paper/95 pb-[env(safe-area-inset-bottom)] backdrop-blur sm:hidden">
-      <ul className="grid grid-cols-5">
+    <nav aria-label="Primary" className="fixed inset-x-0 bottom-0 z-40 border-t border-line bg-paper/95 pb-[env(safe-area-inset-bottom)] backdrop-blur-md lg:hidden">
+      <ul className="mx-auto grid max-w-lg grid-cols-5">
         {TABS.map((t) => {
-          const active = t.href === '/' ? pathname === '/' : pathname.startsWith(t.href);
+          const active = isActive(pathname, t.href) || (t.href === '/account' && ['/preferences', '/following', '/bookmarks'].some((p) => pathname.startsWith(p)));
           return (
             <li key={t.href}>
-              <Link href={t.href} aria-current={active ? 'page' : undefined} className={`flex flex-col items-center gap-0.5 py-2 text-[10.5px] font-semibold ${active ? 'text-green' : 'text-muted'}`}>
-                <Icon name={t.icon} size={20} strokeWidth={active ? 2.1 : 1.75} />
+              <Link
+                href={t.href}
+                aria-current={active ? 'page' : undefined}
+                className={`relative flex flex-col items-center gap-0.5 pb-1.5 pt-2 text-[10.5px] font-semibold ${active ? 'text-green' : 'text-muted'}`}
+              >
+                <Icon name={t.icon} size={22} strokeWidth={active ? 2.1 : 1.75} className="tab-icon" filled={false} />
                 {t.label}
+                {t.href === '/notifications' && unread > 0 && (
+                  <span className="absolute left-1/2 top-1.5 ml-2 min-w-4 rounded-full bg-green px-1 text-center text-[9.5px] font-bold leading-4 text-on-green">
+                    {unread > 9 ? '9+' : unread}
+                  </span>
+                )}
               </Link>
             </li>
           );

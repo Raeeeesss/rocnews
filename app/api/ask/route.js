@@ -1,7 +1,7 @@
 import { NextResponse } from 'next/server';
 import { z } from 'zod';
 import { askRocNews } from '@/lib/ai/ask';
-import { getCurrentUser } from '@/lib/auth';
+import { readerAccessForApi } from '@/lib/access';
 import { getSql } from '@/lib/db';
 import { clientIp, rateLimit } from '@/lib/security/rate-limit';
 import { log } from '@/lib/log';
@@ -19,7 +19,9 @@ export async function POST(request) {
   }
   if (!body.success) return NextResponse.json({ error: body.error.issues[0].message }, { status: 400 });
 
-  const user = await getCurrentUser();
+  const reader = await readerAccessForApi();
+  if (!reader.ok) return NextResponse.json({ error: reader.error }, { status: reader.status });
+  const { user } = reader;
   const key = user ? `ask:user:${user.id}` : `ask:ip:${await clientIp()}`;
   if (!(await rateLimit(key, { windowSeconds: 3600, max: user ? 30 : 8 }))) {
     return NextResponse.json({ error: user ? 'Hourly question limit reached. Try again later.' : 'Hourly limit reached. Sign in for a higher limit.' }, { status: 429 });

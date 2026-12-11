@@ -1,5 +1,5 @@
 import Link from 'next/link';
-import { requireUser } from '@/lib/auth';
+import { requireReader } from '@/lib/access';
 import { listBookmarks, listCollections } from '@/lib/data/user';
 import { formatDate } from '@/lib/format';
 import BookmarkButton from '@/components/actions/BookmarkButton';
@@ -17,7 +17,7 @@ const TABS = [
 ];
 
 export default async function BookmarksPage({ searchParams }) {
-  const user = await requireUser('/bookmarks');
+  const { user } = await requireReader('/bookmarks', { signedIn: true });
   const sp = await searchParams;
   const type = TABS.some(([v]) => v === sp.type) ? sp.type : '';
   const [all, collections] = await Promise.all([listBookmarks(user.id), listCollections(user.id)]);

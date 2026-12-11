@@ -42,7 +42,7 @@ Each is off until its key is set; the UI shows an honest "not configured" state 
 | Variable | Enables |
 |---|---|
 | `ANTHROPIC_API_KEY` | AI story synthesis, AI answers in Ask RocNews (fallback: extractive summaries, cited search results) |
-| `FOOTBALL_DATA_API_KEY` | Football fixtures, results and standings |
-| `CRICKETDATA_API_KEY` | Cricket matches (adapter untested without a key) |
+| `DODO_PAYMENTS_*`, `DODO_PRODUCT_*`, `PAYWALL_ENABLED` | Subscriptions and the paywall (see [BILLING-AND-ALERTS.md](BILLING-AND-ALERTS.md)) |
+| `NEXT_PUBLIC_VAPID_PUBLIC_KEY`, `VAPID_PRIVATE_KEY`, `VAPID_SUBJECT` | Push alerts to phones and computers |
 | `GITHUB_TOKEN` | Higher GitHub Search rate limits for discoveries |
 | `RESEND_API_KEY` + `EMAIL_FROM` | Daily email digest (untested without a key) |

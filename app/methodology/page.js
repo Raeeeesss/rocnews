@@ -14,8 +14,8 @@ export default function MethodologyPage() {
           <thead><tr><th>Tier</th><th>Meaning</th><th>Examples</th></tr></thead>
           <tbody>
             <tr><td>1 · Primary</td><td>The organisation or official record itself.</td><td>Company newsrooms, government advisories, official programme pages, research repositories</td></tr>
-            <tr><td>2 · Established</td><td>Publishers with editorial standards and corrections policies.</td><td>International wires and broadsheets, national dailies</td></tr>
-            <tr><td>3 · Specialist / regional</td><td>Reliable within a niche or region.</td><td>Trade and startup publications, regional outlets, community launch sites</td></tr>
+            <tr><td>2 · Established</td><td>Publishers with editorial standards and corrections policies.</td><td>Major technology publications and the technology desks of national newspapers</td></tr>
+            <tr><td>3 · Specialist / regional</td><td>Reliable within a niche or region.</td><td>Specialist blogs and newsletters, startup publications, community launch sites</td></tr>
             <tr><td>4 · Unverified</td><td>Not yet assessed. Never published automatically.</td><td>—</td></tr>
           </tbody>
         </table>
@@ -29,10 +29,10 @@ export default function MethodologyPage() {
           <li><strong>Unverified</strong> — no established or primary source yet.</li>
           <li><strong>Corrected</strong> — RocNews editors corrected the summary; the note is shown on the story.</li>
         </ul>
-        <p>Rumours are labelled as rumours (for example transfer speculation), regardless of how many outlets repeat them.</p>
+        <p>Rumours and leaks are labelled “Unconfirmed”, regardless of how many outlets repeat them.</p>
 
         <h2>3. Clustering</h2>
-        <p>Reports from different publishers about the same event are grouped into one story using headline similarity, shared names and timing (within 72 hours). Sports and non-sports items are never merged. Editors can merge or split stories manually.</p>
+        <p>Reports from different publishers about the same event are grouped into one story using headline similarity, shared names and timing (within 72 hours). Editors can merge or split stories manually.</p>
 
         <h2>4. Ranking</h2>
         <p>Each story gets an importance score from 0–100:</p>
@@ -41,8 +41,8 @@ export default function MethodologyPage() {
           <tbody>
             <tr><td>Credibility</td><td>30%</td><td>The best source tier in the cluster</td></tr>
             <tr><td>Corroboration</td><td>30%</td><td>Number of independent publishers</td></tr>
-            <tr><td>Category significance</td><td>15%</td><td>e.g. world {CATEGORY_WEIGHT.world}, AI {CATEGORY_WEIGHT.ai}, technology {CATEGORY_WEIGHT.technology}</td></tr>
-            <tr><td>Actionability</td><td>15%</td><td>Opportunities and deadlines you can act on</td></tr>
+            <tr><td>Category significance</td><td>15%</td><td>e.g. AI {CATEGORY_WEIGHT.ai}, security {CATEGORY_WEIGHT.security}, developers {CATEGORY_WEIGHT.developers}, research {CATEGORY_WEIGHT.research}</td></tr>
+            <tr><td>Actionability</td><td>15%</td><td>Free credits, programmes, early access and deadlines you can act on</td></tr>
             <tr><td>Urgency</td><td>10%</td><td>Breaking pattern: several publishers within hours</td></tr>
           </tbody>
         </table>

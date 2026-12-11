@@ -1,0 +1,103 @@
+import Link from 'next/link';
+import { requireUser, safeNext } from '@/lib/auth';
+import { getSubscription, grantsAccess } from '@/lib/billing/access';
+import { PLANS, availablePlans } from '@/lib/billing/plans';
+import { paywallEnabled } from '@/lib/env';
+import { formatDate } from '@/lib/format';
+import AwaitActivation from '@/components/billing/AwaitActivation';
+import PortalButton from '@/components/billing/PortalButton';
+import PricingCard from '@/components/billing/PricingCard';
+import Icon from '@/components/ui/Icon';
+import { Notice, PageHeader } from '@/components/ui/Primitives';
+
+export const metadata = { title: 'Billing', robots: { index: false } };
+
+const STATUS = {
+  active: { label: 'Active', tone: 'bg-green-soft text-green' },
+  pending: { label: 'Waiting for payment', tone: 'bg-blue-soft text-blue' },
+  past_due: { label: 'Payment overdue', tone: 'bg-amber-soft text-amber' },
+  on_hold: { label: 'On hold', tone: 'bg-amber-soft text-amber' },
+  paused: { label: 'Paused', tone: 'bg-paper-2 text-ink-2' },
+  cancelled: { label: 'Cancelled', tone: 'bg-paper-2 text-ink-2' },
+  failed: { label: 'Payment failed', tone: 'bg-red-soft text-red' },
+  expired: { label: 'Ended', tone: 'bg-paper-2 text-muted' },
+};
+
+function periodLine(sub) {
+  const end = sub.current_period_end ? formatDate(sub.current_period_end) : null;
+  if (!end) return null;
+  if (sub.status === 'active' && sub.cancel_at_period_end) return `Cancelled. You can keep reading until ${end}, and you won’t be charged again.`;
+  if (sub.status === 'active') return `Renews on ${end}.`;
+  if (sub.status === 'past_due') return `Your last payment didn’t go through. Update your payment method before ${end} to keep reading.`;
+  if (sub.status === 'on_hold') return `Renewal is on hold because a payment failed. Update your payment method to continue. Access until ${end}.`;
+  if (grantsAccess(sub.status, sub.current_period_end)) return `Access until ${end}.`;
+  return `Ended on ${end}.`;
+}
+
+export default async function BillingPage({ searchParams }) {
+  const sp = await searchParams;
+  const user = await requireUser('/account/billing');
+  const sub = await getSubscription(user.id);
+  const plans = availablePlans();
+  const covered = Boolean(sub && grantsAccess(sub.status, sub.current_period_end));
+  const staff = user.role === 'editor' || user.role === 'admin';
+  const next = sp?.next ? safeNext(String(sp.next)) : null;
+  const status = sub ? STATUS[sub.status] || { label: sub.status, tone: 'bg-paper-2 text-ink-2' } : null;
+
+  return (
+    <>
+      <PageHeader kicker="Account" title="Billing" description="Your RocNews subscription, payments and invoices." />
+      <div className="container-page *:max-w-3xl space-y-6 py-6">
+        {sp?.checkout === 'done' && !covered && <AwaitActivation />}
+        {sp?.checkout === 'done' && covered && <Notice tone="ok">You’re subscribed. Welcome to RocNews!</Notice>}
+        {next && !covered && !staff && paywallEnabled() && <Notice tone="info">A subscription is needed to read RocNews.</Notice>}
+        {staff && <Notice tone="info">You have staff access, so no subscription is needed.</Notice>}
+
+        {sub ? (
+          <section className="card p-5 sm:p-6">
+            <div className="flex flex-wrap items-start justify-between gap-3">
+              <div>
+                <div className="kicker">Your plan</div>
+                <div className="mt-1 text-[22px] font-bold tracking-tight">
+                  RocNews {PLANS[sub.plan]?.label || ''}{' '}
+                  {PLANS[sub.plan] && (
+                    <span className="text-[15px] font-medium text-muted">
+                      · {PLANS[sub.plan].price} / {PLANS[sub.plan].per}
+                    </span>
+                  )}
+                </div>
+              </div>
+              <span className={`rounded-full px-3 py-1 text-[12px] font-bold ${status.tone}`}>{status.label}</span>
+            </div>
+            {periodLine(sub) && <p className="mt-3 text-[14.5px] text-ink-2">{periodLine(sub)}</p>}
+            <div className="mt-5 flex flex-wrap items-center gap-3">
+              {sub.customer_id && <PortalButton label={covered ? 'Manage subscription' : 'Payment history'} />}
+              {covered && next && (
+                <Link href={next} className="btn-primary">
+                  Continue reading <Icon name="arrow-right" size={16} />
+                </Link>
+              )}
+            </div>
+            {covered && (
+              <p className="mt-4 text-[13px] text-muted">
+                Change your card, download invoices or cancel in the billing portal, run by Dodo Payments. Cancelling stops the next renewal; you keep access until the date above.
+              </p>
+            )}
+          </section>
+        ) : (
+          !staff && <p className="text-[14.5px] text-muted">You don’t have a subscription yet.</p>
+        )}
+
+        {!covered && !staff && (
+          <div className="max-w-md">
+            <PricingCard plans={plans} signedIn />
+          </div>
+        )}
+
+        <p className="text-[13px] text-muted">
+          See the <Link href="/refunds" className="link">refund and cancellation policy</Link>. Billing problem? <Link href="/contact" className="link">Contact us</Link>.
+        </p>
+      </div>
+    </>
+  );
+}

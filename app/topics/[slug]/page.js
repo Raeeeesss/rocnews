@@ -1,5 +1,5 @@
 import { notFound } from 'next/navigation';
-import { getCurrentUser } from '@/lib/auth';
+import { requireReader } from '@/lib/access';
 import { getEntity } from '@/lib/data/misc';
 import { listStories } from '@/lib/data/stories';
 import { userItemState } from '@/lib/data/user';
@@ -19,7 +19,7 @@ export default async function TopicPage({ params }) {
   const e = await getEntity(slug);
   if (!e) notFound();
   const stories = await listStories({ entityId: e.id, sort: 'latest', days: 30, limit: 40 });
-  const user = await getCurrentUser();
+  const { user } = await requireReader(`/topics/${slug}`);
   const state = await userItemState(user?.id, { storyIds: stories.map((s) => s.id), entityIds: [e.id] });
   return (
     <>
@@ -33,7 +33,7 @@ export default async function TopicPage({ params }) {
           <FollowButton entityId={e.id} name={e.name} initialFollowing={state.follows.has(e.id)} />
         </div>
       </PageHeader>
-      <div className="container-page max-w-4xl py-6">
+      <div className="container-page *:max-w-4xl py-6">
         {stories.length ? stories.map((s) => <StoryCard key={s.id} story={s} variant="row" saved={state.bookmarks.has(`story:${s.id}`)} />) : <EmptyState title="No recent stories">Follow {e.name} to be alerted when it is in important news.</EmptyState>}
       </div>
     </>

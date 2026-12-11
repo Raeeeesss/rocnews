@@ -1,45 +1,130 @@
 @import 'tailwindcss';
 
-/* RocNews design tokens — warm off-white, charcoal, restrained green. */
-@theme {
-  --font-sans: var(--font-manrope), ui-sans-serif, system-ui, -apple-system, 'Segoe UI', sans-serif;
-
-  --color-paper: #faf8f3;
-  --color-paper-2: #f3f0e8;
-  --color-card: #ffffff;
-  --color-ink: #1f1f1c;
-  --color-ink-2: #3d3d38;
-  --color-muted: #6b6a63;
-  --color-faint: #9a988f;
-  --color-line: #e6e2d8;
-  --color-line-2: #d8d3c6;
-
-  --color-green: #1e6b4e;
-  --color-green-2: #2f8a63;
-  --color-green-soft: #e7f1ec;
-
-  --color-amber: #9a6412;
-  --color-amber-soft: #fbf1df;
-  --color-red: #a8322d;
-  --color-red-soft: #fbeae8;
-  --color-blue: #2c5d8f;
-  --color-blue-soft: #e8eff7;
-
-  --radius-card: 14px;
-  --shadow-card: 0 1px 0 rgb(31 31 28 / 0.04), 0 1px 3px rgb(31 31 28 / 0.04);
+/*
+ * RocNews design tokens. Warm off-white / charcoal / one green accent.
+ * Amber = deadlines and caution, red = security and errors only.
+ * Dark mode follows the system unless the reader picks one (data-theme on <html>).
+ * See docs/research/04-design-research.md for the reasoning behind each value.
+ */
+@custom-variant dark {
+  &:where([data-theme='dark'], [data-theme='dark'] *) {
+    @slot;
+  }
+  @media (prefers-color-scheme: dark) {
+    &:where(:root:not([data-theme='light']), :root:not([data-theme='light']) *) {
+      @slot;
+    }
+  }
 }
 
+@theme {
+  --font-sans: var(--font-manrope), ui-sans-serif, system-ui, -apple-system, 'Segoe UI', sans-serif;
+  --font-mono: var(--font-geist-mono), ui-monospace, 'SFMono-Regular', Menlo, Consolas, monospace;
+
+  --color-paper: #f8f6f1;
+  --color-paper-2: #f0ede5;
+  --color-card: #ffffff;
+  --color-ink: #1b1c19;
+  --color-ink-2: #3a3b36;
+  --color-muted: #66655e;
+  --color-faint: #96948b;
+  --color-line: #e5e1d7;
+  --color-line-2: #d5d0c3;
+
+  --color-green: #1d6a4d;
+  --color-green-2: #2b8a61;
+  --color-green-soft: #e4f0ea;
+  --color-on-green: #ffffff;
+
+  --color-amber: #94600f;
+  --color-amber-soft: #faefdb;
+  --color-red: #a83a33;
+  --color-red-soft: #faeae8;
+  --color-blue: #2b5c8e;
+  --color-blue-soft: #e7eef7;
+  --color-violet: #5b4a9e;
+  --color-violet-soft: #eeebf8;
+
+  --radius-card: 10px;
+  --shadow-card: 0 1px 0 rgb(27 28 25 / 0.03), 0 1px 2px rgb(27 28 25 / 0.04);
+  --shadow-pop: 0 8px 28px rgb(27 28 25 / 0.12), 0 1px 3px rgb(27 28 25 / 0.08);
+
+  --ease-out: cubic-bezier(0.2, 0.7, 0.2, 1);
+  --animate-pulse-dot: pulse-dot 2s var(--ease-out) infinite;
+  --animate-rise: rise 220ms var(--ease-out) both;
+}
+
+/* Dark palette: same names, so every utility follows. */
 @layer base {
+  :root[data-theme='dark'] {
+    color-scheme: dark;
+    --color-paper: #121310;
+    --color-paper-2: #191a17;
+    --color-card: #1b1c19;
+    --color-ink: #f1f0ea;
+    --color-ink-2: #d3d1c8;
+    --color-muted: #a19f96;
+    --color-faint: #75736b;
+    --color-line: #2a2b27;
+    --color-line-2: #3a3b36;
+    --color-green: #57c495;
+    --color-green-2: #6fd3a7;
+    --color-green-soft: #16301f;
+    --color-on-green: #0d1a13;
+    --color-amber: #e2ac52;
+    --color-amber-soft: #33270f;
+    --color-red: #ef8178;
+    --color-red-soft: #3a1b19;
+    --color-blue: #82acdc;
+    --color-blue-soft: #15253a;
+    --color-violet: #ada1ea;
+    --color-violet-soft: #221d3b;
+    --shadow-card: 0 1px 0 rgb(0 0 0 / 0.3);
+    --shadow-pop: 0 10px 30px rgb(0 0 0 / 0.5), 0 1px 3px rgb(0 0 0 / 0.4);
+  }
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-theme='light']) {
+      color-scheme: dark;
+      --color-paper: #121310;
+      --color-paper-2: #191a17;
+      --color-card: #1b1c19;
+      --color-ink: #f1f0ea;
+      --color-ink-2: #d3d1c8;
+      --color-muted: #a19f96;
+      --color-faint: #75736b;
+      --color-line: #2a2b27;
+      --color-line-2: #3a3b36;
+      --color-green: #57c495;
+      --color-green-2: #6fd3a7;
+      --color-green-soft: #16301f;
+      --color-on-green: #0d1a13;
+      --color-amber: #e2ac52;
+      --color-amber-soft: #33270f;
+      --color-red: #ef8178;
+      --color-red-soft: #3a1b19;
+      --color-blue: #82acdc;
+      --color-blue-soft: #15253a;
+      --color-violet: #ada1ea;
+      --color-violet-soft: #221d3b;
+      --shadow-card: 0 1px 0 rgb(0 0 0 / 0.3);
+      --shadow-pop: 0 10px 30px rgb(0 0 0 / 0.5), 0 1px 3px rgb(0 0 0 / 0.4);
+    }
+  }
+
   html {
     -webkit-text-size-adjust: 100%;
     text-rendering: optimizeLegibility;
+    color-scheme: light;
+    -webkit-tap-highlight-color: transparent;
   }
   body {
     @apply bg-paper text-ink antialiased;
+    font-size: 16px;
+    line-height: 1.55;
     font-feature-settings: 'ss01' on, 'cv11' on;
   }
   ::selection {
-    background: #cfe5d9;
+    background: color-mix(in srgb, var(--color-green) 22%, transparent);
   }
   a {
     text-underline-offset: 3px;
@@ -47,9 +132,9 @@
   :focus-visible {
     outline: 2px solid var(--color-green);
     outline-offset: 2px;
-    border-radius: 4px;
+    border-radius: 6px;
   }
-  input,
+  input:not([type='checkbox']):not([type='radio']),
   select,
   textarea {
     @apply rounded-lg border border-line-2 bg-card px-3 py-2 text-[15px] text-ink placeholder:text-faint;
@@ -66,23 +151,49 @@
   label {
     @apply text-sm font-medium text-ink-2;
   }
+  time,
+  .mono {
+    font-family: var(--font-mono);
+    font-feature-settings: 'tnum' on, 'zero' off;
+  }
 }
 
 @layer components {
+  /* Content column beside the sidebar (the shell itself is 1280 px). */
   .container-page {
-    @apply mx-auto w-full max-w-[1180px] px-4 sm:px-6;
+    @apply mx-auto w-full max-w-[1040px] px-4 sm:px-6 lg:px-8;
+  }
+  /* Comfortable measure for reading (story pages, legal text). */
+  .container-read {
+    @apply mx-auto w-full max-w-[760px] px-4 sm:px-6 lg:px-8;
   }
   .card {
-    @apply rounded-[var(--radius-card)] border border-line bg-card shadow-[var(--shadow-card)];
+    @apply rounded-card border border-line bg-card shadow-(--shadow-card);
   }
   .kicker {
-    @apply text-[11px] font-bold uppercase tracking-[0.08em] text-muted;
+    @apply font-mono text-[11px] font-medium uppercase tracking-[0.08em] text-muted;
   }
   .prose-rn p {
     @apply mb-3 leading-relaxed text-ink-2;
   }
+  .prose-rn h2 {
+    @apply mb-2 mt-7 text-[19px] font-bold tracking-tight text-ink;
+  }
+  .prose-rn h3 {
+    @apply mb-1.5 mt-5 text-[16px] font-bold text-ink;
+  }
+  .prose-rn ul {
+    @apply mb-3 list-disc space-y-1 pl-5 text-ink-2;
+  }
   .link {
     @apply font-medium text-green underline decoration-green/30 hover:decoration-green;
+  }
+  .chip {
+    @apply inline-flex items-center gap-1.5 whitespace-nowrap rounded-full border border-line bg-card px-3 py-1 text-[13px] font-semibold text-ink-2 transition-colors hover:border-line-2 hover:text-ink;
+  }
+  .chip[aria-current='page'],
+  .chip[aria-pressed='true'] {
+    @apply border-ink bg-ink text-paper;
   }
   .scrollbar-none {
     scrollbar-width: none;
@@ -94,10 +205,10 @@
 
 /* Buttons are utilities so they compose with variants (e.g. sm:btn-primary). */
 @utility btn {
-  @apply inline-flex items-center justify-center gap-2 rounded-full px-4 py-2 text-sm font-semibold transition-colors disabled:cursor-not-allowed disabled:opacity-60;
+  @apply inline-flex items-center justify-center gap-2 rounded-full px-4 py-2 text-sm font-semibold transition-[background-color,border-color,color,transform] duration-150 active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-60;
 }
 @utility btn-primary {
-  @apply btn bg-green text-white hover:bg-[#185a41];
+  @apply btn bg-green text-on-green hover:bg-green-2;
 }
 @utility btn-secondary {
   @apply btn border border-line-2 bg-card text-ink hover:border-ink/30 hover:bg-paper-2;
@@ -107,4 +218,87 @@
 }
 @utility btn-danger {
   @apply btn border border-red/30 bg-card text-red hover:bg-red-soft;
+}
+
+/* ── Motion ─────────────────────────────────────────────────────────────── */
+@keyframes pulse-dot {
+  0% { box-shadow: 0 0 0 0 color-mix(in srgb, var(--color-green) 55%, transparent); }
+  70% { box-shadow: 0 0 0 7px transparent; }
+  100% { box-shadow: 0 0 0 0 transparent; }
+}
+@keyframes rise {
+  from { opacity: 0; transform: translateY(4px); }
+  to { opacity: 1; transform: none; }
+}
+@keyframes bell-swing {
+  0%, 100% { transform: rotate(0); }
+  15% { transform: rotate(14deg); }
+  30% { transform: rotate(-12deg); }
+  45% { transform: rotate(8deg); }
+  60% { transform: rotate(-5deg); }
+  75% { transform: rotate(2deg); }
+}
+@keyframes pop {
+  0% { transform: scale(1); }
+  40% { transform: scale(1.25); }
+  100% { transform: scale(1); }
+}
+@keyframes draw {
+  from { stroke-dashoffset: var(--len, 40); }
+  to { stroke-dashoffset: 0; }
+}
+@keyframes spin {
+  to { transform: rotate(360deg); }
+}
+
+/* Icon behaviours (components/ui/Icon.js). */
+.icon-bell-ring .bell-body {
+  transform-origin: 12px 3px;
+  animation: bell-swing 900ms var(--ease-out) 1;
+}
+.icon-pop {
+  animation: pop 260ms var(--ease-out);
+}
+.icon-draw path,
+.icon-draw circle,
+.icon-draw rect {
+  stroke-dasharray: var(--len, 40);
+  animation: draw 420ms var(--ease-out) both;
+}
+.icon-spin {
+  animation: spin 900ms linear infinite;
+}
+.tab-icon {
+  transition: transform 200ms var(--ease-out);
+}
+[aria-current='page'] > .tab-icon {
+  transform: translateY(-2px);
+}
+.live-dot {
+  @apply inline-block h-2 w-2 rounded-full bg-green;
+  animation: var(--animate-pulse-dot);
+}
+.rise {
+  animation: var(--animate-rise);
+}
+.hover-lift {
+  transition: transform 180ms var(--ease-out), box-shadow 180ms var(--ease-out), border-color 180ms var(--ease-out);
+}
+.hover-lift:hover {
+  transform: translateY(-1px);
+  box-shadow: var(--shadow-pop);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+  .live-dot {
+    animation: none;
+  }
 }

@@ -1,10 +1,13 @@
 import { NextResponse } from 'next/server';
+import { readerAccessForApi } from '@/lib/access';
 import { search } from '@/lib/data/misc';
 import { clientIp, rateLimit } from '@/lib/security/rate-limit';
 
 /** JSON search API (stories, opportunities, discoveries, entities). */
 export async function GET(request) {
   const q = new URL(request.url).searchParams.get('q')?.trim().slice(0, 200) || '';
+  const reader = await readerAccessForApi();
+  if (!reader.ok) return NextResponse.json({ error: reader.error }, { status: reader.status });
   if (q.length < 2) return NextResponse.json({ error: 'Query must be at least 2 characters.' }, { status: 400 });
   if (!(await rateLimit(`search:${await clientIp()}`, { windowSeconds: 60, max: 60 }))) return NextResponse.json({ error: 'Too many requests.' }, { status: 429 });
   const r = await search(q, { limit: 20 });

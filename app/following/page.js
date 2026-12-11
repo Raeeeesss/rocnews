@@ -1,5 +1,5 @@
 import Link from 'next/link';
-import { requireUser } from '@/lib/auth';
+import { requireReader } from '@/lib/access';
 import { listFollows } from '@/lib/data/user';
 import FollowButton from '@/components/actions/FollowButton';
 import { EmptyState, PageHeader } from '@/components/ui/Primitives';
@@ -7,7 +7,7 @@ import { EmptyState, PageHeader } from '@/components/ui/Primitives';
 export const metadata = { title: 'Following', robots: { index: false } };
 
 export default async function FollowingPage() {
-  const user = await requireUser('/following');
+  const { user } = await requireReader('/following', { signedIn: true });
   const follows = await listFollows(user.id);
   return (
     <>

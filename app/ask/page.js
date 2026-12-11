@@ -1,4 +1,5 @@
 import { aiEnabled } from '@/lib/env';
+import { requireReader } from '@/lib/access';
 import AskClient from '@/components/ask/AskClient';
 import { PageHeader } from '@/components/ui/Primitives';
 
@@ -10,6 +11,7 @@ export const metadata = {
 
 export default async function AskPage({ searchParams }) {
   const sp = await searchParams;
+  await requireReader('/ask');
   const initial = typeof sp.q === 'string' ? sp.q.slice(0, 500) : '';
   return (
     <>
@@ -18,7 +20,7 @@ export default async function AskPage({ searchParams }) {
         title="Ask RocNews"
         description="Answers come only from stories, opportunities, tools and papers in RocNews — every claim is cited, and facts are kept apart from inference and uncertainty."
       />
-      <div className="container-page max-w-3xl py-6">
+      <div className="container-page *:max-w-3xl py-6">
         <AskClient initialQuestion={initial} aiAvailable={aiEnabled()} />
       </div>
     </>

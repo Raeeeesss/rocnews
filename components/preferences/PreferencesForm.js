@@ -5,7 +5,7 @@ import { useRouter } from 'next/navigation';
 import { applyPreset, savePreferences } from '@/app/actions/user';
 import { FormMessage, SubmitButton } from '@/components/ui/Forms';
 import {
-  ALERT_LEVEL_OPTIONS, INTEREST_OPTIONS, MAX_ALERT_KEYWORDS, NOTIFY_OPTIONS, OPPORTUNITY_TYPE_OPTIONS, REGION_OPTIONS,
+  ALERT_LEVEL_OPTIONS, INTEREST_OPTIONS, MAX_ALERT_KEYWORDS, NOTIFY_DEFAULTS, NOTIFY_OPTIONS, OPPORTUNITY_TYPE_OPTIONS, REGION_OPTIONS,
 } from '@/lib/personalization/options';
 
 const INTERESTS = INTEREST_OPTIONS;
@@ -64,7 +64,7 @@ export function PresetPicker({ presets, current }) {
 
 export default function PreferencesForm({ prefs, emailAvailable }) {
   const p = prefs || {};
-  const notify = p.notify || {};
+  const notify = { ...NOTIFY_DEFAULTS, ...(p.notify || {}) };
   const reminders = p.deadline_reminder_days || [7, 1];
   // The result lives here (not inside the keyed <form>) so the confirmation survives the
   // remount that resets the uncontrolled inputs when saved preferences or a preset change.
@@ -89,7 +89,7 @@ export default function PreferencesForm({ prefs, emailAvailable }) {
       </fieldset>
       <fieldset id="alerts" className="space-y-3">
         <legend className="text-[16px] font-extrabold">Push alerts</legend>
-        <p className="text-[13px] text-muted">What reaches your phone or computer as a notification. Turn on notifications for this device under Account → Devices.</p>
+        <p className="text-[13px] text-muted">What reaches your phone or computer as a notification. Turn alerts on for this device in the box at the top of this page.</p>
         <div className="grid gap-2 sm:grid-cols-2">
           {ALERT_LEVEL_OPTIONS.map(([k, label, help]) => (
             <label key={k} className="card flex cursor-pointer gap-3 p-3 font-normal has-[:checked]:border-green has-[:checked]:ring-2 has-[:checked]:ring-green/20">
@@ -108,7 +108,7 @@ export default function PreferencesForm({ prefs, emailAvailable }) {
         <label className="block">
           <span className="mb-1 block text-sm font-medium text-ink-2">Alert keywords (up to {MAX_ALERT_KEYWORDS}, separated by commas)</span>
           <textarea name="alert_keywords" rows={2} maxLength={900} defaultValue={(p.alert_keywords || []).join(', ')}
-            placeholder="Claude, WhatsApp beta, free credits, Kerala startup" className="w-full" />
+            placeholder="Claude, WhatsApp beta, free credits, Gemini" className="w-full" />
         </label>
       </fieldset>
       <fieldset id="notifications" className="space-y-3">
@@ -116,7 +116,7 @@ export default function PreferencesForm({ prefs, emailAvailable }) {
         <div className="grid gap-2 sm:grid-cols-2">
           {NOTIFY.map(([k, l]) => (
             <label key={k} className="flex items-center gap-2 font-normal">
-              <input type="checkbox" name={`notify_${k}`} defaultChecked={notify[k] ?? false} />
+              <input type="checkbox" name={`notify_${k}`} defaultChecked={Boolean(notify[k])} />
               {l}
             </label>
           ))}

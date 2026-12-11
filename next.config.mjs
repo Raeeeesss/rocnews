@@ -22,7 +22,8 @@ const csp = [
   `connect-src 'self'${supabaseOrigin ? ' ' + supabaseOrigin : ''}`,
   "frame-ancestors 'none'",
   "base-uri 'self'",
-  "form-action 'self'",
+  // Server actions redirect to Dodo Payments' hosted checkout and customer portal.
+  "form-action 'self' https://*.dodopayments.com",
   "object-src 'none'",
   ...(isProd ? ['upgrade-insecure-requests'] : []),
 ].join('; ');
@@ -41,7 +42,11 @@ const nextConfig = {
   reactStrictMode: true,
   serverExternalPackages: ['postgres'],
   async headers() {
-    return [{ source: '/:path*', headers: securityHeaders }];
+    return [
+      { source: '/:path*', headers: securityHeaders },
+      // The service worker must always be revalidated so updates reach installed apps.
+      { source: '/sw.js', headers: [{ key: 'Cache-Control', value: 'no-cache, no-store, must-revalidate' }, { key: 'Content-Type', value: 'application/javascript; charset=utf-8' }] },
+    ];
   },
   // Sections removed in the IT-only relaunch (Dec 2026): keep old links working.
   async redirects() {

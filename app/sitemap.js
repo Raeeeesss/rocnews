@@ -1,16 +1,22 @@
 import { getSql, isDatabaseConfigured } from '@/lib/db';
-import { siteUrl } from '@/lib/env';
+import { paywallEnabled, siteUrl } from '@/lib/env';
 
 export const dynamic = 'force-dynamic';
 
-const STATIC = ['', '/latest', '/ai', '/developers', '/apps', '/devices', '/security', '/startups', '/tools', '/research', '/industry',
-  '/india', '/opportunities', '/brief', '/ask', '/topics', '/about', '/methodology', '/sources', '/corrections', '/contact', '/privacy', '/terms'];
+const PUBLIC = ['', '/pricing', '/about', '/methodology', '/sources', '/corrections', '/contact', '/privacy', '/terms', '/refunds'];
+const STATIC = [...PUBLIC, '/latest', '/ai', '/developers', '/apps', '/devices', '/security', '/startups', '/tools', '/research', '/industry',
+  '/india', '/opportunities', '/brief', '/ask', '/topics'];
 
-/** Only indexable pages: synthesised stories (AI/editor), published opportunities, topics. */
+/**
+ * Only indexable pages. With the paywall on, news pages redirect visitors to
+ * pricing, so only the public pages are listed. Otherwise: synthesised stories
+ * (AI/editor), published opportunities and topics as well.
+ */
 export default async function sitemap() {
   const base = siteUrl();
-  const entries = STATIC.map((p) => ({ url: `${base}${p}`, changeFrequency: p === '' || p === '/latest' ? 'hourly' : 'daily' }));
-  if (!isDatabaseConfigured()) return entries;
+  const paywall = paywallEnabled();
+  const entries = (paywall ? PUBLIC : STATIC).map((p) => ({ url: `${base}${p}`, changeFrequency: p === '' || p === '/latest' ? 'hourly' : 'daily' }));
+  if (paywall || !isDatabaseConfigured()) return entries;
   const sql = getSql();
   const [stories, opps, topics] = await Promise.all([
     sql`select slug, updated_at from stories where status = 'published' and summary_method in ('ai', 'editor') and first_published_at > now() - interval '30 days' order by first_published_at desc limit 5000`,

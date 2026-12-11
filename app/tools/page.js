@@ -1,5 +1,5 @@
 import Link from 'next/link';
-import { getCurrentUser } from '@/lib/auth';
+import { requireReader } from '@/lib/access';
 import { listDiscoveries } from '@/lib/data/misc';
 import { listStories } from '@/lib/data/stories';
 import { userItemState } from '@/lib/data/user';
@@ -28,7 +28,7 @@ export default async function ToolsPage({ searchParams }) {
     listDiscoveries({ kinds: kind ? [kind] : ['repo', 'model', 'product', 'paper'], limit: 60, days: 14 }),
     listStories({ categories: ['tools', 'ai', 'developers', 'apps'], signal: 'launch', limit: 8 }),
   ]);
-  const user = await getCurrentUser();
+  const { user } = await requireReader('/tools');
   const state = await userItemState(user?.id, { discoveryIds: items.map((d) => d.id), storyIds: launches.map((s) => s.id) });
   const highlight = typeof sp.highlight === 'string' ? sp.highlight : null;
   return (

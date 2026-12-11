@@ -11,8 +11,9 @@ export default function PrivacyPage() {
       <Prose>
         <h2>The short version</h2>
         <ul>
-          <li>You can read RocNews without an account. We do not run advertising trackers or sell personal data.</li>
-          <li>If you create an account we store what is needed to run it: your email, password hash (managed by our authentication provider), preferences, and the items you save, follow or track.</li>
+          <li>We do not run advertising trackers or sell personal data.</li>
+          <li>Your account holds what is needed to run it: your email, password hash (managed by our authentication provider), preferences, and the items you save, follow or track.</li>
+          <li>Payments are handled by Dodo Payments, our merchant of record. RocNews never sees or stores your card details.</li>
           <li>You can delete your account and all associated data at any time from <Link href="/account">Account</Link>.</li>
         </ul>
         <h2>What we collect</h2>
@@ -22,6 +23,9 @@ export default function PrivacyPage() {
             <tr><td>Email and authentication data</td><td>Sign-in, security, account recovery</td><td>Until you delete your account</td></tr>
             <tr><td>Optional profile (name, country, role, startup stage)</td><td>Better recommendations</td><td>Until you change or delete it</td></tr>
             <tr><td>Preferences, follows, bookmarks, collections, tracked opportunities</td><td>The features you use</td><td>Until you delete them or your account</td></tr>
+            <tr><td>Subscription status (plan, renewal date, Dodo customer and subscription IDs) and payment event records</td><td>Giving subscribers access, handling billing questions</td><td>Subscription status while you have an account. Payment event records: personal details removed after 90 days, records deleted after one year. Invoices and tax records are kept by Dodo Payments.</td></tr>
+            <tr><td>Your active device (a random ID, a device label such as “Android · Chrome”, sign-in and last-used times)</td><td>Enforcing one device per subscription, and protecting your account</td><td>Your current device until you delete your account; previous devices for 45 days</td></tr>
+            <tr><td>Push notification subscription for your device (an endpoint and keys issued by your browser)</td><td>Sending the alerts you turned on</td><td>Until you turn alerts off, switch device or delete your account</td></tr>
             <tr><td>Notifications</td><td>Alerts you asked for</td><td>Read notifications are deleted after 180 days</td></tr>
             <tr><td>Questions asked to Ask RocNews</td><td>Answering them</td><td>Not stored by RocNews after the answer is returned</td></tr>
             <tr><td>Corrections and contact messages</td><td>Reviewing and replying</td><td>As long as needed to resolve them</td></tr>
@@ -29,9 +33,9 @@ export default function PrivacyPage() {
           </tbody>
         </table>
         <h2>Cookies</h2>
-        <p>We use only strictly necessary cookies to keep you signed in. No advertising or cross-site tracking cookies.</p>
+        <p>We use only strictly necessary cookies: to keep you signed in, to recognise your active device, and to remember your light or dark theme. No advertising or cross-site tracking cookies.</p>
         <h2>Service providers</h2>
-        <p>RocNews runs on infrastructure providers that process data on our behalf: hosting (Vercel), database and authentication (Supabase), AI processing for summaries and Ask RocNews (Anthropic — question text and public news content only), and email delivery when enabled (Resend). They process data under their own terms and security commitments.</p>
+        <p>RocNews runs on infrastructure providers that process data on our behalf: hosting (Vercel), database and authentication (Supabase), payments and tax (Dodo Payments, which receives your email, name and payment details directly at checkout), push delivery (the push service run by your browser’s maker, which receives the alert text), AI processing for summaries and Ask RocNews (Anthropic — question text and public news content only), and email delivery when enabled (Resend). They process data under their own terms and security commitments.</p>
         <h2>Your rights</h2>
         <p>Depending on where you live — including under India’s Digital Personal Data Protection Act, 2023 and the EU/UK GDPR — you can access, correct, export or erase your personal data, and withdraw consent. Most of this is self-service in your account; for anything else, <Link href="/contact">contact us</Link>.</p>
         <h2>Security</h2>

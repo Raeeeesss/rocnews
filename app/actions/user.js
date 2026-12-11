@@ -268,6 +268,11 @@ export async function deleteAccount(_prev, formData) {
   if (!user) return NEEDS_AUTH;
   if (String(formData.get('confirm') || '') !== 'DELETE') return { ok: false, error: 'Type DELETE to confirm.' };
   const sql = getSql();
+  // A renewing subscription would keep charging after the account is gone.
+  const [sub] = await sql`select status, cancel_at_period_end from subscriptions where user_id = ${user.id}`;
+  if (sub && ['active', 'past_due', 'on_hold'].includes(sub.status) && !sub.cancel_at_period_end) {
+    return { ok: false, error: 'Please cancel your subscription first (Account → Billing → Manage subscription), then delete your account.' };
+  }
   // Profile rows cascade from auth.users; audit entry keeps no personal data.
   await sql`insert into audit_logs (actor_id, action, target_type, target_id) values (null, 'user.self_deleted', 'profile', ${user.id})`;
   await sql`delete from auth.users where id = ${user.id}`;

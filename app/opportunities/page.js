@@ -1,5 +1,5 @@
 import Link from 'next/link';
-import { getCurrentUser } from '@/lib/auth';
+import { requireReader } from '@/lib/access';
 import { listOpportunities, opportunityStatusCounts, recentStatusChanges } from '@/lib/data/opportunities';
 import { userItemState } from '@/lib/data/user';
 import { STATUS_META, TYPE_LABELS } from '@/lib/opportunities/status';
@@ -44,7 +44,7 @@ export default async function OpportunitiesPage({ searchParams }) {
     opportunityStatusCounts(),
     recentStatusChanges({ days: 60, limit: 6 }),
   ]);
-  const user = await getCurrentUser();
+  const { user } = await requireReader('/opportunities');
   const state = await userItemState(user?.id, { opportunityIds: items.map((o) => o.id) });
   const countOf = (s) => (s === 'open' ? counts.filter((c) => ['OPEN', 'DEADLINE SOON', 'LIMITED'].includes(c.status)).reduce((a, c) => a + c.n, 0) : s ? counts.find((c) => c.status === s)?.n || 0 : counts.reduce((a, c) => a + c.n, 0));
   const qs = (patch) => {

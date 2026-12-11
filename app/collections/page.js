@@ -1,5 +1,5 @@
 import Link from 'next/link';
-import { requireUser } from '@/lib/auth';
+import { requireReader } from '@/lib/access';
 import { listCollections } from '@/lib/data/user';
 import { createCollection } from '@/app/actions/user';
 import { formatDate } from '@/lib/format';
@@ -9,7 +9,7 @@ import { EmptyState, PageHeader } from '@/components/ui/Primitives';
 export const metadata = { title: 'Collections', robots: { index: false } };
 
 export default async function CollectionsPage() {
-  const user = await requireUser('/collections');
+  const { user } = await requireReader('/collections', { signedIn: true });
   const collections = await listCollections(user.id);
   return (
     <>

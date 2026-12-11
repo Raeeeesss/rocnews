@@ -1,0 +1,155 @@
+'use client';
+
+import { useEffect, useState, useSyncExternalStore } from 'react';
+import Icon from '@/components/ui/Icon';
+
+const KEY = process.env.NEXT_PUBLIC_VAPID_PUBLIC_KEY || '';
+const noop = () => () => {};
+
+function b64urlToBytes(b64) {
+  const pad = '='.repeat((4 - (b64.length % 4)) % 4);
+  const raw = atob((b64 + pad).replace(/-/g, '+').replace(/_/g, '/'));
+  return Uint8Array.from(raw, (c) => c.charCodeAt(0));
+}
+
+export function isIos() {
+  return /iPhone|iPad|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+}
+export function isStandalone() {
+  return window.matchMedia('(display-mode: standalone)').matches || navigator.standalone === true;
+}
+
+/** What this browser can do, before asking anything: computed on the client only. */
+function support() {
+  if (!KEY) return 'unconfigured';
+  if (!('serviceWorker' in navigator) || !('PushManager' in window) || !('Notification' in window)) {
+    return isIos() && !isStandalone() ? 'ios-install' : 'unsupported';
+  }
+  return Notification.permission === 'denied' ? 'denied' : 'ready';
+}
+
+async function registration() {
+  const existing = await navigator.serviceWorker.getRegistration('/');
+  if (!existing) await navigator.serviceWorker.register('/sw.js', { scope: '/' });
+  return navigator.serviceWorker.ready;
+}
+
+async function currentSubscription() {
+  const reg = await navigator.serviceWorker.getRegistration('/');
+  return reg ? reg.pushManager.getSubscription() : null;
+}
+
+const HELP = {
+  unconfigured: 'Push alerts are being set up and will be available soon. Alerts still appear in Notifications.',
+  unsupported: 'This browser can’t receive push notifications. Chrome, Edge, Firefox and Safari can.',
+  'ios-install': 'On iPhone and iPad, alerts work once RocNews is on your Home Screen: tap Share, then “Add to Home Screen”, then open RocNews from there.',
+  denied: 'Notifications are blocked for RocNews in this browser. Allow them in the browser’s site settings, then reload this page.',
+};
+
+/** Turns push alerts on or off for this browser (this reader’s one device). */
+export default function PushToggle() {
+  const base = useSyncExternalStore(noop, support, () => 'loading');
+  const [subscribed, setSubscribed] = useState(null);
+  const [busy, setBusy] = useState(false);
+  const [msg, setMsg] = useState(null);
+
+  useEffect(() => {
+    if (base !== 'ready') return undefined;
+    let alive = true;
+    currentSubscription()
+      .then((s) => alive && setSubscribed(Boolean(s)))
+      .catch(() => alive && setSubscribed(false));
+    return () => {
+      alive = false;
+    };
+  }, [base]);
+
+  async function enable() {
+    setBusy(true);
+    setMsg(null);
+    try {
+      const permission = await Notification.requestPermission();
+      if (permission !== 'granted') {
+        setMsg({ error: permission === 'denied' ? HELP.denied : 'Allow notifications when your browser asks, to get alerts.' });
+        return;
+      }
+      const reg = await registration();
+      const sub = (await reg.pushManager.getSubscription()) || (await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: b64urlToBytes(KEY) }));
+      const res = await fetch('/api/push/subscribe', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(sub.toJSON()) });
+      if (!res.ok) {
+        const data = await res.json().catch(() => ({}));
+        await sub.unsubscribe().catch(() => {});
+        throw new Error(data.error || 'Could not turn on alerts. Please try again.');
+      }
+      setSubscribed(true);
+      setMsg({ ok: 'Alerts are on for this device.' });
+    } catch (err) {
+      setMsg({ error: err?.message || 'Could not turn on alerts.' });
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function disable() {
+    setBusy(true);
+    setMsg(null);
+    try {
+      const sub = await currentSubscription();
+      if (sub) {
+        await fetch('/api/push/subscribe', { method: 'DELETE', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ endpoint: sub.endpoint }) });
+        await sub.unsubscribe();
+      }
+      setSubscribed(false);
+      setMsg({ ok: 'Alerts are off for this device.' });
+    } catch {
+      setMsg({ error: 'Could not turn alerts off. Please try again.' });
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function test() {
+    setBusy(true);
+    setMsg(null);
+    const res = await fetch('/api/push/test', { method: 'POST' }).catch(() => null);
+    const data = res ? await res.json().catch(() => ({})) : {};
+    setMsg(res?.ok ? { ok: 'Test alert sent. It should appear in a few seconds.' } : { error: data.error || 'Could not send a test alert.' });
+    setBusy(false);
+  }
+
+  if (base === 'loading' || (base === 'ready' && subscribed === null)) {
+    return <div className="h-10 w-56 animate-pulse rounded-full bg-paper-2" aria-hidden />;
+  }
+  if (base !== 'ready') {
+    return (
+      <p className="flex items-start gap-2 text-[13.5px] leading-relaxed text-muted">
+        <Icon name="info" size={16} className="mt-0.5 shrink-0" />
+        {HELP[base]}
+      </p>
+    );
+  }
+  return (
+    <div className="space-y-2.5">
+      {subscribed ? (
+        <div className="flex flex-wrap items-center gap-2">
+          <span className="inline-flex items-center gap-1.5 rounded-full bg-green-soft px-3 py-1.5 text-[13px] font-semibold text-green">
+            <Icon name="check" size={15} /> On for this device
+          </span>
+          <button type="button" onClick={test} disabled={busy} className="btn-secondary h-9">
+            Send a test
+          </button>
+          <button type="button" onClick={disable} disabled={busy} className="btn-ghost h-9">
+            Turn off
+          </button>
+        </div>
+      ) : (
+        <button type="button" onClick={enable} disabled={busy} className="btn-primary">
+          <Icon name={busy ? 'refresh' : 'bell'} size={16} className={busy ? 'icon-spin' : ''} />
+          {busy ? 'Turning on…' : 'Turn on alerts on this device'}
+        </button>
+      )}
+      {msg?.ok && <p role="status" className="text-[13px] font-medium text-green">{msg.ok}</p>}
+      {msg?.error && <p role="alert" className="text-[13px] font-medium text-red">{msg.error}</p>}
+    </div>
+  );
+}

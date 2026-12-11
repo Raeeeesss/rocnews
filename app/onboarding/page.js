@@ -13,7 +13,7 @@ export default async function OnboardingPage() {
   return (
     <>
       <PageHeader kicker={`Welcome${user.displayName ? `, ${user.displayName}` : ''}`} title="What should RocNews watch for you?" description="Pick a starting point. You can fine-tune or skip — RocNews works without personalisation too." />
-      <div className="container-page max-w-3xl space-y-6 py-6">
+      <div className="container-page *:max-w-3xl space-y-6 py-6">
         <PresetPicker presets={PRESETS} current={prefs?.preset} />
         <div className="flex flex-wrap gap-2">
           <Link href="/for-you" className="btn-primary">Go to my feed</Link>

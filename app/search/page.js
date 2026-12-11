@@ -1,4 +1,5 @@
 import Link from 'next/link';
+import { requireReader } from '@/lib/access';
 import { search } from '@/lib/data/misc';
 import { CATEGORY_LABELS } from '@/lib/sections';
 import { timeAgo } from '@/lib/format';
@@ -10,6 +11,7 @@ export const metadata = { title: 'Search', robots: { index: false, follow: true 
 
 export default async function SearchPage({ searchParams }) {
   const sp = await searchParams;
+  await requireReader('/search');
   const q = typeof sp.q === 'string' ? sp.q.trim().slice(0, 200) : '';
   const results = q.length >= 2 ? await search(q) : null;
   const total = results ? results.stories.length + results.opportunities.length + results.discoveries.length + results.entities.length : 0;
@@ -25,7 +27,7 @@ export default async function SearchPage({ searchParams }) {
         {!results ? (
           <div className="flex flex-wrap gap-2 text-[13.5px]">
             <span className="text-muted">Try:</span>
-            {['Kerala startup', 'AI regulation', 'cloud credits', 'IPL', 'Nvidia', 'grants India'].map((t) => (
+            {['Claude', 'free credits', 'WhatsApp beta', 'Nvidia', 'AI regulation', 'grants India'].map((t) => (
               <Link key={t} href={`/search?q=${encodeURIComponent(t)}`} className="rounded-full border border-line bg-card px-3 py-1 font-semibold text-ink-2 hover:text-green">{t}</Link>
             ))}
           </div>

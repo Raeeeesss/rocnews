@@ -54,10 +54,13 @@ Repository settings:
 | `ADMIN_EMAILS` | Your verified admin address(es) |
 | `CRON_SECRET` | New random 32+ chars (also in GitHub secrets) |
 | `BRIEF_TIMEZONE` | `Asia/Kolkata` (or your edition's zone) |
-| Optional | `ANTHROPIC_API_KEY`, `ANTHROPIC_MODEL`, `AI_ENRICH_LIMIT`, `FOOTBALL_DATA_API_KEY`, `CRICKETDATA_API_KEY`, `GITHUB_TOKEN`, `RESEND_API_KEY`, `EMAIL_FROM` |
+| Subscriptions | `DODO_PAYMENTS_API_KEY`, `DODO_PAYMENTS_WEBHOOK_KEY`, `DODO_PAYMENTS_ENVIRONMENT`, `DODO_PRODUCT_MONTHLY`, `DODO_PRODUCT_YEARLY` (optional), `PAYWALL_ENABLED` (keep `false` until a test purchase works). See [BILLING-AND-ALERTS.md](BILLING-AND-ALERTS.md) |
+| Push alerts | `NEXT_PUBLIC_VAPID_PUBLIC_KEY`, `VAPID_PRIVATE_KEY`, `VAPID_SUBJECT` |
+| One device rule | `DEVICE_LIMIT` (empty = on; `off` only for testing). Needs `SESSION_SECRET` |
+| Optional | `ANTHROPIC_API_KEY`, `ANTHROPIC_MODEL`, `AI_ENRICH_LIMIT`, `GITHUB_TOKEN`, `RESEND_API_KEY`, `EMAIL_FROM` |
 
 3. **Function duration:** `/api/cron/[job]` requests `maxDuration = 300`. Confirm your plan allows it. If the plan caps lower, the job budget (`budgetMs` in the route) should be reduced to fit.
-4. **Cron:** `vercel.json` schedules `/api/cron/tick` daily (03:00 UTC), the Hobby limit. Vercel sends `Authorization: Bearer $CRON_SECRET` automatically. The 15-minute cadence comes from `.github/workflows/jobs.yml`. On Vercel Pro you can switch `vercel.json` to `*/15 * * * *` and disable the GitHub workflow.
+4. **Cron:** `vercel.json` schedules `/api/cron/tick` daily (03:00 UTC), the Hobby limit. Vercel sends `Authorization: Bearer $CRON_SECRET` automatically. The 15-minute cadence comes from `.github/workflows/jobs.yml`. For alerts within minutes, schedule the tick every 5 minutes from Supabase pg_cron ([BILLING-AND-ALERTS.md §5](BILLING-AND-ALERTS.md#5-getting-stories-in-near-real-time)). Charging money requires Vercel **Pro** (Hobby is for non-commercial use).
 5. Deploy. **No domain yet?** Use the free `https://<project>.vercel.app` URL: set `NEXT_PUBLIC_SITE_URL` to it, and add it to Supabase's Site URL and redirect list. When you buy a domain, add it under **Settings → Domains**, update those three places, and redeploy. Use a new hostname; do not modify existing production DNS records.
 
 ## 4. After the first deploy
@@ -72,7 +75,7 @@ Then sign up with an address in `ADMIN_EMAILS`, confirm it from the email, sign 
 Check Admin → Sources (health), Jobs (recent runs) and Editorial (tier-4 drafts).
 
 Smoke checklist: home shows today's stories; a story page links its sources; `/opportunities` shows no expired
-programme as open; `/sports` says "provider not configured" unless a key is set; `/ask` answers with citations
+programme as open; `/pricing` shows the plan (or "Subscriptions open soon" without Dodo keys); `/ask` answers with citations
 (or cited search results without an AI key); `robots.txt` and `sitemap.xml` load.
 
 ## 5. Rollback

@@ -1,6 +1,7 @@
 import Link from 'next/link';
+import { requireReader } from '@/lib/access';
 import { notFound } from 'next/navigation';
-import { getCurrentUser, isStaff } from '@/lib/auth';
+import { isStaff } from '@/lib/auth';
 import { getOpportunityBySlug } from '@/lib/data/opportunities';
 import { userItemState } from '@/lib/data/user';
 import { INDIA_ELIGIBILITY_LABELS, STATUS_META, TYPE_LABELS, daysUntil } from '@/lib/opportunities/status';
@@ -34,7 +35,7 @@ function Field({ label, children }) {
 
 export default async function OpportunityPage({ params }) {
   const { slug } = await params;
-  const user = await getCurrentUser();
+  const { user } = await requireReader(`/opportunities/${slug}`);
   const o = await getOpportunityBySlug(slug, { includeDraft: isStaff(user) });
   if (!o) notFound();
   const state = await userItemState(user?.id, { opportunityIds: [o.id] });

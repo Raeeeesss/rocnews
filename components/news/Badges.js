@@ -1,45 +1,59 @@
 import Icon from '@/components/ui/Icon';
 
 const VERIFICATION = {
-  primary_confirmed: { label: 'Official source', cls: 'bg-green-soft text-green', icon: 'shield', help: 'Confirmed by a primary source (the organisation or official record itself).' },
-  corroborated: { label: 'Corroborated', cls: 'bg-green-soft text-green', icon: 'check', help: 'Reported independently by two or more established publishers.' },
-  single_source: { label: 'Single source', cls: 'bg-paper-2 text-muted', icon: null, help: 'Reported by one publisher so far. Treat details as preliminary.' },
-  unverified: { label: 'Unverified', cls: 'bg-amber-soft text-amber', icon: 'alert', help: 'Not yet confirmed by an established publisher or primary source.' },
-  disputed: { label: 'Disputed', cls: 'bg-red-soft text-red', icon: 'alert', help: 'Sources disagree on key facts.' },
-  corrected: { label: 'Corrected', cls: 'bg-blue-soft text-blue', icon: 'check', help: 'This story was corrected. See the correction note.' },
+  primary_confirmed: { label: 'Official', cls: 'text-green', icon: 'shield', help: 'Confirmed by a primary source (the company or official record itself).' },
+  corroborated: { label: 'Corroborated', cls: 'text-green', icon: 'check', help: 'Reported independently by two or more established publishers.' },
+  single_source: { label: 'Single source', cls: 'text-muted', icon: null, help: 'Reported by one publisher so far. Treat details as preliminary.' },
+  unverified: { label: 'Unverified', cls: 'text-amber', icon: 'alert', help: 'Not yet confirmed by an established publisher or primary source.' },
+  disputed: { label: 'Disputed', cls: 'text-red', icon: 'alert', help: 'Sources disagree on key facts.' },
+  corrected: { label: 'Corrected', cls: 'text-blue', icon: 'check', help: 'This story was corrected. See the correction note.' },
 };
 
 export function VerificationBadge({ status, count }) {
   const v = VERIFICATION[status] || VERIFICATION.single_source;
   return (
-    <span title={v.help} className={`inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[11.5px] font-semibold ${v.cls}`}>
-      {v.icon && <Icon name={v.icon} size={12} strokeWidth={2.2} />}
+    <span title={v.help} className={`inline-flex items-center gap-1 text-[12px] font-semibold ${v.cls}`}>
+      {v.icon && <Icon name={v.icon} size={13} strokeWidth={2.1} />}
       {v.label}
-      {status === 'corroborated' && count > 1 ? ` · ${count}` : ''}
+      {status === 'corroborated' && count > 1 ? <span className="mono font-normal">·{count}</span> : null}
     </span>
   );
 }
 
 export const VERIFICATION_META = VERIFICATION;
 
+/**
+ * Typed signal labels: tell the reader what kind of item it is before they read it.
+ * Ordered by how actionable they are; only the first `max` are shown.
+ */
 const SIGNALS = {
-  breaking: { label: 'Breaking', cls: 'bg-red text-white' },
-  rumour: { label: 'Rumour / unconfirmed', cls: 'bg-amber-soft text-amber' },
-  transfer_rumour: { label: 'Transfer rumour', cls: 'bg-amber-soft text-amber' },
-  opportunity: { label: 'Opportunity', cls: 'bg-green text-white' },
-  deadline: { label: 'Deadline', cls: 'bg-green-soft text-green' },
-  funding: { label: 'Funding', cls: 'bg-blue-soft text-blue' },
-  launch: { label: 'Launch', cls: 'bg-blue-soft text-blue' },
-  official: null, // conveyed by the verification badge
+  breaking: { label: 'Breaking', icon: 'breaking', cls: 'bg-red text-white' },
+  credits: { label: 'Credits', icon: 'coin', cls: 'bg-green text-on-green' },
+  free: { label: 'Free', icon: 'gift', cls: 'bg-green text-on-green' },
+  opportunity: { label: 'Apply', icon: 'bolt', cls: 'bg-green text-on-green' },
+  deadline: { label: 'Deadline', icon: 'hourglass', cls: 'bg-amber-soft text-amber' },
+  early_access: { label: 'Early access', icon: 'key', cls: 'bg-violet-soft text-violet' },
+  beta: { label: 'Beta', icon: 'flask', cls: 'bg-violet-soft text-violet' },
+  rollout: { label: 'Rolling out', icon: 'rollout', cls: 'bg-blue-soft text-blue' },
+  launch: { label: 'Launch', icon: 'rocket', cls: 'bg-blue-soft text-blue' },
+  pricing: { label: 'Price change', icon: 'tag', cls: 'bg-paper-2 text-ink-2' },
+  funding: { label: 'Funding', icon: 'funding', cls: 'bg-paper-2 text-ink-2' },
+  rumour: { label: 'Unconfirmed', icon: 'rumour', cls: 'bg-amber-soft text-amber' },
 };
+export const SIGNAL_META = SIGNALS;
 
-export function SignalChips({ signals = [], isBreaking = false, max = 3 }) {
-  const list = [...new Set([...(isBreaking ? ['breaking'] : []), ...signals])].filter((s) => SIGNALS[s]).slice(0, max);
+export function SignalChips({ signals = [], isBreaking = false, max = 3, size = 'sm' }) {
+  const have = new Set([...(isBreaking ? ['breaking'] : []), ...(signals || [])]);
+  const list = Object.keys(SIGNALS).filter((s) => have.has(s)).slice(0, max);
   if (!list.length) return null;
   return (
     <span className="inline-flex flex-wrap gap-1">
       {list.map((s) => (
-        <span key={s} className={`rounded px-1.5 py-0.5 text-[10.5px] font-bold uppercase tracking-wide ${SIGNALS[s].cls}`}>
+        <span
+          key={s}
+          className={`inline-flex items-center gap-1 rounded-[5px] font-mono font-medium uppercase tracking-[0.04em] ${size === 'lg' ? 'px-2 py-1 text-[11px]' : 'px-1.5 py-[3px] text-[10px]'} ${SIGNALS[s].cls}`}
+        >
+          <Icon name={SIGNALS[s].icon} size={size === 'lg' ? 13 : 11} strokeWidth={2} />
           {SIGNALS[s].label}
         </span>
       ))}
@@ -61,11 +75,11 @@ const MATURITY = {
 export function MaturityBadge({ maturity }) {
   if (!maturity || !MATURITY[maturity]) return null;
   const warn = maturity === 'rumoured' || maturity === 'announced' || maturity === 'private_preview';
-  return <span className={`rounded-full px-2 py-0.5 text-[11px] font-semibold ${warn ? 'bg-amber-soft text-amber' : 'bg-paper-2 text-ink-2'}`}>{MATURITY[maturity]}</span>;
+  return <span className={`rounded-full px-2 py-0.5 text-[11.5px] font-semibold ${warn ? 'bg-amber-soft text-amber' : 'bg-paper-2 text-ink-2'}`}>{MATURITY[maturity]}</span>;
 }
 
 export function AiBadge({ method }) {
-  if (method === 'ai') return <span title="Summary generated by AI from the cited sources" className="rounded-full bg-blue-soft px-2 py-0.5 text-[11px] font-semibold text-blue">AI-assisted summary</span>;
-  if (method === 'editor') return <span className="rounded-full bg-paper-2 px-2 py-0.5 text-[11px] font-semibold text-ink-2">Edited by RocNews</span>;
+  if (method === 'ai') return <span title="Summary generated by AI from the cited sources" className="inline-flex items-center gap-1 rounded-full bg-blue-soft px-2 py-0.5 text-[11.5px] font-semibold text-blue"><Icon name="sparkles" size={12} />AI-assisted summary</span>;
+  if (method === 'editor') return <span className="rounded-full bg-paper-2 px-2 py-0.5 text-[11.5px] font-semibold text-ink-2">Edited by RocNews</span>;
   return null;
 }

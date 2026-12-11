@@ -8,7 +8,7 @@ const EXAMPLES = [
   'Which startup programmes are open to Indian founders right now?',
   'What changed in AI this week?',
   'Which deadlines are coming up in the next month?',
-  'What is happening in Kerala today?',
+  'Which new WhatsApp and Android features are rolling out?',
   'Which cloud credit programmes have paused or closed?',
   'New open-source AI models this week',
 ];
@@ -132,7 +132,7 @@ export default function AskClient({ initialQuestion = '', aiAvailable }) {
           {a && (
             <div className="card space-y-5 p-5">
               <div>
-                <div className="kicker mb-1 flex items-center gap-1.5"><Icon name="spark" size={13} /> Answer</div>
+                <div className="kicker mb-1 flex items-center gap-1.5"><Icon name="sparkles" size={13} /> Answer</div>
                 <p className="text-[16px] leading-relaxed">{a.summary}</p>
               </div>
               {a.facts?.length > 0 && (

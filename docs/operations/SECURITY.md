@@ -25,7 +25,11 @@ Status key: ✅ implemented and tested · 🟡 implemented, not fully tested · 
 | Cron endpoint | ✅ | Bearer `CRON_SECRET` (16+ chars), timing-safe comparison, excluded from the session proxy |
 | Secrets | ✅ | Server-only env vars; `.env*` git-ignored; nothing secret prefixed `NEXT_PUBLIC_`; CI uses throwaway values |
 | Dependency hygiene | ⏳ | Enable Dependabot / `npm audit` in CI after the repository exists |
-| Account deletion | ✅ | `deleteAccount` removes `auth.users` (cascades user data), audit-logged |
+| Account deletion | ✅ | `deleteAccount` removes `auth.users` (cascades user data), audit-logged; refused while a renewing subscription is active (cancel first) |
+| Payment webhooks | ✅ | Standard Webhooks signature verified on the raw body (±5 min replay window); each webhook id stored once; out-of-order events ignored by timestamp; `tests/unit/billing.test.js`, `tests/integration/billing-devices-push.test.js`. Card details never touch RocNews (Dodo hosts checkout) |
+| Paywall | 🟡 | `requireReader` on every reading page and `readerAccessForApi` on APIs; sitemap lists only public pages when on. Real Dodo checkout not yet tested |
+| One device per account | ✅ | Signed `httpOnly` device cookie (HS256, `SESSION_SECRET`); one active row in `user_devices`; 5 new devices per 30 days; advisory lock against races; staff exempt; integration-tested |
+| Push alerts | ✅ | VAPID keys server-only (public key exposed by design); endpoints must be HTTPS with no credentials; same-origin check on subscribe; payload carries only a title, short text and a site-relative link |
 
 ## 2. AI-specific risks
 
@@ -42,13 +46,15 @@ Status key: ✅ implemented and tested · 🟡 implemented, not fully tested · 
 - RocNews stores and shows only **headline, link, date and a short snippet** (≤ 600 characters stored, about 300 shown), always attributed and linked. No full text, and no publisher images by default (`SHOW_PUBLISHER_IMAGES=false`).
 - robots.txt is honoured per host with a named user agent (`RocNewsBot`). Default-deny sites (e.g. The Register) are excluded.
 - **Owner decision needed:** feed terms vary by publisher. Some (e.g. certain Indian outlets) permit personal, non-commercial use of RSS only. Before monetising, review each publisher's feed terms in the source directory and seek licences where needed (see `docs/research/02-source-directory.md`).
-- Sports data: football-data.org free-tier commercial terms are unstated, so confirm with the provider. No unofficial or scraped score endpoints are used.
+- Selling access: RocNews charges for its own service (ranking, alerts, summaries, tools), not for publishers' articles, which stay on the publishers' sites. Feeds marked non-commercial must still be reviewed or licensed before the paywall goes on.
 - Product Hunt: feed is used for discovery (title + link) only; the API requires a commercial agreement.
 
 ## 4. Privacy ⚖️
 
 - Personal data: email, optional display name and profile fields, preferences, bookmarks/collections/tracking/follows, notifications, corrections submissions. No third-party trackers or analytics.
 - Rate-limit records store only HMAC hashes of IPs/emails, kept for 2 days.
+- Payments: Dodo Payments is the merchant of record and holds card and billing details. RocNews stores the subscription status, period dates and the webhook events (personal details removed after 90 days, rows deleted after 1 year).
+- Devices: browser name and platform, first and last seen time; previous devices deleted after 45 days. Push: the browser's push endpoint and keys only.
 - Logs are structured JSON. Errors are logged without request bodies.
 - `privacy` and `terms` pages exist but are **drafts that must be reviewed by counsel**, particularly for India's Digital Personal Data Protection Act 2023 (and its rules), and GDPR if you serve EU users. Appoint a grievance contact as required.
 

@@ -1,5 +1,5 @@
 import Link from 'next/link';
-import { requireUser } from '@/lib/auth';
+import { requireReader } from '@/lib/access';
 import { listTracking } from '@/lib/data/user';
 import { formatDateTime } from '@/lib/format';
 import TrackSelect from '@/components/actions/TrackSelect';
@@ -18,7 +18,7 @@ const GROUPS = [
 ];
 
 export default async function TrackerPage() {
-  const user = await requireUser('/opportunities/tracker');
+  const { user } = await requireReader('/opportunities/tracker', { signedIn: true });
   const items = await listTracking(user.id);
   return (
     <>

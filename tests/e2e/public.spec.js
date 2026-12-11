@@ -6,7 +6,8 @@ test.describe('public pages', () => {
     await expect(page.getByRole('link', { name: 'RocNews home' }).first()).toBeVisible();
     const headlines = page.locator('article h2 a, article h3 a');
     expect(await headlines.count()).toBeGreaterThan(5);
-    await expect(page.getByText('Opportunities open now')).toBeVisible();
+    await expect(page.getByRole('heading', { name: 'Top stories' })).toBeVisible();
+    await expect(page.getByRole('heading', { name: 'Deadlines' })).toBeVisible();
     await page.screenshot({ path: `test-results/screens/home-${info.project.name}.png`, fullPage: false });
   });
 
@@ -50,8 +51,24 @@ test.describe('public pages', () => {
     expect((await request.get('/api/cron/tick')).status()).toBe(401);
   });
 
-  test('sports never shows simulated scores without a provider', async ({ page }) => {
+  test('pricing and legal pages explain the subscription', async ({ page }) => {
+    await page.goto('/pricing');
+    await expect(page.getByRole('heading', { level: 1 })).toContainText('One plan');
+    await expect(page.getByText('$1', { exact: true }).first()).toBeVisible();
+    await expect(page.getByText(/merchant of record/).first()).toBeVisible();
+    await page.goto('/refunds');
+    await expect(page.getByRole('heading', { name: 'Cancelling' })).toBeVisible();
+  });
+
+  test('removed sections redirect into the tech feed', async ({ page }) => {
     await page.goto('/sports');
-    await expect(page.getByText(/never shows simulated|licensed data provider|Football data provided/).first()).toBeVisible();
+    await expect(page).toHaveURL(/\/latest$/);
+    await page.goto('/kerala');
+    await expect(page).toHaveURL(/\/india$/);
+  });
+
+  test('push and billing APIs refuse cross-site and unauthenticated calls', async ({ request }) => {
+    expect((await request.post('/api/push/subscribe', { data: {}, headers: { origin: 'https://evil.example' } })).status()).toBe(403);
+    expect((await request.post('/api/billing/webhook', { data: '{}' })).status()).toBeGreaterThanOrEqual(400);
   });
 });

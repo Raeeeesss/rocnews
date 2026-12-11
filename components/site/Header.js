@@ -1,56 +1,55 @@
 import Link from 'next/link';
-import { connection } from 'next/server';
-import { getCurrentUser, isStaff } from '@/lib/auth';
-import { unreadNotificationCount } from '@/lib/data/user';
 import Icon from '@/components/ui/Icon';
-import NavLinks from './NavLinks';
 import Wordmark from './Wordmark';
 import AccountMenu from './AccountMenu';
+import BellLink from './BellLink';
+import ThemeToggle from './ThemeToggle';
 
-export default async function Header() {
-  // Every page is personalised (session-aware header), so render per request.
-  await connection();
-  const user = await getCurrentUser();
-  const unread = user ? await unreadNotificationCount(user.id).catch(() => 0) : 0;
+/** 60 px app bar. Sections live in the sidebar (desktop) and the tab bar (phones). */
+export default function Header({ user, staff = false, unread = 0, theme = 'system', subscribed = true }) {
   return (
-    <header className="sticky top-0 z-40 border-b border-line bg-paper/90 backdrop-blur supports-[backdrop-filter]:bg-paper/80">
-      <a href="#main" className="sr-only focus:not-sr-only focus:absolute focus:left-4 focus:top-2 focus:z-50 focus:rounded focus:bg-card focus:px-3 focus:py-2">
+    <header className="sticky top-0 z-40 border-b border-line bg-paper/90 backdrop-blur-md supports-[backdrop-filter]:bg-paper/75">
+      <a href="#main" className="sr-only focus:not-sr-only focus:absolute focus:left-4 focus:top-3 focus:z-50 focus:rounded-lg focus:bg-card focus:px-3 focus:py-2">
         Skip to content
       </a>
-      <div className="container-page flex h-14 items-center gap-3">
+      <div className="mx-auto flex h-[60px] w-full max-w-[1280px] items-center gap-3 px-4 sm:px-6">
         <Wordmark />
-        <span className="hidden text-[12px] font-medium text-muted lg:inline">Know what matters. Before you miss it.</span>
-        <div className="ml-auto flex items-center gap-1">
-          <Link href="/search" className="btn-ghost h-9 w-9 !p-0" aria-label="Search">
-            <Icon name="search" />
+        <Link
+          href="/search"
+          className="ml-4 hidden h-9 w-full max-w-[340px] items-center gap-2 rounded-full border border-line bg-card px-3.5 text-[14px] text-faint transition-colors hover:border-line-2 md:flex"
+        >
+          <Icon name="search" size={16} className="shrink-0" />
+          <span className="truncate">Search tech news, companies, programmes…</span>
+        </Link>
+        <div className="ml-auto flex items-center gap-0.5">
+          <Link href="/search" className="btn-ghost h-9 w-9 !p-0 md:hidden" aria-label="Search">
+            <Icon name="search" size={19} />
           </Link>
-          <Link href="/ask" className="btn-ghost hidden h-9 !px-3 sm:inline-flex">
+          <Link href="/ask" className="btn-ghost hidden h-9 !px-3 lg:inline-flex">
             <Icon name="ask" size={17} /> Ask
           </Link>
-          <Link href="/brief" className="btn-ghost hidden h-9 !px-3 sm:inline-flex">
-            <Icon name="brief" size={17} /> Brief
-          </Link>
+          <ThemeToggle initial={theme} />
           {user ? (
             <>
-              <Link href="/notifications" className="btn-ghost relative h-9 w-9 !p-0" aria-label={`Notifications${unread ? ` (${unread} unread)` : ''}`}>
-                <Icon name="bell" />
-                {unread > 0 && (
-                  <span className="absolute right-1 top-1 min-w-4 rounded-full bg-green px-1 text-center text-[10px] font-bold leading-4 text-white">
-                    {unread > 99 ? '99+' : unread}
-                  </span>
-                )}
-              </Link>
-              <AccountMenu name={user.displayName || user.email} staff={isStaff(user)} />
+              <BellLink unread={unread} />
+              {!subscribed && (
+                <Link href="/pricing" className="btn-primary ml-1 hidden h-9 !px-4 sm:inline-flex">
+                  Subscribe
+                </Link>
+              )}
+              <AccountMenu name={user.displayName || user.email} staff={staff} />
             </>
           ) : (
-            <Link href="/signin" className="btn-primary ml-1 h-9 !px-4">
-              Sign in
-            </Link>
+            <>
+              <Link href="/signin" className="btn-ghost ml-1 h-9 !px-3.5">
+                Sign in
+              </Link>
+              <Link href="/pricing" className="btn-primary hidden h-9 !px-4 sm:inline-flex">
+                Get RocNews
+              </Link>
+            </>
           )}
         </div>
-      </div>
-      <div className="container-page pb-2">
-        <NavLinks />
       </div>
     </header>
   );

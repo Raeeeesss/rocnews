@@ -3,6 +3,7 @@
 import { useOptimistic, useState, useTransition } from 'react';
 import { usePathname, useRouter } from 'next/navigation';
 import { toggleFollow } from '@/app/actions/user';
+import Icon from '@/components/ui/Icon';
 
 export default function FollowButton({ entityId, initialFollowing = false, name }) {
   const [following, setFollowing] = useState(initialFollowing);
@@ -23,9 +24,10 @@ export default function FollowButton({ entityId, initialFollowing = false, name 
           if (res?.ok) setFollowing(res.following);
         })
       }
-      className={optimistic ? 'btn-secondary !border-green/40 !text-green' : 'btn-primary'}
+      className="chip shrink-0"
       title={optimistic ? `Stop following ${name}` : `Get alerts when ${name} is in important news`}
     >
+      <Icon name={optimistic ? 'check' : 'plus'} size={14} />
       {optimistic ? 'Following' : 'Follow'}
     </button>
   );

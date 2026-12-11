@@ -7,6 +7,7 @@ export const metadata = { title: 'Contact, corrections & takedowns', description
 const KINDS = [
   ['correction', 'Report an error in a story'],
   ['opportunity_update', 'Update or suggest an opportunity'],
+  ['billing', 'Billing, refund or subscription question'],
   ['takedown', 'Publisher takedown / content request'],
   ['general', 'General feedback'],
 ];
@@ -21,7 +22,7 @@ export default async function ContactPage({ searchParams }) {
   return (
     <>
       <PageHeader kicker="Contact" title="Contact RocNews" description="Corrections are reviewed by an editor and logged publicly. Takedown requests from publishers are handled promptly." />
-      <div className="container-page max-w-2xl py-6">
+      <div className="container-page *:max-w-2xl py-6">
         <div className="card p-5">
           <ActionForm action={submitReport} resetOnSuccess>
             {validItem && (
@@ -54,7 +55,7 @@ export default async function ContactPage({ searchParams }) {
                 <input id="name" name="name" maxLength={120} autoComplete="name" />
               </div>
               <div className="flex flex-col gap-1">
-                <label htmlFor="email">Email (optional, for a reply)</label>
+                <label htmlFor="email">Email (for a reply; use your account email for billing)</label>
                 <input id="email" name="email" type="email" maxLength={200} autoComplete="email" />
               </div>
             </div>

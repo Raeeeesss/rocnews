@@ -19,17 +19,24 @@ export default function TermsPage() {
         <p>AI-assisted summaries and answers are generated from the sources cited and can contain errors or omissions. They are labelled, and the original sources prevail.</p>
         <h2>5. Your account</h2>
         <p>Keep your credentials secure. You are responsible for activity on your account. We may suspend accounts that abuse the service (automated scraping, attempts to bypass rate limits or security, or unlawful use).</p>
-        <h2>6. Acceptable use</h2>
+        <h2>6. Subscription and payment</h2>
+        <p>Reading RocNews requires a paid subscription. The price is shown on the <Link href="/pricing">pricing page</Link> before you pay. Subscriptions renew automatically at the end of each billing period until you cancel.</p>
+        <p>Your purchase is processed by Dodo Payments, which acts as the merchant of record and reseller of RocNews subscriptions. Dodo Payments handles payment, invoicing and any applicable sales tax, and your purchase is also subject to its buyer terms.</p>
+        <p>You can cancel at any time from Account → Billing. Cancelling stops future renewals; you keep access until the end of the period already paid for. Refunds are described in the <Link href="/refunds">refund and cancellation policy</Link>.</p>
+        <h2>7. One device per subscription</h2>
+        <p>A subscription is for one person and works on one device at a time. Signing in on a new device signs the previous device out. To prevent account sharing, an account can move to a new device a limited number of times in a rolling 30-day period; the current limit is shown when you switch.</p>
+        <h2>8. Acceptable use</h2>
         <ul>
           <li>Do not scrape or bulk-download RocNews content beyond personal use or the documented API limits.</li>
           <li>Do not submit false corrections, spam or unlawful content through our forms.</li>
           <li>Do not attempt to access other users’ data or staff areas.</li>
+          <li>Do not share your account or work around the one-device limit.</li>
         </ul>
-        <h2>7. Availability and liability</h2>
+        <h2>9. Availability and liability</h2>
         <p>We work to keep RocNews accurate and available but provide it “as is”. To the extent permitted by law, we are not liable for losses arising from reliance on information shown, missed deadlines, or service interruptions.</p>
-        <h2>8. Changes</h2>
-        <p>We may update these terms; continued use after changes means you accept them. Material changes will be announced to account holders.</p>
-        <h2>9. Contact</h2>
+        <h2>10. Changes</h2>
+        <p>We may update these terms; continued use after changes means you accept them. Material changes, including price changes, will be announced to subscribers in advance; a price change applies from your next renewal after the notice.</p>
+        <h2>11. Contact</h2>
         <p>Questions about these terms: <Link href="/contact">contact us</Link>.</p>
       </Prose>
     </>

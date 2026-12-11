@@ -16,7 +16,7 @@ export default async function CorrectionsPage() {
       <PageHeader kicker="Trust" title="Corrections log" description="When we get something wrong, we correct it on the story and list it here.">
         <Link href="/contact?kind=correction" className="btn-secondary">Report an error</Link>
       </PageHeader>
-      <div className="container-page max-w-3xl py-6">
+      <div className="container-page *:max-w-3xl py-6">
         {!items.length ? (
           <EmptyState title="No corrections yet">Corrections and retractions will be listed here with their dates.</EmptyState>
         ) : (

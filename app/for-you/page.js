@@ -1,5 +1,5 @@
 import Link from 'next/link';
-import { getCurrentUser } from '@/lib/auth';
+import { requireReader } from '@/lib/access';
 import { forYouStories } from '@/lib/data/stories';
 import { opportunitiesForUser } from '@/lib/data/opportunities';
 import { getPreferences, userItemState } from '@/lib/data/user';
@@ -10,14 +10,14 @@ import { EmptyState, PageHeader, SectionHeader } from '@/components/ui/Primitive
 export const metadata = { title: 'For You', robots: { index: false } };
 
 export default async function ForYouPage() {
-  const user = await getCurrentUser();
+  const { user } = await requireReader('/for-you', { signedIn: true });
   if (!user) {
     return (
       <>
         <PageHeader kicker="Personalised" title="For You" description="A feed ranked by importance, boosted by what you follow — with the reason for every recommendation." />
         <div className="container-page py-6">
           <EmptyState title="Sign in to get your feed" action={<div className="flex gap-2"><Link href="/signup" className="btn-primary">Create account</Link><Link href="/signin?next=/for-you" className="btn-secondary">Sign in</Link></div>}>
-            Choose a preset (Developer, Founder, Rocduert or Sports) or pick your own interests. Personalisation is optional and you can change it anytime.
+            Choose a preset (Developer, Founder, AI or Security) or pick your own interests. Personalisation is optional and you can change it anytime.
           </EmptyState>
         </div>
       </>

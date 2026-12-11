@@ -1,4 +1,6 @@
-# RocNews — Product Requirements (v1)
+# RocNews — Product Requirements (v1, updated for the IT-only relaunch)
+
+> **Relaunch, 2026-12-11:** RocNews now covers technology only (AI, apps, devices, developers, security, startups, tech industry, research, India tech). It is paid-only ($1/month via Dodo Payments), allows one active device per account, and is an installable web app with push alerts. World, business, sports, Kerala and policy sections were removed; their old links redirect into the tech feed. See `docs/product/MONETISATION.md` and `docs/operations/BILLING-AND-ALERTS.md`.
 
 **Product:** RocNews, a Rocduert product · **Tagline:** Know What Matters. Before You Miss It.
 **Promise:** RocNews helps people discover what matters, understand why it matters and act before they miss it.
@@ -11,8 +13,8 @@
 | Developer | Keep up with tools, models, frameworks and security issues without doom-scrolling | 5-minute daily brief; knows the maturity and licence of anything new |
 | Student / researcher | Discover papers, fellowships, scholarships and internships | Saved collections; India-eligible fellowships surfaced |
 | Business owner / analyst | Understand funding, regulation and market shifts | "Why it matters" on every business story; follow companies |
-| Sports follower | Football and cricket news, fixtures and results; Indian and Kerala sport | Follows teams; sees fixtures (when a provider is configured) and verified transfer news |
-| General reader | What important things happened today | Clear top stories with evidence and no clickbait |
+| IT professional | Know about launches, security fixes, price changes and free offers the moment they happen | Gets a push alert for things they can act on (update, apply, claim, migrate) within minutes |
+| Tech enthusiast | What important things happened in tech today | Clear top stories with evidence and no clickbait |
 
 ## 2. Core principles (non-negotiable)
 
@@ -29,16 +31,16 @@
 - **Stories:** headline, publisher(s), publication date, event date, category, region(s), synthesis sections (what happened · why it matters · who is affected · what next · limitations), sources with tier and primary flag, verification status, confidence, last-verified date, related stories, correction notes.
 - **Opportunities:** all fields in Master Prompt §4.3, including multiple deadlines, status history, versions, page-change monitoring, India and Kerala eligibility, and confidence.
 - **Discoveries:** repos, models, papers and products with maturity (announced → production-ready, plus rumoured), licence and metrics.
-- **Sports:** news by sport, plus fixtures, results and standings from licensed providers.
+- **Act now:** stories a reader can act on (security updates, deadlines, free credits, price changes, betas), shown first and alerted by push.
 
 ### 3.2 Pages
 All 37 pages from Master Prompt §18. Category pages share one template; each has its own metadata and empty state.
 
 ### 3.3 Personalisation
-Country, region, language, interests, industry, career, startup stage, sports (sports/leagues/teams), notification frequency and opportunity preferences. Presets: Developer, Founder, Rocduert studio and Sports. All optional.
+Country, region, language, interests (tech categories), industry, career, startup stage, keyword alerts, alert level (act-now only, important, everything, off), notification types and opportunity preferences. Presets for common tech roles. All optional.
 
 ### 3.4 Engagement & action
-Bookmarks (stories and opportunities) with notes, collections, application tracking (interested → applied → outcome), deadline reminders (configurable days before), following entities (companies, topics, teams) and in-app notifications, plus an email digest when configured.
+Bookmarks (stories and opportunities) with notes, collections, application tracking (interested → applied → outcome), deadline reminders (configurable days before), following entities (companies, products, topics), in-app notifications and push alerts on the reader's device, plus an email digest when configured.
 
 ### 3.5 Intelligence
 - Ingestion → normalisation → deduplication → clustering → entities → categories → scoring → publication rules → monitoring.

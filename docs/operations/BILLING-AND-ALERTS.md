@@ -1,0 +1,130 @@
+# RocNews: subscriptions, one-device rule and push alerts
+
+How the paid product works and how to switch each part on. Nothing here is live
+until its environment variables are set. Every step below is done by the owner
+in the provider's dashboard; RocNews never creates accounts for you.
+
+## 1. How access works
+
+| Who | Can read news pages? |
+|---|---|
+| Visitor (not signed in), paywall on | No: sees the landing page, pricing and legal pages |
+| Signed in, no subscription, paywall on | No: sent to Account → Billing to subscribe |
+| Subscriber (active, or cancelled/past-due until the paid period ends) | Yes |
+| Editor or admin | Yes, always (no subscription needed) |
+| Anyone, paywall **off** (`PAYWALL_ENABLED` not `true`) | Yes (launch / testing mode) |
+
+The check lives in `lib/access.js` (`requireReader` for pages, `readerAccessForApi`
+for `/api/ask`, `/api/search` and push routes). The rule for "does this subscription
+still give access" is in `lib/billing/access.js` and the identical SQL function
+`subscription_grants_access` (migration 0005).
+
+Subscriptions are written **only** from verified Dodo Payments webhooks, never from
+the browser. The webhook handler (`lib/billing/webhook.js`) checks the Standard
+Webhooks signature and a ±5 minute timestamp, records every event id once
+(duplicates are ignored), ignores out-of-order events, and never lets a late event
+from an old subscription replace a newer one that still gives access.
+
+## 2. Dodo Payments setup (owner)
+
+Dodo Payments is the **merchant of record**: it sells the subscription, collects
+payment and handles sales tax/GST/VAT worldwide, then pays you out. This is why an
+individual without a company or GST number can sell internationally.
+
+1. Create an account at dodopayments.com and complete verification (identity, bank
+   account for payouts). Start in **Test mode**.
+2. Products → create a **Subscription** product: "RocNews Monthly", USD 1.00,
+   billed monthly. Optional: "RocNews Yearly", USD 10.00, billed yearly
+   (recommended: Dodo's fees are 4% + $0.40 per payment, +0.5% for subscriptions, +1.5% for non-US
+   cards, so about $0.45 of every $1 payment goes to fees; on $10 yearly it is about $0.85–1.00.
+   Each refund also costs $1. Rates checked 2026-12-11; see docs/product/MONETISATION.md).
+3. Developer → API keys → create a key. Developer → Webhooks → add endpoint
+   `https://<your-site>/api/billing/webhook`, select the `subscription.*` events
+   (and optionally `payment.*`), and copy the signing secret (`whsec_…`).
+4. In Vercel → Settings → Environment Variables (Production), add:
+
+| Variable | Value |
+|---|---|
+| `DODO_PAYMENTS_API_KEY` | the API key |
+| `DODO_PAYMENTS_WEBHOOK_KEY` | the webhook signing secret |
+| `DODO_PAYMENTS_ENVIRONMENT` | `test_mode` (switch to `live_mode` with live keys later) |
+| `DODO_PRODUCT_MONTHLY` | product id `pdt_…` of the monthly product |
+| `DODO_PRODUCT_YEARLY` | optional, yearly product id |
+| `PAYWALL_ENABLED` | leave `false` until step 6 |
+
+5. Redeploy. Open `/pricing` while signed in: the Subscribe button now opens Dodo's
+   hosted checkout. Pay with a Dodo **test card**. You return to
+   `/account/billing?checkout=done`, which waits for the webhook and then shows
+   "You're subscribed". Check Admin → Jobs is unaffected and the `subscriptions`
+   row exists.
+6. Only after a full test purchase, cancellation (via "Manage subscription") and
+   renewal work: set `PAYWALL_ENABLED=true` and redeploy. Grant yourself admin first
+   (`npm run admin:grant`) so you can never lock yourself out.
+7. Going live: create live-mode products and keys, replace the four Dodo variables,
+   set `DODO_PAYMENTS_ENVIRONMENT=live_mode`, redeploy, and do one real $1 purchase.
+
+Not tested yet (no keys available during development): a real Dodo checkout and
+real webhook deliveries. The signature check, event mapping and all database rules
+are covered by automated tests with locally signed events.
+
+## 3. One device per account
+
+- Signing in creates a device record and a signed, httpOnly `rn_device` cookie.
+- Signing in on another device signs the previous one out (its pages redirect to
+  sign-in with an explanation; its push subscription is deleted).
+- Signing out and back in on the **same** browser is not a switch.
+- Limit: 5 new devices in any rolling 30 days. On the limit the sign-in is undone
+  and the reader is told the date of the next free switch.
+- Editors and admins are exempt. `DEVICE_LIMIT=off` disables the rule (testing only).
+- Readers see their devices and remaining switches on `/account`.
+
+## 4. Push alerts
+
+1. VAPID keys identify RocNews to browser push services. Generate once:
+   `npx web-push generate-vapid-keys`. Keys for local use were generated into your
+   local `.env` (not committed). Add the same three variables in Vercel:
+   `NEXT_PUBLIC_VAPID_PUBLIC_KEY`, `VAPID_PRIVATE_KEY`,
+   `VAPID_SUBJECT` (`https://<your-site>/contact` or `mailto:you@…`). Keep the
+   private key secret; if it leaks, generate a new pair (readers must then turn
+   alerts on again).
+2. Readers turn alerts on per device at Preferences → "Alerts on this device"
+   (Android/desktop Chrome, Edge, Firefox, Safari; iPhone/iPad only after "Add to
+   Home Screen"). A "Send a test" button confirms delivery.
+3. What gets pushed (Preferences → Push alerts):
+   - **Act-now only** (default): free credits, early access, betas, deadlines,
+     breaking news, followed companies/topics and keyword matches.
+   - **Important**: the above plus top stories (importance ≥ 57, roughly the top
+     tenth, or breaking, or 3+ publishers) in the chosen categories.
+   - **Everything**: every new story in the chosen categories, grouped so a reader
+     gets at most one push every 10 minutes.
+   - **Off**.
+4. Jobs: `notifications` creates the alerts, `push` sends them (both every 5
+   minutes via `/api/cron/tick`). Each reader gets at most one push per run; extra
+   items are counted ("+3 more on RocNews"). Dead endpoints (404/410) are removed
+   automatically.
+
+## 5. Getting stories in near real time
+
+Alerts are only as fast as the collector. `vercel.json` (Hobby plan) runs the tick
+once a day and the GitHub workflow every 15 minutes. For ~5 minute freshness use
+Supabase's scheduler, which is included in every Supabase plan:
+
+```sql
+-- Supabase → SQL editor. Store the cron secret in Vault first:
+select vault.create_secret('<CRON_SECRET value>', 'rocnews_cron_secret');
+
+create extension if not exists pg_cron;
+create extension if not exists pg_net;
+
+select cron.schedule('rocnews-tick', '*/5 * * * *', $$
+  select net.http_get(
+    url := 'https://<your-site>/api/cron/tick',
+    headers := jsonb_build_object('Authorization', 'Bearer ' ||
+      (select decrypted_secret from vault.decrypted_secrets where name = 'rocnews_cron_secret')),
+    timeout_milliseconds := 290000);
+$$);
+```
+
+Remove it with `select cron.unschedule('rocnews-tick');`. Vercel Hobby limits a
+function to 60 seconds; the tick's long jobs need Vercel Pro (300 s), which is also
+required for commercial use.

@@ -1,8 +1,9 @@
 import Link from 'next/link';
-import { requireUser } from '@/lib/auth';
+import { requireReader } from '@/lib/access';
 import { listNotifications } from '@/lib/data/user';
 import { timeAgo } from '@/lib/format';
 import { MarkAllRead, NotificationActions } from '@/components/actions/NotificationControls';
+import Icon from '@/components/ui/Icon';
 import { EmptyState, PageHeader } from '@/components/ui/Primitives';
 
 export const metadata = { title: 'Notifications', robots: { index: false } };
@@ -21,15 +22,17 @@ const KIND_LABEL = {
 };
 
 export default async function NotificationsPage() {
-  const user = await requireUser('/notifications');
+  const { user } = await requireReader('/notifications', { signedIn: true });
   const items = await listNotifications(user.id);
   const unread = items.filter((n) => !n.read_at).length;
   return (
     <>
-      <PageHeader kicker="Alerts" title="Notifications" description="Opportunity status changes, deadline reminders, breaking news and updates on what you follow.">
+      <PageHeader kicker="Alerts" title="Notifications" description="Free credits and early access, your keyword matches, breaking news, deadlines and updates on what you follow.">
         <div className="flex gap-2">
           {unread > 0 && <MarkAllRead />}
-          <Link href="/preferences#notifications" className="btn-secondary">Settings</Link>
+          <Link href="/preferences#device-alerts" className="btn-secondary">
+            <Icon name="bell" size={16} /> Phone & desktop alerts
+          </Link>
         </div>
       </PageHeader>
       <div className="container-page py-6">

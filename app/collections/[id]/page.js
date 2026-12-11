@@ -1,7 +1,7 @@
 import Link from 'next/link';
+import { requireReader } from '@/lib/access';
 import { notFound } from 'next/navigation';
 import { z } from 'zod';
-import { requireUser } from '@/lib/auth';
 import { getCollection } from '@/lib/data/user';
 import { formatDate } from '@/lib/format';
 import { CollectionItemRemove, DeleteCollectionButton } from '@/components/actions/CollectionControls';
@@ -13,7 +13,7 @@ export const metadata = { title: 'Collection', robots: { index: false } };
 export default async function CollectionPage({ params }) {
   const { id } = await params;
   if (!z.uuid().safeParse(id).success) notFound();
-  const user = await requireUser(`/collections/${id}`);
+  const { user } = await requireReader(`/collections/${id}`, { signedIn: true });
   const c = await getCollection(user.id, id); // RLS: someone else's collection returns nothing
   if (!c) notFound();
   return (

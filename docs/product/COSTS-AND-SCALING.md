@@ -16,7 +16,8 @@ _Prepared 2026-12-11. These are planning estimates, not quotes. Vendor prices ar
 | Supabase Pro | $25/month incl. small compute, 8 GB disk, 100k MAU auth | Larger compute add-ons about $15–$410/month |
 | Resend | Free 3,000 emails/month; Pro about $20/month for 50k | Email is optional |
 | Claude Opus 5.5 (`claude-opus-5-5`) | $4 / MTok input, $20 / MTok output, $0.20 / MTok cache reads | Model configurable via `ANTHROPIC_MODEL` |
-| football-data.org / CricketData | Free developer tiers; paid tiers for live data | Confirm commercial terms |
+| Dodo Payments | 4% + $0.40 per payment, +0.5% subscriptions, +1.5% non-US cards; $1 per refund | Merchant of record; see MONETISATION.md |
+| Web push (VAPID) | Free (browser push services) | No vendor account needed |
 | Domain | about $10–20/year | |
 
 ## 3. AI cost model (the variable that matters most)

@@ -1,4 +1,5 @@
 import Link from 'next/link';
+import { requireReader } from '@/lib/access';
 import { listEntities } from '@/lib/data/misc';
 import { PageHeader, SectionHeader } from '@/components/ui/Primitives';
 
@@ -18,6 +19,7 @@ const GROUPS = [
 
 export default async function TopicsPage({ searchParams }) {
   const sp = await searchParams;
+  await requireReader('/topics');
   const only = GROUPS.some(([k]) => k === sp.kind) ? sp.kind : null;
   const entities = await listEntities({ kinds: only ? [only] : null });
   return (
