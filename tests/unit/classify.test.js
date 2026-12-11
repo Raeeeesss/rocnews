@@ -36,6 +36,10 @@ describe('classify', () => {
   it('skips shopping and deal posts as noise', () => {
     const c = classify({ title: 'Best Black Friday laptop deals: 40% off MacBooks' }, src({ default_category: 'devices' }));
     expect(c.skip).toBe('noise');
+    for (const title of ['The 12 Best Gifts for Music Lovers', 'Hotels.com Coupon Codes: 50% Off for December 2026', '25 best gifts to buy this year']) {
+      expect(classify({ title }, src({ default_category: 'industry' })).skip).toBe('noise');
+    }
+    expect(classify({ title: 'Best practices for securing Kubernetes clusters' }, src({ default_category: 'developers' })).skip).toBeUndefined();
   });
 
   it('keeps only tech items from mixed community feeds', () => {

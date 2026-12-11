@@ -1,6 +1,6 @@
 # RocNews — Product Requirements (v1, updated for the IT-only relaunch)
 
-> **Relaunch, 2026-12-11:** RocNews now covers technology only (AI, apps, devices, developers, security, startups, tech industry, research, India tech). It is paid-only ($1/month via Dodo Payments), allows one active device per account, and is an installable web app with push alerts. World, business, sports, Kerala and policy sections were removed; their old links redirect into the tech feed. See `docs/product/MONETISATION.md` and `docs/operations/BILLING-AND-ALERTS.md`.
+> **Relaunch, 2026-12-11:** RocNews now covers technology only: 9 categories (AI, developers, apps & platforms, devices, security, startups, launches & tools, research, tech industry) plus an India Tech section. It is paid-only ($1/month via Dodo Payments), allows one active device per account, and is an installable web app with push alerts. World, business, sports, Kerala and policy sections were removed; their old links redirect into the tech feed. See `docs/product/MONETISATION.md` and `docs/operations/BILLING-AND-ALERTS.md`.
 
 **Product:** RocNews, a Rocduert product · **Tagline:** Know What Matters. Before You Miss It.
 **Promise:** RocNews helps people discover what matters, understand why it matters and act before they miss it.

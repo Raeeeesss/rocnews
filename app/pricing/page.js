@@ -14,7 +14,7 @@ export const metadata = {
 };
 
 const STEPS = [
-  ['user', 'Create your account', 'Email and password, or a sign-in link.'],
+  ['user', 'Create your account', 'Just an email address and a password.'],
   ['lock', 'Subscribe securely', 'Checkout is hosted by Dodo Payments. RocNews never sees your card.'],
   ['download', 'Install the app', 'Add RocNews to your home screen or desktop in one tap.'],
   ['bell', 'Choose your alerts', 'Everything, only the important stories, or only what you can act on.'],

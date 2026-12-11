@@ -96,7 +96,7 @@ export default async function StoryPage({ params }) {
           )}
 
           <div className="mb-3 flex flex-wrap items-center gap-2">
-            <SignalChips signals={story.signals} isBreaking={story.is_breaking} max={4} />
+            <SignalChips signals={story.signals} isBreaking={story.breaking_now} max={4} />
             <VerificationBadge status={story.verification_status} count={story.publisher_count} />
             <MaturityBadge maturity={story.maturity} />
             <AiBadge method={story.summary_method} />

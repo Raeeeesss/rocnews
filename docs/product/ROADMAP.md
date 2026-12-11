@@ -6,8 +6,8 @@ Working application: ingestion from 69 verified sources, clustering, scoring, ve
 daily brief, Ask RocNews (retrieval with an optional AI layer), opportunity lifecycle with computed status, admin panel with audit log,
 jobs, security controls, and tests (unit, integration, E2E). See `docs/quality/TESTING.md` for what was verified.
 
-**IT-only relaunch (2026-12-11, local, not yet deployed):** tech-only taxonomy (AI, apps, devices, developers, security, startups,
-industry, research, India), 77 tech sources including sitemap ingestion, "act now" stories, a $1/month subscription through
+**IT-only relaunch (2026-12-11, local, not yet deployed):** tech-only taxonomy (9 categories: AI, developers, apps & platforms, devices, security, startups,
+launches & tools, research, tech industry; plus an India section), 77 tech sources including sitemap ingestion, "act now" stories, a $1/month subscription through
 Dodo Payments (paywall switch, webhooks, billing page, refunds policy), one active device per account with 5 switches a month,
 installable web app with push alerts (four alert levels, keyword alerts), and a new design with hand-drawn icons.
 

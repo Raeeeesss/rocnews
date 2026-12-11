@@ -27,3 +27,6 @@ blob-report/
 npm-debug.log*
 .vercel
 .claude/settings.local.json
+
+# Owner guide PDF (personal, not for the repository)
+/RocNews-Project-Guide.pdf
