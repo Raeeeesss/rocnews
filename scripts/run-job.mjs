@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 // Run a scheduled job locally: `npm run jobs:run -- ingest`, `npm run jobs:run -- tick`,
-// `npm run jobs:run -- ingest --slugs=bbc-world,the-hindu-kerala --force`.
+// `npm run jobs:run -- ingest --slugs=anthropic-news,openai-news --force`.
 import { loadEnv } from './load-env.mjs';
 
 loadEnv();

@@ -43,6 +43,17 @@ const nextConfig = {
   async headers() {
     return [{ source: '/:path*', headers: securityHeaders }];
   },
+  // Sections removed in the IT-only relaunch (Dec 2026): keep old links working.
+  async redirects() {
+    return [
+      { source: '/technology', destination: '/industry', permanent: true },
+      { source: '/business', destination: '/industry', permanent: true },
+      { source: '/world', destination: '/latest', permanent: true },
+      { source: '/kerala', destination: '/india', permanent: true },
+      { source: '/sports', destination: '/latest', permanent: true },
+      { source: '/sports/:path*', destination: '/latest', permanent: true },
+    ];
+  },
 };
 
 export default nextConfig;

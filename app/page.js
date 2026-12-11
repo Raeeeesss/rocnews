@@ -102,12 +102,13 @@ export default async function HomePage() {
             )}
 
             <div className="grid gap-8 md:grid-cols-2">
+              <FeedBlock title="Act now" href="/latest" stories={sections.actionable} saved={saved} empty="Nothing time-sensitive this week." />
               <FeedBlock title="AI" href="/ai" stories={sections.ai} saved={saved} />
-              <FeedBlock title="India" href="/india" stories={sections.india} saved={saved} />
-              <FeedBlock title="Business & startups" href="/business" stories={sections.business} saved={saved} />
-              <FeedBlock title="Technology" href="/technology" stories={sections.tech} saved={saved} />
-              <FeedBlock title="Kerala" href="/kerala" stories={sections.kerala} saved={saved} empty="No Kerala stories in the last few days." />
-              <FeedBlock title="Sports" href="/sports" stories={sections.sports} saved={saved} />
+              <FeedBlock title="Apps & devices" href="/apps" stories={sections.apps} saved={saved} />
+              <FeedBlock title="Developers" href="/developers" stories={sections.developers} saved={saved} />
+              <FeedBlock title="Security" href="/security" stories={sections.security} saved={saved} />
+              <FeedBlock title="Startups" href="/startups" stories={sections.startups} saved={saved} />
+              <FeedBlock title="India tech" href="/india" stories={sections.india} saved={saved} />
             </div>
 
             <section>

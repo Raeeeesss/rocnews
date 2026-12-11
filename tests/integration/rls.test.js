@@ -20,10 +20,10 @@ describe.skipIf(!hasTestDb)('Row Level Security (enforced by Postgres)', () => {
     await sql`insert into notifications (user_id, kind, title, dedupe_key) values (${alice}, 'system', 'For Alice only', ${`itest-${randomUUID()}`})`;
 
     [{ id: sourceId }] = await sql`insert into sources (slug, name, publisher, kind, tier, default_category)
-      values (${`itest-rls-${randomUUID().slice(0, 8)}`}, 'RLS test', 'RLS Pub', 'manual', 2, 'world') returning id`;
+      values (${`itest-rls-${randomUUID().slice(0, 8)}`}, 'RLS test', 'RLS Pub', 'manual', 2, 'industry') returning id`;
     const mk = async (status) => {
       const [s] = await sql`insert into stories (slug, headline, title_norm, category, first_published_at, last_source_at, status)
-        values (${`itest-${randomUUID()}`}, ${`Story ${status}`}, 'story', 'world', now(), now(), ${status}) returning id`;
+        values (${`itest-${randomUUID()}`}, ${`Story ${status}`}, 'story', 'industry', now(), now(), ${status}) returning id`;
       return s.id;
     };
     draftStoryId = await mk('draft');

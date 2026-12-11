@@ -4,23 +4,14 @@ import { useActionState, useState, useTransition } from 'react';
 import { useRouter } from 'next/navigation';
 import { applyPreset, savePreferences } from '@/app/actions/user';
 import { FormMessage, SubmitButton } from '@/components/ui/Forms';
+import {
+  ALERT_LEVEL_OPTIONS, INTEREST_OPTIONS, MAX_ALERT_KEYWORDS, NOTIFY_OPTIONS, OPPORTUNITY_TYPE_OPTIONS, REGION_OPTIONS,
+} from '@/lib/personalization/options';
 
-const INTERESTS = [
-  ['world', 'World'], ['business', 'Business'], ['technology', 'Technology'], ['ai', 'AI'], ['startups', 'Startups'], ['tools', 'Developer tools'],
-  ['research', 'Research'], ['security', 'Security'], ['policy', 'Policy'], ['health', 'Health'], ['climate', 'Climate'],
-  ['sports', 'Sports (all)'], ['football', 'Football'], ['cricket', 'Cricket'], ['motorsport', 'Motorsport'], ['tennis', 'Tennis'],
-];
-const REGIONS = [['global', 'Global'], ['india', 'India'], ['kerala', 'Kerala']];
-const OPP_TYPES = [
-  ['accelerator', 'Accelerators'], ['incubator', 'Incubators'], ['grant', 'Grants'], ['government_funding', 'Government funding'],
-  ['cloud_credits', 'Cloud credits'], ['ai_credits', 'AI credits'], ['saas_credits', 'SaaS credits'], ['hackathon', 'Hackathons'],
-  ['competition', 'Competitions'], ['fellowship', 'Fellowships'], ['research_grant', 'Research grants'], ['scholarship', 'Scholarships'],
-];
-const NOTIFY = [
-  ['opportunity_open', 'A tracked or bookmarked opportunity opens'], ['deadline', 'Deadline reminders'], ['reopened', 'A programme reopens'],
-  ['status_change', 'Other opportunity status changes'], ['followed_entity', 'Important news about what I follow'], ['breaking', 'Breaking news'],
-  ['policy', 'Policy changes'], ['product_launch', 'Product launches'], ['sports', 'Sports'],
-];
+const INTERESTS = INTEREST_OPTIONS;
+const REGIONS = REGION_OPTIONS;
+const OPP_TYPES = OPPORTUNITY_TYPE_OPTIONS;
+const NOTIFY = NOTIFY_OPTIONS;
 
 function Chips({ name, options, selected }) {
   return (
@@ -94,6 +85,30 @@ export default function PreferencesForm({ prefs, emailAvailable }) {
         <label className="flex items-center gap-2 font-normal">
           <input type="checkbox" name="india_eligible_only" defaultChecked={Boolean(p.india_eligible_only)} />
           Only show programmes open to Indian applicants in my recommendations
+        </label>
+      </fieldset>
+      <fieldset id="alerts" className="space-y-3">
+        <legend className="text-[16px] font-extrabold">Push alerts</legend>
+        <p className="text-[13px] text-muted">What reaches your phone or computer as a notification. Turn on notifications for this device under Account → Devices.</p>
+        <div className="grid gap-2 sm:grid-cols-2">
+          {ALERT_LEVEL_OPTIONS.map(([k, label, help]) => (
+            <label key={k} className="card flex cursor-pointer gap-3 p-3 font-normal has-[:checked]:border-green has-[:checked]:ring-2 has-[:checked]:ring-green/20">
+              <input type="radio" name="alert_level" value={k} defaultChecked={(p.alert_level || 'actionable') === k} className="mt-1" />
+              <span>
+                <span className="block text-[14px] font-bold">{label}</span>
+                <span className="block text-[12.5px] text-muted">{help}</span>
+              </span>
+            </label>
+          ))}
+        </div>
+        <div>
+          <div className="mb-2 text-sm font-medium text-ink-2">Categories for “Important” and “Everything”</div>
+          <Chips name="alert_categories" options={INTERESTS} selected={p.alert_categories?.length ? p.alert_categories : p.interests || []} />
+        </div>
+        <label className="block">
+          <span className="mb-1 block text-sm font-medium text-ink-2">Alert keywords (up to {MAX_ALERT_KEYWORDS}, separated by commas)</span>
+          <textarea name="alert_keywords" rows={2} maxLength={900} defaultValue={(p.alert_keywords || []).join(', ')}
+            placeholder="Claude, WhatsApp beta, free credits, Kerala startup" className="w-full" />
         </label>
       </fieldset>
       <fieldset id="notifications" className="space-y-3">

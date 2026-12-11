@@ -1,7 +1,6 @@
 import Link from 'next/link';
 import { dashboardStats } from '@/lib/data/admin';
 import { aiEnabled, emailEnabled } from '@/lib/env';
-import { sportsProvidersConfigured } from '@/lib/sports/sync';
 import { timeAgo } from '@/lib/format';
 
 export const metadata = { title: 'Dashboard' };
@@ -18,11 +17,8 @@ function Stat({ label, value, href, tone }) {
 
 export default async function AdminDashboard() {
   const s = await dashboardStats();
-  const sports = sportsProvidersConfigured();
   const integrations = [
     ['AI summaries & Ask (Anthropic)', aiEnabled()],
-    ['Football data (football-data.org)', sports.football],
-    ['Cricket data (CricketData.org)', sports.cricket],
     ['Email digests (Resend)', emailEnabled()],
     ['GitHub API token (higher rate limit)', Boolean(process.env.GITHUB_TOKEN)],
   ];

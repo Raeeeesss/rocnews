@@ -5,6 +5,9 @@ import { z } from 'zod';
 import { getCurrentUser } from '@/lib/auth';
 import { getSql, withUser } from '@/lib/db';
 import { PRESETS } from '@/lib/personalization/presets';
+import {
+  ALERT_LEVELS, INTEREST_OPTIONS, NOTIFY_KEYS, OPPORTUNITY_TYPE_OPTIONS, REGION_OPTIONS, parseKeywords,
+} from '@/lib/personalization/options';
 import { rateLimit } from '@/lib/security/rate-limit';
 
 /**
@@ -142,9 +145,8 @@ export async function toggleFollow(entityId) {
 }
 
 // ── Preferences & profile ──────────────────────────────────────────────────
-const INTERESTS = ['world', 'business', 'technology', 'ai', 'startups', 'tools', 'research', 'health', 'climate', 'security', 'policy', 'sports', 'football', 'cricket', 'motorsport', 'tennis'];
-const OPP_TYPES = ['accelerator', 'incubator', 'grant', 'government_funding', 'fellowship', 'competition', 'hackathon', 'cloud_credits', 'ai_credits', 'saas_credits', 'discount', 'research_grant', 'corporate_program', 'scholarship'];
-const NOTIFY_KEYS = ['breaking', 'opportunity_open', 'deadline', 'reopened', 'status_change', 'product_launch', 'followed_entity', 'sports', 'policy'];
+const INTERESTS = INTEREST_OPTIONS.map(([k]) => k);
+const OPP_TYPES = OPPORTUNITY_TYPE_OPTIONS.map(([k]) => k);
 
 export async function savePreferences(_prev, formData) {
   const user = await userOrNull();
@@ -154,24 +156,29 @@ export async function savePreferences(_prev, formData) {
   const reminder = formData.getAll('deadline_reminder_days').map(Number).filter((n) => [1, 3, 7, 14, 30].includes(n));
   const prefs = {
     interests: pick('interests', INTERESTS),
-    regions: pick('regions', ['global', 'india', 'kerala']),
+    regions: pick('regions', REGION_OPTIONS.map(([k]) => k)),
     opportunity_types: pick('opportunity_types', OPP_TYPES),
     india_eligible_only: formData.get('india_eligible_only') === 'on',
     notification_frequency: ['realtime', 'daily', 'weekly', 'off'].includes(freq) ? freq : 'daily',
     email_digest: formData.get('email_digest') === 'on',
     deadline_reminder_days: reminder.length ? [...new Set(reminder)].sort((a, b) => b - a) : [7, 1],
     notify: Object.fromEntries(NOTIFY_KEYS.map((k) => [k, formData.get(`notify_${k}`) === 'on'])),
+    alert_level: ALERT_LEVELS.includes(String(formData.get('alert_level'))) ? String(formData.get('alert_level')) : 'actionable',
+    alert_categories: pick('alert_categories', INTERESTS),
+    alert_keywords: parseKeywords(formData.get('alert_keywords')),
   };
   await withUser(user.id, async (tx) => {
     await tx`
       insert into user_preferences (user_id, interests, regions, opportunity_types, india_eligible_only, notification_frequency,
-        email_digest, deadline_reminder_days, notify)
+        email_digest, deadline_reminder_days, notify, alert_level, alert_categories, alert_keywords)
       values (${user.id}, ${prefs.interests}, ${prefs.regions}, ${prefs.opportunity_types}, ${prefs.india_eligible_only},
-        ${prefs.notification_frequency}, ${prefs.email_digest}, ${prefs.deadline_reminder_days}, ${tx.json(prefs.notify)})
+        ${prefs.notification_frequency}, ${prefs.email_digest}, ${prefs.deadline_reminder_days}, ${tx.json(prefs.notify)},
+        ${prefs.alert_level}, ${prefs.alert_categories}, ${prefs.alert_keywords})
       on conflict (user_id) do update set interests = excluded.interests, regions = excluded.regions,
         opportunity_types = excluded.opportunity_types, india_eligible_only = excluded.india_eligible_only,
         notification_frequency = excluded.notification_frequency, email_digest = excluded.email_digest,
-        deadline_reminder_days = excluded.deadline_reminder_days, notify = excluded.notify`;
+        deadline_reminder_days = excluded.deadline_reminder_days, notify = excluded.notify,
+        alert_level = excluded.alert_level, alert_categories = excluded.alert_categories, alert_keywords = excluded.alert_keywords`;
     await tx`update profiles set onboarded = true where id = ${user.id}`;
   });
   revalidatePath('/', 'layout');
@@ -185,10 +192,11 @@ export async function applyPreset(presetKey) {
   if (!preset) return { ok: false, error: 'Unknown preset.' };
   await withUser(user.id, async (tx) => {
     await tx`
-      insert into user_preferences (user_id, preset, interests, regions, opportunity_types, india_eligible_only)
-      values (${user.id}, ${presetKey}, ${preset.interests}, ${preset.regions}, ${preset.opportunityTypes}, ${preset.indiaEligibleOnly})
+      insert into user_preferences (user_id, preset, interests, regions, opportunity_types, india_eligible_only, alert_categories)
+      values (${user.id}, ${presetKey}, ${preset.interests}, ${preset.regions}, ${preset.opportunityTypes}, ${preset.indiaEligibleOnly}, ${preset.interests})
       on conflict (user_id) do update set preset = excluded.preset, interests = excluded.interests, regions = excluded.regions,
-        opportunity_types = excluded.opportunity_types, india_eligible_only = excluded.india_eligible_only`;
+        opportunity_types = excluded.opportunity_types, india_eligible_only = excluded.india_eligible_only,
+        alert_categories = excluded.alert_categories`;
     await tx`update profiles set onboarded = true where id = ${user.id}`;
     if (preset.follow?.length) {
       await tx`

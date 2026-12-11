@@ -4,22 +4,29 @@ import { daysUntil, effectiveStatus, isActionable } from '@/lib/opportunities/st
 
 describe('importance scoring', () => {
   it('ranks corroborated primary-source stories above single tier-3 posts', () => {
-    const strong = scoreStory({ best_tier: 1, publisher_count: 4, category: 'world', signals: [] });
-    const weak = scoreStory({ best_tier: 3, publisher_count: 1, category: 'world', signals: [] });
+    const strong = scoreStory({ best_tier: 1, publisher_count: 4, category: 'industry', signals: [] });
+    const weak = scoreStory({ best_tier: 3, publisher_count: 1, category: 'industry', signals: [] });
     expect(strong.importance).toBeGreaterThan(weak.importance);
     expect(strong.breakdown.reasons).toEqual(expect.arrayContaining(['Primary source (official announcement or record)', 'Covered by 4 independent publishers']));
   });
 
   it('applies explained penalties for rumours and unverified tiers', () => {
-    const base = scoreStory({ best_tier: 2, publisher_count: 1, category: 'football', signals: [] });
-    const rumour = scoreStory({ best_tier: 2, publisher_count: 1, category: 'football', signals: ['rumour'] });
+    const base = scoreStory({ best_tier: 2, publisher_count: 1, category: 'apps', signals: [] });
+    const rumour = scoreStory({ best_tier: 2, publisher_count: 1, category: 'apps', signals: ['rumour'] });
     expect(rumour.importance).toBeLessThan(base.importance);
     expect(rumour.breakdown.penalties).toContain('Unconfirmed / rumour language');
-    expect(scoreStory({ best_tier: 4, publisher_count: 1, category: 'world', signals: [] }).breakdown.penalties).toContain('Unverified source tier');
+    expect(scoreStory({ best_tier: 4, publisher_count: 1, category: 'industry', signals: [] }).breakdown.penalties).toContain('Unverified source tier');
+  });
+
+  it('rewards actionable offers with an explained reason', () => {
+    const plain = scoreStory({ best_tier: 2, publisher_count: 1, category: 'ai', signals: [] });
+    const credits = scoreStory({ best_tier: 2, publisher_count: 1, category: 'ai', signals: ['credits', 'actionable'] });
+    expect(credits.importance).toBeGreaterThan(plain.importance);
+    expect(credits.breakdown.reasons).toContain('Free credits on offer');
   });
 
   it('does not take popularity as an input and stays within 0–100', () => {
-    const s = scoreStory({ best_tier: 1, publisher_count: 50, category: 'world', signals: ['opportunity', 'deadline', 'breaking'], is_breaking: true, views: 1e9, likes: 1e9 });
+    const s = scoreStory({ best_tier: 1, publisher_count: 50, category: 'industry', signals: ['opportunity', 'deadline', 'breaking'], is_breaking: true, views: 1e9, likes: 1e9 });
     expect(s.importance).toBeLessThanOrEqual(100);
     expect(Object.keys(s.breakdown)).not.toContain('views');
   });

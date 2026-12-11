@@ -5,18 +5,18 @@ import { usePathname } from 'next/navigation';
 
 export const PRIMARY_NAV = [
   { href: '/', label: 'Top' },
-  { href: '/latest', label: 'Latest' },
-  { href: '/opportunities', label: 'Opportunities', accent: true },
-  { href: '/world', label: 'World' },
-  { href: '/india', label: 'India' },
-  { href: '/kerala', label: 'Kerala' },
+  { href: '/latest', label: 'Live' },
+  { href: '/opportunities', label: 'Act now', accent: true },
   { href: '/ai', label: 'AI' },
-  { href: '/technology', label: 'Tech' },
+  { href: '/apps', label: 'Apps' },
+  { href: '/developers', label: 'Developers' },
+  { href: '/devices', label: 'Devices' },
+  { href: '/security', label: 'Security' },
   { href: '/startups', label: 'Startups' },
-  { href: '/business', label: 'Business' },
-  { href: '/tools', label: 'Tools' },
+  { href: '/tools', label: 'Launches' },
+  { href: '/india', label: 'India' },
   { href: '/research', label: 'Research' },
-  { href: '/sports', label: 'Sports' },
+  { href: '/industry', label: 'Industry' },
 ];
 
 export default function NavLinks() {

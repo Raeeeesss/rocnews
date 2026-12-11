@@ -26,7 +26,7 @@ export default async function ToolsPage({ searchParams }) {
   const kind = KINDS.some(([k]) => k === sp.kind) ? sp.kind : '';
   const [items, launches] = await Promise.all([
     listDiscoveries({ kinds: kind ? [kind] : ['repo', 'model', 'product', 'paper'], limit: 60, days: 14 }),
-    listStories({ categories: ['tools', 'ai', 'technology'], signal: 'launch', limit: 8 }),
+    listStories({ categories: ['tools', 'ai', 'developers', 'apps'], signal: 'launch', limit: 8 }),
   ]);
   const user = await getCurrentUser();
   const state = await userItemState(user?.id, { discoveryIds: items.map((d) => d.id), storyIds: launches.map((s) => s.id) });

@@ -1,50 +1,84 @@
 import { describe, expect, it } from 'vitest';
-import { classify } from '@/lib/ingestion/classify.js';
+import { ACTIONABLE_SIGNALS, CATEGORY_SLUGS, classify } from '@/lib/ingestion/classify.js';
+import { CATEGORY_SLUGS as SECTION_SLUGS } from '@/lib/sections.js';
+import { CATEGORIES } from '@/db/seed/taxonomy.js';
 
-const src = (over = {}) => ({ default_category: 'world', region: 'global', tier: 2, region_scope: 'section', ...over });
+const src = (over = {}) => ({ default_category: 'industry', region: 'global', tier: 2, region_scope: 'section', ...over });
 
 describe('classify', () => {
-  it('refines technology items into security / ai / startups', () => {
-    expect(classify({ title: 'Ransomware gang hits hospital network' }, src({ default_category: 'technology' })).category).toBe('security');
-    expect(classify({ title: 'OpenAI ships a new model for coding' }, src({ default_category: 'technology' })).category).toBe('ai');
-    expect(classify({ title: 'Kochi startup raises $5M seed round' }, src({ default_category: 'technology' })).category).toBe('startups');
+  it('uses one category list everywhere (classifier, sections, seed taxonomy)', () => {
+    expect([...CATEGORY_SLUGS].sort()).toEqual([...SECTION_SLUGS].sort());
+    expect(CATEGORIES.map((c) => c.slug).sort()).toEqual([...CATEGORY_SLUGS].sort());
   });
 
-  it('classifies sports sub-categories from a general sports feed', () => {
-    expect(classify({ title: 'Kohli scores century as India win ODI' }, src({ default_category: 'sports' })).category).toBe('cricket');
-    expect(classify({ title: 'Arsenal beat Chelsea in Premier League derby' }, src({ default_category: 'sports' })).category).toBe('football');
-    expect(classify({ title: 'Verstappen wins Abu Dhabi Grand Prix' }, src({ default_category: 'sports' })).category).toBe('motorsport');
+  it('refines broad tech feeds into security / ai / apps / devices / startups', () => {
+    expect(classify({ title: 'Ransomware gang hits hospital network' }, src()).category).toBe('security');
+    expect(classify({ title: 'OpenAI ships a new model for coding' }, src()).category).toBe('ai');
+    expect(classify({ title: 'WhatsApp rolls out usernames in India' }, src()).category).toBe('apps');
+    expect(classify({ title: 'Snapdragon 8 Elite Gen 3 benchmarks leak' }, src()).category).toBe('devices');
+    expect(classify({ title: 'Kochi startup raises $5M seed round' }, src({ default_category: 'startups' })).category).toBe('startups');
   });
 
-  it('section feeds carry their region; Kerala implies India', () => {
-    const r = classify({ title: 'Local body polls announced' }, src({ region: 'kerala' })).regions;
-    expect(r.sort()).toEqual(['india', 'kerala']);
+  it('matches brand names case-sensitively, so ordinary words stay where they are', () => {
+    expect(classify({ title: 'Earnings show a strong signal for chip demand' }, src()).category).toBe('industry');
+    expect(classify({ title: 'Signal app adds usernames' }, src()).category).toBe('apps');
   });
 
-  it('mixed-scope Indian feeds only tag India/Kerala when the item mentions it', () => {
+  it('security always wins, even on an AI-lab feed', () => {
+    expect(classify({ title: 'Zero-day in AI coding agent exploited in the wild' }, src({ default_category: 'ai' })).category).toBe('security');
+  });
+
+  it('keeps specialist feeds in their own category', () => {
+    expect(classify({ title: 'New WhatsApp bot built with Claude' }, src({ default_category: 'developers' })).category).toBe('developers');
+    expect(classify({ title: 'Benchmarking LLM agents on Android apps' }, src({ default_category: 'research' })).category).toBe('research');
+  });
+
+  it('skips shopping and deal posts as noise', () => {
+    const c = classify({ title: 'Best Black Friday laptop deals: 40% off MacBooks' }, src({ default_category: 'devices' }));
+    expect(c.skip).toBe('noise');
+  });
+
+  it('keeps only tech items from mixed community feeds', () => {
+    const hn = src({ default_category: 'tools', config: { requireTechMatch: true } });
+    expect(classify({ title: 'Senate passes farm subsidy bill' }, hn).skip).toBe('off_topic');
+    expect(classify({ title: 'Rust 2.0 compiler released' }, hn).skip).toBeUndefined();
+    expect(classify({ title: 'Show HN: A habit tracker for families' }, hn).category).toBe('tools');
+    expect(classify({ title: 'Show HN: A tiny database in one file' }, hn).category).toBe('developers');
+  });
+
+  it('section feeds carry their region; Kerala folds into India', () => {
+    expect(classify({ title: 'Local startup mission opens applications' }, src({ region: 'india' })).regions).toEqual(['india']);
+    expect(classify({ title: 'KSUM opens applications for its accelerator' }, src()).regions.sort()).toEqual(['global', 'india']);
+  });
+
+  it('mixed-scope Indian feeds only tag India when the item mentions it', () => {
     const mixed = src({ region: 'india', region_scope: 'mixed' });
-    const global = classify({ title: 'Germany AfD ban debate intensifies' }, mixed);
+    const global = classify({ title: 'Apple ships iOS 27.2 with new features' }, mixed);
     expect(global.regions).toEqual(['global']);
     expect(global.reasons).toContain('region:mixed-source-no-local-match');
-    expect(classify({ title: 'RBI keeps repo rate unchanged' }, mixed).regions).toEqual(['india']);
-    expect(classify({ title: 'Vizhinjam port gets new berth' }, mixed).regions.sort()).toEqual(['india', 'kerala']);
+    expect(classify({ title: 'NPCI adds UPI credit lines for startups' }, mixed).regions).toEqual(['india']);
   });
 
-  it('global feeds add India when the headline is about India, and keep global', () => {
-    const r = classify({ title: 'India and EU sign trade pact' }, src()).regions;
-    expect(r.sort()).toEqual(['global', 'india']);
+  it('flags offers, early access and deadlines as actionable', () => {
+    const credits = classify({ title: 'Anthropic offers startups $25K in free credits', summary: 'Apply by 30 Jan 2027.' }, src({ default_category: 'ai', tier: 1 }));
+    expect(credits.signals).toEqual(expect.arrayContaining(['credits', 'deadline', 'official', 'actionable']));
+    const beta = classify({ title: 'WhatsApp is testing a new privacy feature for select beta testers' }, src({ default_category: 'apps' }));
+    expect(beta.signals).toEqual(expect.arrayContaining(['early_access', 'beta', 'actionable']));
+    expect(ACTIONABLE_SIGNALS).toContain('early_access');
   });
 
-  it('detects editorial signals', () => {
-    const c = classify({ title: 'Applications now open for AI grant', summary: 'Apply by 30 Jan 2027.' }, src({ default_category: 'startups', tier: 1 }));
-    expect(c.signals).toEqual(expect.arrayContaining(['opportunity', 'deadline', 'official']));
-    const rumour = classify({ title: 'Liverpool reportedly in talks to sign striker' }, src({ default_category: 'football' }));
-    expect(rumour.signals).toEqual(expect.arrayContaining(['rumour', 'transfer_rumour']));
+  it('marks rumours and plain launches without making them actionable', () => {
+    const rumour = classify({ title: 'Apple reportedly in talks to buy AI startup' }, src());
+    expect(rumour.signals).toContain('rumour');
+    expect(rumour.signals).not.toContain('actionable');
+    const launch = classify({ title: 'Google launches Gemini 4 for Workspace' }, src({ default_category: 'ai' }));
+    expect(launch.signals).toContain('launch');
+    expect(launch.signals).not.toContain('actionable');
   });
 
-  it('assigns product maturity for tech items only', () => {
-    expect(classify({ title: 'Gemini feature now available to everyone' }, src({ default_category: 'technology' })).maturity).toBe('available');
+  it('assigns product maturity except for research and industry news', () => {
+    expect(classify({ title: 'Gemini feature now available to everyone' }, src({ default_category: 'ai' })).maturity).toBe('available');
     expect(classify({ title: 'New agent enters public preview' }, src({ default_category: 'tools' })).maturity).toBe('public_preview');
-    expect(classify({ title: 'Company announces beta of new jets' }, src({ default_category: 'world' })).maturity).toBeNull();
+    expect(classify({ title: 'Company announces beta results in earnings call' }, src()).maturity).toBeNull();
   });
 });

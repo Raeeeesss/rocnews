@@ -49,11 +49,12 @@ describe('Ask intent parsing', () => {
     expect(i.wantsTools).toBe(false);
   });
 
-  it('detects sports and deadline intent, strips intent words from keywords', () => {
-    const i = parseIntent('What football transfers happened today?', now);
-    expect(i.categories).toEqual(['football']);
+  it('detects category and deadline intent, strips intent words from keywords', () => {
+    const i = parseIntent('What WhatsApp features rolled out today?', now);
+    expect(i.categories).toEqual(['apps']);
     expect(i.days).toBe(1.5);
-    expect(i.keywords).toEqual(['transfers']);
-    expect(parseIntent('Which Kerala grants close this week?', now)).toMatchObject({ regions: ['kerala'], wantsDeadlines: true, days: 7 });
+    expect(i.keywords).toEqual(['whatsapp', 'features', 'rolled']);
+    expect(parseIntent('Which security patches shipped this week?', now).categories).toEqual(['security']);
+    expect(parseIntent('Which Kerala grants close this week?', now)).toMatchObject({ regions: ['india'], wantsDeadlines: true, days: 7 });
   });
 });

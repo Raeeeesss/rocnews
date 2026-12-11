@@ -9,22 +9,22 @@ describe('clustering', () => {
   });
 
   it('does not merge unrelated stories', () => {
-    const sim = headlineSimilarity('Nvidia reports record revenue on AI demand', 'Kerala Blasters beat Bengaluru FC in ISL');
+    const sim = headlineSimilarity('Nvidia reports record revenue on AI demand', 'WhatsApp rolls out usernames to beta testers');
     expect(sim.shared).toBe(0);
     expect(isSameStory(sim)).toBe(false);
   });
 
-  it('never clusters a sports item with a non-sports story', () => {
+  it('picks the closest of several candidates', () => {
     const candidates = [
-      { id: 'a', headline: 'India beat Australia in the final Test at Sydney', category: 'world' },
-      { id: 'b', headline: 'India beat Australia in final Test at Sydney Cricket Ground', category: 'cricket' },
+      { id: 'a', headline: 'Google releases Gemini update for Android phones', category: 'apps' },
+      { id: 'b', headline: 'WhatsApp is testing usernames for beta testers on Android', category: 'apps' },
     ];
-    const m = findClusterMatch({ title: 'India beat Australia in Sydney Test final', category: 'cricket' }, candidates);
+    const m = findClusterMatch({ title: 'WhatsApp testing usernames for Android beta testers', category: 'apps' }, candidates);
     expect(m?.story.id).toBe('b');
   });
 
   it('returns null when nothing matches', () => {
-    expect(findClusterMatch({ title: 'Completely different headline here', category: 'world' }, [{ id: 'x', headline: 'Apple unveils new iPad', category: 'technology' }])).toBeNull();
+    expect(findClusterMatch({ title: 'Completely different headline here', category: 'industry' }, [{ id: 'x', headline: 'Apple unveils new iPad', category: 'devices' }])).toBeNull();
   });
 });
 

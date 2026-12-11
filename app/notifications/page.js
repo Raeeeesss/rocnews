@@ -15,8 +15,8 @@ const KIND_LABEL = {
   status_change: 'Status change',
   product_launch: 'Launch',
   followed_entity: 'Following',
-  sports: 'Sports',
-  policy: 'Policy',
+  actionable: 'Act now',
+  keyword: 'Keyword',
   system: 'RocNews',
 };
 

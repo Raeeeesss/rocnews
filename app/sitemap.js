@@ -3,9 +3,8 @@ import { siteUrl } from '@/lib/env';
 
 export const dynamic = 'force-dynamic';
 
-const STATIC = ['', '/latest', '/world', '/india', '/kerala', '/technology', '/ai', '/startups', '/business', '/research', '/tools', '/sports',
-  '/sports/football', '/sports/cricket', '/sports/motorsport', '/sports/tennis', '/sports/more', '/opportunities', '/brief', '/ask', '/topics',
-  '/about', '/methodology', '/sources', '/corrections', '/contact', '/privacy', '/terms'];
+const STATIC = ['', '/latest', '/ai', '/developers', '/apps', '/devices', '/security', '/startups', '/tools', '/research', '/industry',
+  '/india', '/opportunities', '/brief', '/ask', '/topics', '/about', '/methodology', '/sources', '/corrections', '/contact', '/privacy', '/terms'];
 
 /** Only indexable pages: synthesised stories (AI/editor), published opportunities, topics. */
 export default async function sitemap() {

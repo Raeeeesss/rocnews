@@ -62,9 +62,9 @@ export default async function BriefPage({ searchParams }) {
       <div className="container-page grid gap-10 py-4 lg:grid-cols-[minmax(0,1fr)_260px]">
         <div className="min-w-0 max-w-3xl">
           <Section n={1} title="What matters most"><Stories items={s.whatMatters} /></Section>
-          <Section n={2} title="Global developments"><Stories items={s.global} /></Section>
-          <Section n={3} title="AI & technology"><Stories items={s.technology} /></Section>
-          <Section n={4} title="Opportunities open now">
+          <Section n={2} title="Act now: free, early access and deadlines"><Stories items={s.actNow} /></Section>
+          <Section n={3} title="AI"><Stories items={s.ai} /></Section>
+          <Section n={4} title="Programmes open now">
             {s.opportunities?.length ? (
               <ul className="space-y-3">
                 {s.opportunities.map((o) => (
@@ -95,10 +95,12 @@ export default async function BriefPage({ searchParams }) {
               <p className="text-[14px] text-muted">No notable new tools since the last brief.</p>
             )}
           </Section>
-          <Section n={6} title="Business & startups"><Stories items={s.business} /></Section>
-          <Section n={7} title="Sports"><Stories items={s.sports} /></Section>
-          <Section n={8} title="India & Kerala"><Stories items={s.india} /></Section>
-          <Section n={9} title="Deadlines">
+          <Section n={6} title="Apps & devices"><Stories items={s.apps} /></Section>
+          <Section n={7} title="Developers"><Stories items={s.developers} /></Section>
+          <Section n={8} title="Security"><Stories items={s.security} /></Section>
+          <Section n={9} title="Startups & industry"><Stories items={s.startups} /></Section>
+          <Section n={10} title="India tech"><Stories items={s.india} /></Section>
+          <Section n={11} title="Deadlines">
             {s.deadlines?.length ? (
               <ul className="space-y-2">
                 {s.deadlines.map((d) => (
@@ -112,7 +114,7 @@ export default async function BriefPage({ searchParams }) {
               <p className="text-[14px] text-muted">No verified deadlines in the next 60 days.</p>
             )}
           </Section>
-          <Section n={10} title="What to watch">
+          <Section n={12} title="What to watch">
             <Stories items={s.watch?.stories} />
             {s.watch?.statusChanges?.length > 0 && (
               <div className="mt-5">
@@ -122,16 +124,6 @@ export default async function BriefPage({ searchParams }) {
                     <li key={i}>
                       <Link href={`/opportunities/${c.slug}`} className="font-semibold hover:text-green">{c.name}</Link>: {STATUS_META[c.from_status]?.label} → {STATUS_META[c.to_status]?.label}
                     </li>
-                  ))}
-                </ul>
-              </div>
-            )}
-            {s.watch?.fixtures?.length > 0 && (
-              <div className="mt-5">
-                <h3 className="kicker mb-2">Fixtures in the next 48 hours</h3>
-                <ul className="space-y-1 text-[13.5px]">
-                  {s.watch.fixtures.map((f, i) => (
-                    <li key={i}>{f.home_name} v {f.away_name} — {f.competition} · {formatDateTime(f.starts_at)}</li>
                   ))}
                 </ul>
               </div>

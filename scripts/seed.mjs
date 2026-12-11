@@ -37,23 +37,29 @@ export async function seed(url, { log = console.log } = {}) {
       // Sources
       for (const s of SOURCES) {
         const d = sourceDefaults(s);
-        const hasKey =
-          (s.kind === 'api_football_data' && process.env.FOOTBALL_DATA_API_KEY) ||
-          (s.kind === 'api_cricketdata' && process.env.CRICKETDATA_API_KEY);
         await tx`
           insert into sources (slug, name, publisher, kind, feed_url, homepage_url, tier, default_category, region,
-            country, language, is_active, fetch_interval_minutes, attribution, notes, region_scope)
+            country, language, is_active, fetch_interval_minutes, attribution, notes, region_scope, config)
           values (${s.slug}, ${s.name}, ${s.publisher}, ${s.kind}, ${s.feedUrl}, ${s.homepageUrl}, ${s.tier}, ${s.category},
-            ${s.region}, ${d.country}, ${d.language}, ${hasKey ? true : d.isActive}, ${d.interval}, ${d.attribution}, ${d.notes}, ${d.regionScope})
+            ${s.region}, ${d.country}, ${d.language}, ${d.isActive}, ${d.interval}, ${d.attribution}, ${d.notes}, ${d.regionScope},
+            ${tx.json(d.config)})
           on conflict (slug) do update set name = excluded.name, publisher = excluded.publisher, kind = excluded.kind,
             feed_url = excluded.feed_url, homepage_url = excluded.homepage_url, tier = excluded.tier,
             default_category = excluded.default_category, region = excluded.region, country = excluded.country,
             fetch_interval_minutes = excluded.fetch_interval_minutes, attribution = excluded.attribution, notes = excluded.notes,
-            region_scope = excluded.region_scope,
+            region_scope = excluded.region_scope, config = excluded.config,
             -- An explicit isActive:false in the seed (legal/robots/broken) is enforced; otherwise admin toggles are kept.
-            is_active = case when excluded.is_active = false then false when ${Boolean(hasKey)} then true else sources.is_active end`;
+            is_active = case when excluded.is_active = false then false else sources.is_active end`;
       }
-      log(`[seed] ${SOURCES.length} sources`);
+      // The registry is the source of truth: sources removed from it are deleted
+      // with their raw items (stories keep their other sources).
+      const removedSources = await tx`delete from sources where slug <> all(${SOURCES.map((s) => s.slug)}) returning slug`;
+      if (removedSources.length) {
+        await tx`update stories set merged_into = null where merged_into in (
+          select id from stories s where not exists (select 1 from story_sources ss where ss.story_id = s.id))`;
+        await tx`delete from stories s where not exists (select 1 from story_sources ss where ss.story_id = s.id)`;
+      }
+      log(`[seed] ${SOURCES.length} sources${removedSources.length ? ` (${removedSources.length} removed)` : ''}`);
 
       // Entities
       for (const e of ENTITIES) {
@@ -64,7 +70,8 @@ export async function seed(url, { log = console.log } = {}) {
           on conflict (slug) do update set name = excluded.name, kind = excluded.kind, homepage_url = excluded.homepage_url,
             aliases = excluded.aliases, match_terms = excluded.match_terms, is_featured = excluded.is_featured`;
       }
-      log(`[seed] ${ENTITIES.length} entities`);
+      const removedEntities = await tx`delete from entities where slug <> all(${ENTITIES.map((e) => e.slug)}) returning slug`;
+      log(`[seed] ${ENTITIES.length} entities${removedEntities.length ? ` (${removedEntities.length} removed)` : ''}`);
 
       // Opportunities
       let created = 0;
