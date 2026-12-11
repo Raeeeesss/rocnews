@@ -1,0 +1,67 @@
+import { submitReport } from '@/app/actions/feedback';
+import { ActionForm, SubmitButton } from '@/components/ui/Forms';
+import { PageHeader } from '@/components/ui/Primitives';
+
+export const metadata = { title: 'Contact, corrections & takedowns', description: 'Report an error, update an opportunity listing, request a takedown or get in touch.', alternates: { canonical: '/contact' } };
+
+const KINDS = [
+  ['correction', 'Report an error in a story'],
+  ['opportunity_update', 'Update or suggest an opportunity'],
+  ['takedown', 'Publisher takedown / content request'],
+  ['general', 'General feedback'],
+];
+const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
+export default async function ContactPage({ searchParams }) {
+  const sp = await searchParams;
+  const kind = KINDS.some(([k]) => k === sp.kind) ? sp.kind : 'general';
+  const [itemType, itemId] = typeof sp.item === 'string' ? sp.item.split(':') : [];
+  const validItem = ['story', 'opportunity', 'discovery'].includes(itemType) && UUID.test(itemId || '');
+  const page = typeof sp.page === 'string' && sp.page.startsWith('/') ? sp.page.slice(0, 300) : '';
+  return (
+    <>
+      <PageHeader kicker="Contact" title="Contact RocNews" description="Corrections are reviewed by an editor and logged publicly. Takedown requests from publishers are handled promptly." />
+      <div className="container-page max-w-2xl py-6">
+        <div className="card p-5">
+          <ActionForm action={submitReport} resetOnSuccess>
+            {validItem && (
+              <>
+                <input type="hidden" name="item_type" value={itemType} />
+                <input type="hidden" name="item_id" value={itemId} />
+              </>
+            )}
+            <input type="hidden" name="page_url" value={page} />
+            <div className="hidden" aria-hidden>
+              <label htmlFor="website">Leave this empty</label>
+              <input id="website" name="website" tabIndex={-1} autoComplete="off" />
+            </div>
+            <div className="flex flex-col gap-1">
+              <label htmlFor="kind">What is this about?</label>
+              <select id="kind" name="kind" defaultValue={kind}>
+                {KINDS.map(([k, l]) => (
+                  <option key={k} value={k}>{l}</option>
+                ))}
+              </select>
+            </div>
+            {page && <p className="text-[13px] text-muted">About: <span className="font-semibold text-ink-2">{page}</span></p>}
+            <div className="flex flex-col gap-1">
+              <label htmlFor="message">Message</label>
+              <textarea id="message" name="message" rows={6} minLength={10} maxLength={5000} required placeholder="What is wrong or what should change? Include a link to an official source if you can." />
+            </div>
+            <div className="grid gap-4 sm:grid-cols-2">
+              <div className="flex flex-col gap-1">
+                <label htmlFor="name">Name (optional)</label>
+                <input id="name" name="name" maxLength={120} autoComplete="name" />
+              </div>
+              <div className="flex flex-col gap-1">
+                <label htmlFor="email">Email (optional, for a reply)</label>
+                <input id="email" name="email" type="email" maxLength={200} autoComplete="email" />
+              </div>
+            </div>
+            <SubmitButton pendingLabel="Sending…">Send</SubmitButton>
+          </ActionForm>
+        </div>
+      </div>
+    </>
+  );
+}

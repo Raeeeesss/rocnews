@@ -1,0 +1,109 @@
+import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
+import { randomUUID } from 'node:crypto';
+import { db, ensureCategories, hasTestDb } from './helpers.js';
+
+// Only the network adapter is replaced; normalisation, dedupe, classification,
+// clustering, scoring and storage are the real pipeline.
+const { feeds } = vi.hoisted(() => ({ feeds: new Map() }));
+vi.mock('../../lib/ingestion/adapters.js', async (importOriginal) => {
+  const orig = await importOriginal();
+  return { ...orig, runAdapter: vi.fn(async (source) => ({ status: 200, durationMs: 1, items: feeds.get(source.slug) || [] })) };
+});
+
+describe.skipIf(!hasTestDb)('ingestion pipeline (integration)', () => {
+  let sql, closeDb, asAnon, ingestSource, buildEntityMatcher;
+  const tag = randomUUID().slice(0, 8);
+  const sources = {};
+  const now = new Date();
+
+  const ctx = () => ({ matchEntities: buildEntityMatcher([]), candidates: [] });
+  const storiesFor = (ids) => sql`
+    select distinct s.* from stories s join story_sources ss on ss.story_id = s.id where ss.source_id = any(${ids}) order by s.headline`;
+
+  beforeAll(async () => {
+    const m = await db();
+    sql = m.getSql();
+    closeDb = m.closeDb;
+    asAnon = m.asAnon;
+    ({ ingestSource } = await import('../../lib/ingestion/pipeline.js'));
+    ({ buildEntityMatcher } = await import('../../lib/ingestion/entities.js'));
+    await ensureCategories(sql);
+    for (const [key, tier, publisher] of [['a', 2, 'Pub A'], ['b', 2, 'Pub B'], ['c', 4, 'Pub C']]) {
+      const [row] = await sql`
+        insert into sources (slug, name, publisher, kind, feed_url, tier, default_category, region)
+        values (${`itest-${tag}-${key}`}, ${`Source ${key}`}, ${publisher}, 'rss', ${`https://${key}.example/feed`}, ${tier}, 'world', 'global')
+        returning *`;
+      sources[key] = row;
+    }
+    feeds.set(sources.a.slug, [
+      { guid: 'a1', url: 'https://a.example/fed-1', title: 'Federal Reserve holds interest rates steady in December', summary: 'The Fed kept its benchmark rate unchanged.', publishedAt: new Date(now - 3600000) },
+      { guid: 'a-old', url: 'https://a.example/old', title: 'An item from last week', publishedAt: new Date(now - 10 * 86400000) },
+      { guid: 'a-bad', url: 'javascript:alert(1)', title: 'Hostile link', publishedAt: now },
+    ]);
+    feeds.set(sources.b.slug, [
+      { guid: 'b1', url: 'https://b.example/fed?utm_source=rss', title: 'Fed holds rates steady as Federal Reserve signals caution', summary: 'Officials signalled patience.', publishedAt: new Date(now - 1800000) },
+    ]);
+    feeds.set(sources.c.slug, [
+      { guid: 'c1', url: 'https://c.example/claim', title: 'Viral post claims celebrity secretly bought football club', publishedAt: now },
+    ]);
+  });
+
+  afterAll(async () => {
+    if (!sql) return;
+    const ids = Object.values(sources).map((s) => s.id);
+    if (ids.length) {
+      await sql`delete from stories where id in (select story_id from story_sources where source_id = any(${ids}))`;
+      await sql`delete from sources where id = any(${ids})`;
+    }
+    await closeDb();
+  });
+
+  it('creates, clusters and labels stories from fixture feeds', async () => {
+    const c = ctx();
+    const a = await ingestSource(sql, sources.a, c);
+    const b = await ingestSource(sql, sources.b, c);
+    const cc = await ingestSource(sql, sources.c, c);
+    expect(a).toMatchObject({ new: 1, stories_created: 1, skipped: { too_old: 1, invalid_url_or_title: 1 } });
+    expect(b).toMatchObject({ new: 1, stories_created: 0, stories_updated: 1 });
+    expect(cc).toMatchObject({ new: 1, stories_created: 1 });
+
+    const stories = await storiesFor(Object.values(sources).map((s) => s.id));
+    expect(stories).toHaveLength(2);
+    const fed = stories.find((s) => /Federal Reserve/.test(s.headline));
+    expect(fed).toMatchObject({ status: 'published', source_count: 2, publisher_count: 2, verification_status: 'corroborated', best_tier: 2 });
+    expect(Number(fed.importance)).toBeGreaterThan(0);
+    const viral = stories.find((s) => /Viral post/.test(s.headline));
+    expect(viral).toMatchObject({ status: 'draft', best_tier: 4, verification_status: 'unverified' });
+
+    // Tier-4 drafts are invisible to the public.
+    const visible = await asAnon((tx) => tx`select id from stories where id = ${viral.id}`);
+    expect(visible).toHaveLength(0);
+  });
+
+  it('is idempotent: re-running the same feeds creates nothing new', async () => {
+    const before = await storiesFor(Object.values(sources).map((s) => s.id));
+    const [{ count: rawBefore }] = await sql`select count(*)::int from raw_items where source_id = any(${Object.values(sources).map((s) => s.id)})`;
+    for (const s of Object.values(sources)) {
+      const r = await ingestSource(sql, s, ctx());
+      expect(r.new).toBe(0);
+      expect(r.stories_created + r.stories_updated).toBe(0);
+    }
+    const after = await storiesFor(Object.values(sources).map((s) => s.id));
+    const [{ count: rawAfter }] = await sql`select count(*)::int from raw_items where source_id = any(${Object.values(sources).map((s) => s.id)})`;
+    expect(after.map((s) => s.id)).toEqual(before.map((s) => s.id));
+    expect(rawAfter).toBe(rawBefore);
+  });
+
+  it('dedupes the same article across sources by canonical URL (tracking params, www, fragments)', async () => {
+    feeds.set(sources.b.slug, [{ guid: 'b-dup', url: 'http://www.a.example/fed-1/?utm_campaign=x#top', title: 'Federal Reserve holds rates (syndicated)', publishedAt: now }]);
+    const r = await ingestSource(sql, sources.b, ctx());
+    expect(r.new).toBe(0);
+  });
+
+  it('records source health on every run', async () => {
+    const [s] = await sql`select last_success_at, consecutive_failures, next_fetch_at from sources where id = ${sources.a.id}`;
+    expect(s.last_success_at).toBeTruthy();
+    expect(s.consecutive_failures).toBe(0);
+    expect(new Date(s.next_fetch_at).getTime()).toBeGreaterThan(Date.now());
+  });
+});

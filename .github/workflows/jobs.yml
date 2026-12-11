@@ -1,0 +1,51 @@
+name: Scheduled jobs
+
+# Vercel Hobby only allows daily cron jobs, so this workflow drives the
+# 15-minute cadence by calling the protected scheduler endpoint. Each call runs
+# only the jobs that are due (see lib/jobs/registry.js), under database locks,
+# so overlapping or delayed runs are safe.
+#
+# Setup (repository settings):
+#   Variables → ROCNEWS_URL   e.g. https://rocnews.example.com (no trailing slash)
+#   Secrets   → CRON_SECRET   same value as the deployment's CRON_SECRET
+# GitHub runs scheduled workflows on a best-effort basis (delays of several
+# minutes are normal) and disables them on public repositories after 60 days
+# without repository activity.
+
+on:
+  schedule:
+    - cron: '*/15 * * * *'
+  workflow_dispatch:
+    inputs:
+      job:
+        description: 'Job to run (tick = all due jobs)'
+        default: tick
+        required: true
+
+permissions: {}
+
+concurrency:
+  group: rocnews-jobs
+  cancel-in-progress: false
+
+jobs:
+  tick:
+    # Skipped (no runner started, no minutes used) until ROCNEWS_URL is configured.
+    if: ${{ vars.ROCNEWS_URL != '' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - name: Call scheduler
+        env:
+          ROCNEWS_URL: ${{ vars.ROCNEWS_URL }}
+          CRON_SECRET: ${{ secrets.CRON_SECRET }}
+          JOB: ${{ inputs.job || 'tick' }}
+        run: |
+          if [ -z "$ROCNEWS_URL" ] || [ -z "$CRON_SECRET" ]; then
+            echo "ROCNEWS_URL / CRON_SECRET not configured; skipping."
+            exit 0
+          fi
+          case "$JOB" in *[!a-z_]*) echo "Invalid job name"; exit 1;; esac
+          curl --fail-with-body --silent --show-error --max-time 300 \
+            -H "Authorization: Bearer $CRON_SECRET" \
+            "$ROCNEWS_URL/api/cron/$JOB"

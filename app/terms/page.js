@@ -1,0 +1,37 @@
+import Link from 'next/link';
+import { PageHeader } from '@/components/ui/Primitives';
+import Prose from '@/components/ui/Prose';
+
+export const metadata = { title: 'Terms of use', description: 'The terms for using RocNews.', alternates: { canonical: '/terms' } };
+
+export default function TermsPage() {
+  return (
+    <>
+      <PageHeader kicker="Legal" title="Terms of use" description="Effective December 2026." />
+      <Prose>
+        <h2>1. The service</h2>
+        <p>RocNews aggregates headlines, short excerpts and links from third-party publishers, tracks publicly announced opportunities, and provides tools to organise and be alerted about them. RocNews is a Rocduert product.</p>
+        <h2>2. Third-party content</h2>
+        <p>Headlines, excerpts and linked articles belong to their publishers. RocNews displays limited excerpts with attribution and links to the original. Publishers can request removal through our <Link href="/contact?kind=takedown">takedown form</Link>.</p>
+        <h2>3. No professional advice</h2>
+        <p>Content on RocNews — including AI-assisted summaries, answers, opportunity listings and deadlines — is for information only. It is not financial, investment, legal or tax advice. Programme terms, eligibility and deadlines are set by their organisers and can change without notice: always confirm on the official page before applying or relying on them.</p>
+        <h2>4. AI features</h2>
+        <p>AI-assisted summaries and answers are generated from the sources cited and can contain errors or omissions. They are labelled, and the original sources prevail.</p>
+        <h2>5. Your account</h2>
+        <p>Keep your credentials secure. You are responsible for activity on your account. We may suspend accounts that abuse the service (automated scraping, attempts to bypass rate limits or security, or unlawful use).</p>
+        <h2>6. Acceptable use</h2>
+        <ul>
+          <li>Do not scrape or bulk-download RocNews content beyond personal use or the documented API limits.</li>
+          <li>Do not submit false corrections, spam or unlawful content through our forms.</li>
+          <li>Do not attempt to access other users’ data or staff areas.</li>
+        </ul>
+        <h2>7. Availability and liability</h2>
+        <p>We work to keep RocNews accurate and available but provide it “as is”. To the extent permitted by law, we are not liable for losses arising from reliance on information shown, missed deadlines, or service interruptions.</p>
+        <h2>8. Changes</h2>
+        <p>We may update these terms; continued use after changes means you accept them. Material changes will be announced to account holders.</p>
+        <h2>9. Contact</h2>
+        <p>Questions about these terms: <Link href="/contact">contact us</Link>.</p>
+      </Prose>
+    </>
+  );
+}

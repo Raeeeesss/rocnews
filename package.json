@@ -1,0 +1,46 @@
+{
+  "name": "rocnews",
+  "version": "0.1.0",
+  "private": true,
+  "description": "RocNews — Know What Matters. Before You Miss It. A Rocduert product.",
+  "type": "module",
+  "engines": {
+    "node": ">=20.9"
+  },
+  "scripts": {
+    "dev": "next dev",
+    "build": "next build",
+    "start": "next start",
+    "lint": "eslint .",
+    "test": "node scripts/vitest.mjs run",
+    "test:watch": "node scripts/vitest.mjs",
+    "test:e2e": "playwright test",
+    "db:local": "node scripts/db-local.mjs",
+    "db:migrate": "node scripts/migrate.mjs",
+    "db:seed": "node scripts/seed.mjs",
+    "jobs:run": "node scripts/run-job.mjs",
+    "admin:grant": "node scripts/grant-role.mjs"
+  },
+  "dependencies": {
+    "@anthropic-ai/sdk": "^1.19.0",
+    "@supabase/ssr": "^0.12.7",
+    "@supabase/supabase-js": "^2.120.0",
+    "fast-xml-parser": "^5.12.1",
+    "jose": "^6.3.1",
+    "next": "^16.5.1",
+    "postgres": "^4.3.0",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1",
+    "sanitize-html": "^2.18.2",
+    "zod": "^4.6.7"
+  },
+  "devDependencies": {
+    "@playwright/test": "^1.65.2",
+    "@tailwindcss/postcss": "^4.3.5",
+    "embedded-postgres": "^17.12.0-beta.19",
+    "eslint": "^10.16.0",
+    "eslint-config-next": "^16.5.1",
+    "tailwindcss": "^4.3.5",
+    "vitest": "^5.1.2"
+  }
+}

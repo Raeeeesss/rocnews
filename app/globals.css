@@ -1,0 +1,110 @@
+@import 'tailwindcss';
+
+/* RocNews design tokens — warm off-white, charcoal, restrained green. */
+@theme {
+  --font-sans: var(--font-manrope), ui-sans-serif, system-ui, -apple-system, 'Segoe UI', sans-serif;
+
+  --color-paper: #faf8f3;
+  --color-paper-2: #f3f0e8;
+  --color-card: #ffffff;
+  --color-ink: #1f1f1c;
+  --color-ink-2: #3d3d38;
+  --color-muted: #6b6a63;
+  --color-faint: #9a988f;
+  --color-line: #e6e2d8;
+  --color-line-2: #d8d3c6;
+
+  --color-green: #1e6b4e;
+  --color-green-2: #2f8a63;
+  --color-green-soft: #e7f1ec;
+
+  --color-amber: #9a6412;
+  --color-amber-soft: #fbf1df;
+  --color-red: #a8322d;
+  --color-red-soft: #fbeae8;
+  --color-blue: #2c5d8f;
+  --color-blue-soft: #e8eff7;
+
+  --radius-card: 14px;
+  --shadow-card: 0 1px 0 rgb(31 31 28 / 0.04), 0 1px 3px rgb(31 31 28 / 0.04);
+}
+
+@layer base {
+  html {
+    -webkit-text-size-adjust: 100%;
+    text-rendering: optimizeLegibility;
+  }
+  body {
+    @apply bg-paper text-ink antialiased;
+    font-feature-settings: 'ss01' on, 'cv11' on;
+  }
+  ::selection {
+    background: #cfe5d9;
+  }
+  a {
+    text-underline-offset: 3px;
+  }
+  :focus-visible {
+    outline: 2px solid var(--color-green);
+    outline-offset: 2px;
+    border-radius: 4px;
+  }
+  input,
+  select,
+  textarea {
+    @apply rounded-lg border border-line-2 bg-card px-3 py-2 text-[15px] text-ink placeholder:text-faint;
+  }
+  input:focus,
+  select:focus,
+  textarea:focus {
+    @apply border-green outline-none ring-2 ring-green/15;
+  }
+  input[type='checkbox'],
+  input[type='radio'] {
+    @apply h-4 w-4 rounded border-line-2 p-0 accent-green;
+  }
+  label {
+    @apply text-sm font-medium text-ink-2;
+  }
+}
+
+@layer components {
+  .container-page {
+    @apply mx-auto w-full max-w-[1180px] px-4 sm:px-6;
+  }
+  .card {
+    @apply rounded-[var(--radius-card)] border border-line bg-card shadow-[var(--shadow-card)];
+  }
+  .kicker {
+    @apply text-[11px] font-bold uppercase tracking-[0.08em] text-muted;
+  }
+  .prose-rn p {
+    @apply mb-3 leading-relaxed text-ink-2;
+  }
+  .link {
+    @apply font-medium text-green underline decoration-green/30 hover:decoration-green;
+  }
+  .scrollbar-none {
+    scrollbar-width: none;
+  }
+  .scrollbar-none::-webkit-scrollbar {
+    display: none;
+  }
+}
+
+/* Buttons are utilities so they compose with variants (e.g. sm:btn-primary). */
+@utility btn {
+  @apply inline-flex items-center justify-center gap-2 rounded-full px-4 py-2 text-sm font-semibold transition-colors disabled:cursor-not-allowed disabled:opacity-60;
+}
+@utility btn-primary {
+  @apply btn bg-green text-white hover:bg-[#185a41];
+}
+@utility btn-secondary {
+  @apply btn border border-line-2 bg-card text-ink hover:border-ink/30 hover:bg-paper-2;
+}
+@utility btn-ghost {
+  @apply btn text-ink-2 hover:bg-paper-2;
+}
+@utility btn-danger {
+  @apply btn border border-red/30 bg-card text-red hover:bg-red-soft;
+}

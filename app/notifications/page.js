@@ -1,0 +1,62 @@
+import Link from 'next/link';
+import { requireUser } from '@/lib/auth';
+import { listNotifications } from '@/lib/data/user';
+import { timeAgo } from '@/lib/format';
+import { MarkAllRead, NotificationActions } from '@/components/actions/NotificationControls';
+import { EmptyState, PageHeader } from '@/components/ui/Primitives';
+
+export const metadata = { title: 'Notifications', robots: { index: false } };
+
+const KIND_LABEL = {
+  breaking: 'Breaking',
+  opportunity_open: 'Now open',
+  deadline: 'Deadline',
+  reopened: 'Reopened',
+  status_change: 'Status change',
+  product_launch: 'Launch',
+  followed_entity: 'Following',
+  sports: 'Sports',
+  policy: 'Policy',
+  system: 'RocNews',
+};
+
+export default async function NotificationsPage() {
+  const user = await requireUser('/notifications');
+  const items = await listNotifications(user.id);
+  const unread = items.filter((n) => !n.read_at).length;
+  return (
+    <>
+      <PageHeader kicker="Alerts" title="Notifications" description="Opportunity status changes, deadline reminders, breaking news and updates on what you follow.">
+        <div className="flex gap-2">
+          {unread > 0 && <MarkAllRead />}
+          <Link href="/preferences#notifications" className="btn-secondary">Settings</Link>
+        </div>
+      </PageHeader>
+      <div className="container-page py-6">
+        {!items.length ? (
+          <EmptyState title="No notifications yet">Follow topics, bookmark or track opportunities, and RocNews will alert you when something important changes.</EmptyState>
+        ) : (
+          <ul className="card divide-y divide-line">
+            {items.map((n) => (
+              <li key={n.id} className={`flex items-start gap-3 p-4 ${n.read_at ? '' : 'bg-green-soft/40'}`}>
+                <span className={`mt-1.5 h-2 w-2 shrink-0 rounded-full ${n.read_at ? 'bg-transparent' : 'bg-green'}`} aria-hidden />
+                <div className="min-w-0 flex-1">
+                  <div className="text-[11.5px] font-bold uppercase tracking-wide text-muted">
+                    {KIND_LABEL[n.kind] || n.kind} · {timeAgo(n.created_at)}
+                  </div>
+                  {n.url?.startsWith('/') ? (
+                    <Link href={n.url} className="text-[15px] font-semibold hover:text-green">{n.title}</Link>
+                  ) : (
+                    <span className="text-[15px] font-semibold">{n.title}</span>
+                  )}
+                  {n.body && <p className="mt-0.5 text-[13.5px] text-muted">{n.body}</p>}
+                </div>
+                <NotificationActions id={n.id} read={Boolean(n.read_at)} />
+              </li>
+            ))}
+          </ul>
+        )}
+      </div>
+    </>
+  );
+}
