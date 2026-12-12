@@ -82,9 +82,10 @@ describe.skipIf(!hasTestDb)('Row Level Security (enforced by Postgres)', () => {
     expect(ok.count).toBe(1);
   });
 
-  it('anonymous visitors and users cannot read drafts; staff can', async () => {
-    const anon = await asAnon((tx) => tx`select id from stories where id = any(${[draftStoryId, publishedStoryId]})`);
-    expect(anon.map((s) => s.id)).toEqual([publishedStoryId]);
+  it('the public key reads nothing; users cannot read drafts; staff can', async () => {
+    await expect(asAnon((tx) => tx`select id from stories where id = ${publishedStoryId}`)).rejects.toThrow(/permission denied/);
+    const published = await withUser(bob, (tx) => tx`select id from stories where id = any(${[draftStoryId, publishedStoryId]})`);
+    expect(published.map((s) => s.id)).toEqual([publishedStoryId]);
     const user = await withUser(bob, (tx) => tx`select id from stories where id = ${draftStoryId}`);
     expect(user).toHaveLength(0);
     const staff = await withUser(editor, (tx) => tx`select id from stories where id = ${draftStoryId}`);
@@ -100,14 +101,16 @@ describe.skipIf(!hasTestDb)('Row Level Security (enforced by Postgres)', () => {
     await expect(asAnon((tx) => tx`select public.hit_rate_limit('k', 60, 1)`)).rejects.toThrow(/permission denied/);
   });
 
-  it('anyone can file a correction report, but cannot pre-resolve it or impersonate a user', async () => {
-    const ok = await asAnon((tx) => tx`insert into corrections_reports (kind, message) values ('general', 'itest: anon report body')`);
+  it('members can file a correction report, but cannot pre-resolve it or impersonate a user', async () => {
+    const ok = await withUser(bob, (tx) => tx`insert into corrections_reports (kind, message, user_id) values ('general', 'itest: member report body', ${bob})`);
     expect(ok.count).toBe(1);
     await expect(
-      asAnon((tx) => tx`insert into corrections_reports (kind, message, user_id) values ('general', 'itest: impersonation', ${alice})`)
+      withUser(bob, (tx) => tx`insert into corrections_reports (kind, message, user_id) values ('general', 'itest: impersonation', ${alice})`)
     ).rejects.toThrow(/row-level security/);
     await expect(
-      asAnon((tx) => tx`insert into corrections_reports (kind, message, status) values ('general', 'itest: pre-resolved', 'resolved')`)
+      withUser(bob, (tx) => tx`insert into corrections_reports (kind, message, status) values ('general', 'itest: pre-resolved', 'resolved')`)
     ).rejects.toThrow(/permission denied/);
+    // The public key cannot write either: signed-out reports go through the server (app/actions/feedback.js).
+    await expect(asAnon((tx) => tx`insert into corrections_reports (kind, message) values ('general', 'itest: anon report body')`)).rejects.toThrow(/permission denied/);
   });
 });

@@ -1,4 +1,5 @@
 import { getSql, isDatabaseConfigured } from '@/lib/db';
+import { billingConfigured } from '@/lib/env';
 import { handleWebhook, verifyWebhook } from '@/lib/billing/webhook';
 import { log } from '@/lib/log';
 
@@ -10,7 +11,8 @@ export const dynamic = 'force-dynamic';
  * Unsigned or tampered requests get 401; processing errors get 500 so Dodo retries.
  */
 export async function POST(request) {
-  if (!process.env.DODO_PAYMENTS_WEBHOOK_KEY || !isDatabaseConfigured()) {
+  // Also refuses test-mode events on the production site (see billingConfigured).
+  if (!billingConfigured() || !isDatabaseConfigured()) {
     return Response.json({ ok: false, error: 'Billing is not configured' }, { status: 503 });
   }
   const raw = await request.text();

@@ -63,6 +63,13 @@ individual without a company or GST number can sell internationally.
 7. Going live: create live-mode products and keys, replace the four Dodo variables,
    set `DODO_PAYMENTS_ENVIRONMENT=live_mode`, redeploy, and do one real $1 purchase.
 
+**Test mode never unlocks the production site.** Dodo's test cards are public, so
+on the production deployment (`VERCEL_ENV=production`) with
+`DODO_PAYMENTS_ENVIRONMENT=test_mode`, checkout stays closed ("Subscriptions open
+very soon") and the webhook answers 503 instead of applying events. Test purchases
+work on local and preview deployments. For a deliberate test on production, set
+`DODO_ALLOW_TEST_PAYMENTS=true`, redeploy, test, then remove it and redeploy.
+
 Not tested yet (no keys available during development): a real Dodo checkout and
 real webhook deliveries. The signature check, event mapping and all database rules
 are covered by automated tests with locally signed events.

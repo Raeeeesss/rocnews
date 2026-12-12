@@ -70,7 +70,7 @@ export default function Header({ user, staff = false, unread = 0, subscribed = t
                   href={paywall ? '/signup?next=%2Fpricing' : '/signup'}
                   className="btn h-9 whitespace-nowrap bg-red !px-3 text-[12px] font-bold uppercase tracking-[0.04em] text-white hover:bg-[#9e1016] sm:!px-4 sm:text-[12.5px]"
                 >
-                  {paywall ? 'Subscribe' : 'Join free'}
+                  {paywall ? 'Subscribe' : 'Join'}
                 </Link>
               </>
             )}

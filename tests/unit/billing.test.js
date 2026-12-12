@@ -4,6 +4,7 @@ import { Webhook } from 'standardwebhooks';
 import { grantsAccess } from '../../lib/billing/access.js';
 import { availablePlans, planForProduct, productIdFor } from '../../lib/billing/plans.js';
 import { subscriptionFromEvent, verifyWebhook } from '../../lib/billing/webhook.js';
+import { billingConfigured } from '../../lib/env.js';
 
 const NOW = new Date('2026-12-11T12:00:00Z');
 const FUTURE = '2027-01-11T12:00:00Z';
@@ -141,5 +142,24 @@ describe('plans: the server picks the product', () => {
     vi.stubEnv('DODO_PAYMENTS_API_KEY', '');
     vi.stubEnv('DODO_PRODUCT_MONTHLY', 'pdt_new');
     expect(availablePlans()).toEqual([]);
+  });
+
+  it('never opens test-mode checkout on the production site (test cards are public)', () => {
+    vi.stubEnv('DODO_PAYMENTS_API_KEY', 'k');
+    vi.stubEnv('DODO_PAYMENTS_WEBHOOK_KEY', 'w');
+    vi.stubEnv('DODO_PRODUCT_MONTHLY', 'pdt_new');
+    vi.stubEnv('DODO_ALLOW_TEST_PAYMENTS', '');
+    vi.stubEnv('VERCEL_ENV', 'production');
+    vi.stubEnv('DODO_PAYMENTS_ENVIRONMENT', 'test_mode');
+    expect(billingConfigured()).toBe(false);
+    expect(availablePlans()).toEqual([]);
+    vi.stubEnv('DODO_PAYMENTS_ENVIRONMENT', 'live_mode');
+    expect(availablePlans().map((p) => p.key)).toEqual(['monthly']);
+    vi.stubEnv('DODO_PAYMENTS_ENVIRONMENT', 'test_mode');
+    vi.stubEnv('DODO_ALLOW_TEST_PAYMENTS', 'true');
+    expect(billingConfigured()).toBe(true);
+    vi.stubEnv('DODO_ALLOW_TEST_PAYMENTS', '');
+    vi.stubEnv('VERCEL_ENV', 'preview');
+    expect(billingConfigured()).toBe(true);
   });
 });

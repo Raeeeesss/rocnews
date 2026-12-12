@@ -47,7 +47,7 @@ export default function PricingCard({ plans, signedIn, current = null, compact =
           <Link href="/account/billing" className="btn-secondary w-full">Manage subscription</Link>
         ) : !plans.length ? (
           <div className="border-l-[3px] border-ink py-1 pl-3 text-[13.5px] text-muted">
-            Subscriptions open soon. {signedIn ? 'You’ll be able to subscribe from this page.' : 'Create an account now and we’ll let you subscribe as soon as payments are switched on.'}
+            Subscriptions open very soon. {signedIn ? 'You’ll be able to subscribe from this page.' : 'You can create your account now and subscribe from this page once they open.'}
           </div>
         ) : (
           <>

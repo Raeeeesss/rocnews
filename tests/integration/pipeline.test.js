@@ -20,7 +20,7 @@ vi.mock('../../lib/ingestion/adapters.js', async (importOriginal) => {
 });
 
 describe.skipIf(!hasTestDb)('ingestion pipeline (integration)', () => {
-  let sql, closeDb, asAnon, ingestSource, buildEntityMatcher;
+  let sql, closeDb, withUser, ingestSource, buildEntityMatcher;
   const tag = randomUUID().slice(0, 8);
   const sources = {};
   const now = new Date();
@@ -33,7 +33,7 @@ describe.skipIf(!hasTestDb)('ingestion pipeline (integration)', () => {
     const m = await db();
     sql = m.getSql();
     closeDb = m.closeDb;
-    asAnon = m.asAnon;
+    withUser = m.withUser;
     ({ ingestSource } = await import('../../lib/ingestion/pipeline.js'));
     ({ buildEntityMatcher } = await import('../../lib/ingestion/entities.js'));
     await ensureCategories(sql);
@@ -85,8 +85,8 @@ describe.skipIf(!hasTestDb)('ingestion pipeline (integration)', () => {
     const viral = stories.find((s) => /Viral post/.test(s.headline));
     expect(viral).toMatchObject({ status: 'draft', best_tier: 4, verification_status: 'unverified' });
 
-    // Tier-4 drafts are invisible to the public.
-    const visible = await asAnon((tx) => tx`select id from stories where id = ${viral.id}`);
+    // Tier-4 drafts are invisible to readers (any signed-in non-staff user).
+    const visible = await withUser(randomUUID(), (tx) => tx`select id from stories where id = ${viral.id}`);
     expect(visible).toHaveLength(0);
   });
 

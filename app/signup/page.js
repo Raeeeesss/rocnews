@@ -9,7 +9,7 @@ export default async function SignUpPage({ searchParams }) {
   const sp = await searchParams;
   if (await getCurrentUser()) redirect('/for-you');
   return (
-    <AuthShell title="Create your free account" subtitle="Follow what matters, track deadlines and never miss an opportunity.">
+    <AuthShell title="Create your account" subtitle="Follow what matters, track deadlines and never miss an opportunity.">
       <SignUpForm next={safeNext(sp.next, '/')} />
     </AuthShell>
   );

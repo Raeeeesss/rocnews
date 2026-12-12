@@ -249,7 +249,7 @@ export default function Landing({ stats, publishers = [], openProgrammes = 0, pl
 
       {/* ── Everything inside ──────────────────────────────────────────── */}
       <section className="container-page mt-20 sm:mt-28" aria-labelledby="lp-get">
-        <SectionTitle id="lp-get" kicker="What you get" aside={paywall ? 'All of it in one plan, $1 a month. No ads, cancel any time.' : 'All of it with one free account. No ads.'}>
+        <SectionTitle id="lp-get" kicker="What you get" aside={paywall ? 'All of it in one plan, $1 a month. No ads, cancel any time.' : 'All of it with one account. No ads.'}>
           Sixteen ways RocNews keeps you ahead.
         </SectionTitle>
         {FEATURE_GROUPS.map((g, gi) => (

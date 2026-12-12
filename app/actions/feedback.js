@@ -2,7 +2,7 @@
 
 import { z } from 'zod';
 import { getCurrentUser } from '@/lib/auth';
-import { asAnon, withUser } from '@/lib/db';
+import { getSql, withUser } from '@/lib/db';
 import { clientIp, rateLimit } from '@/lib/security/rate-limit';
 
 const schema = z.object({
@@ -29,8 +29,10 @@ export async function submitReport(_prev, formData) {
   const insert = (tx) => tx`
     insert into corrections_reports (kind, item_type, item_id, page_url, name, email, message, user_id)
     values (${d.kind}, ${d.item_type || null}, ${d.item_id || null}, ${pageUrl}, ${d.name || null}, ${d.email || null}, ${d.message}, ${user?.id ?? null})`;
-  // Insert-only RLS: the submitter can never read reports back.
+  // Insert-only RLS: the submitter can never read reports back. Signed-out
+  // visitors are written by the server itself, because the public database role
+  // has no access at all (migration 0008): always without a user, status 'new'.
   if (user) await withUser(user.id, insert);
-  else await asAnon(insert);
+  else await getSql().begin(insert);
   return { ok: true, message: 'Thank you. An editor will review this; corrections are logged publicly on the affected page.' };
 }
