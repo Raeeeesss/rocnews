@@ -1,7 +1,8 @@
-import { describe, expect, it } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { randomBytes } from 'node:crypto';
 import { Webhook } from 'standardwebhooks';
 import { grantsAccess } from '../../lib/billing/access.js';
+import { availablePlans, planForProduct, productIdFor } from '../../lib/billing/plans.js';
 import { subscriptionFromEvent, verifyWebhook } from '../../lib/billing/webhook.js';
 
 const NOW = new Date('2026-12-11T12:00:00Z');
@@ -33,6 +34,12 @@ const base = {
 };
 
 describe('subscriptionFromEvent', () => {
+  beforeEach(() => {
+    vi.stubEnv('DODO_PRODUCT_MONTHLY', 'pdt_monthly');
+    vi.stubEnv('DODO_PRODUCT_YEARLY', 'pdt_yearly');
+  });
+  afterEach(() => vi.unstubAllEnvs());
+
   it('maps an active subscription', () => {
     const s = subscriptionFromEvent(event('subscription.active', base));
     expect(s).toMatchObject({
@@ -57,8 +64,13 @@ describe('subscriptionFromEvent', () => {
     expect(subscriptionFromEvent(event('subscription.updated', { ...base, cancel_at_next_billing_date: true })).cancel_at_period_end).toBe(true);
   });
 
-  it('infers the yearly plan from the billing interval for unknown products', () => {
-    expect(subscriptionFromEvent(event('subscription.active', { ...base, product_id: 'pdt_other', payment_frequency_interval: 'Year' })).plan).toBe('yearly');
+  it('maps the yearly product', () => {
+    expect(subscriptionFromEvent(event('subscription.active', { ...base, product_id: 'pdt_yearly', payment_frequency_interval: 'Year' })).plan).toBe('yearly');
+  });
+
+  it('gives no plan to a product that is not RocNews (never unlocks access)', () => {
+    expect(subscriptionFromEvent(event('subscription.active', { ...base, product_id: 'pdt_other', payment_frequency_interval: 'Year' })).plan).toBeNull();
+    expect(subscriptionFromEvent(event('subscription.active', { ...base, product_id: undefined })).plan).toBeNull();
   });
 
   it('ignores a user hint that is not a UUID (metadata is untrusted)', () => {
@@ -106,5 +118,28 @@ describe('verifyWebhook', () => {
   it('rejects missing headers and a missing key', () => {
     expect(() => verifyWebhook(body, new Headers(), key)).toThrow();
     expect(() => verifyWebhook(body, new Headers(), '')).toThrow();
+  });
+});
+
+describe('plans: the server picks the product', () => {
+  afterEach(() => vi.unstubAllEnvs());
+
+  it('uses the first product id for checkout and accepts older ids in webhooks', () => {
+    vi.stubEnv('DODO_PRODUCT_MONTHLY', ' pdt_new , pdt_old ');
+    expect(productIdFor('monthly')).toBe('pdt_new');
+    expect(planForProduct('pdt_old')).toBe('monthly');
+    expect(planForProduct('pdt_new')).toBe('monthly');
+    expect(planForProduct('pdt_unknown')).toBeNull();
+  });
+
+  it('refuses plan names that are not ours, including object keys', () => {
+    vi.stubEnv('DODO_PRODUCT_MONTHLY', 'pdt_new');
+    for (const plan of ['__proto__', 'constructor', 'toString', 'lifetime', '']) expect(productIdFor(plan)).toBeNull();
+  });
+
+  it('offers no plans until billing keys and a product are set', () => {
+    vi.stubEnv('DODO_PAYMENTS_API_KEY', '');
+    vi.stubEnv('DODO_PRODUCT_MONTHLY', 'pdt_new');
+    expect(availablePlans()).toEqual([]);
   });
 });

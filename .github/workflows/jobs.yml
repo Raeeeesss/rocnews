@@ -1,12 +1,16 @@
 name: Scheduled jobs
 
-# Vercel Hobby only allows daily cron jobs, so this workflow drives the
-# 15-minute cadence by calling the protected scheduler endpoint. Each call runs
-# only the jobs that are due (see lib/jobs/registry.js), under database locks,
-# so overlapping or delayed runs are safe.
+# Vercel Hobby only allows one cron run a day, so this workflow fetches the news
+# every hour by calling the protected scheduler endpoint. Each call runs only
+# the jobs that are due (see lib/jobs/registry.js), under database locks, so
+# overlapping or delayed runs are safe.
 #
-# Setup (repository settings):
-#   Variables → ROCNEWS_URL   e.g. https://rocnews.example.com (no trailing slash)
+# Why hourly: a full fetch costs about 7 s of CPU, and Vercel Hobby allows
+# 4 CPU-hours a month before it pauses the site for 30 days. Hourly is about
+# 2 hours a month. On Vercel Pro, change the schedule to '*/5 * * * *'.
+#
+# Setup (repository Settings → Secrets and variables → Actions):
+#   Variables → ROCNEWS_URL   https://www.rocnews.org (no trailing slash)
 #   Secrets   → CRON_SECRET   same value as the deployment's CRON_SECRET
 # GitHub runs scheduled workflows on a best-effort basis (delays of several
 # minutes are normal) and disables them on public repositories after 60 days
@@ -14,7 +18,7 @@ name: Scheduled jobs
 
 on:
   schedule:
-    - cron: '*/15 * * * *'
+    - cron: '7 * * * *'
   workflow_dispatch:
     inputs:
       job:

@@ -1,4 +1,5 @@
 import Link from 'next/link';
+import { requireStaff } from '@/lib/auth';
 import { listReports } from '@/lib/data/admin';
 import { resolveReport } from '@/app/actions/admin';
 import { formatDateTime } from '@/lib/format';
@@ -9,6 +10,7 @@ export const metadata = { title: 'Reports' };
 const TABS = ['new', 'triaged', 'resolved', 'rejected', 'all'];
 
 export default async function ReportsPage({ searchParams }) {
+  await requireStaff(); // checked here too: a layout does not stop a page from rendering
   const sp = await searchParams;
   const status = TABS.includes(sp.status) ? sp.status : 'new';
   const reports = await listReports({ status });

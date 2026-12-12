@@ -1,4 +1,5 @@
 import Link from 'next/link';
+import { requireStaff } from '@/lib/auth';
 import { notFound } from 'next/navigation';
 import { z } from 'zod';
 import { getStoryForEdit } from '@/lib/data/admin';
@@ -24,6 +25,7 @@ function Area({ name, label, value, rows = 3, help }) {
 }
 
 export default async function EditStoryPage({ params }) {
+  await requireStaff(); // checked here too: a layout does not stop a page from rendering
   const { id } = await params;
   if (!z.uuid().safeParse(id).success) notFound();
   const s = await getStoryForEdit(id);

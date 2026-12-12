@@ -1,4 +1,5 @@
 import Link from 'next/link';
+import { requireStaff } from '@/lib/auth';
 import { adminOpportunities } from '@/lib/data/admin';
 import { formatDate, timeAgo } from '@/lib/format';
 import { StatusPill } from '@/components/opportunities/OpportunityCard';
@@ -7,6 +8,7 @@ import { CandidateButtons } from '@/components/admin/AdminButtons';
 export const metadata = { title: 'Opportunities' };
 
 export default async function AdminOpportunities() {
+  await requireStaff(); // checked here too: a layout does not stop a page from rendering
   const { items, candidates } = await adminOpportunities();
   return (
     <div className="space-y-8">

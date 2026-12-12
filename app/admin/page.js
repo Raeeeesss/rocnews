@@ -1,4 +1,5 @@
 import Link from 'next/link';
+import { requireStaff } from '@/lib/auth';
 import { dashboardStats } from '@/lib/data/admin';
 import { aiEnabled, aiProviderName, emailEnabled } from '@/lib/env';
 import { timeAgo } from '@/lib/format';
@@ -16,6 +17,7 @@ function Stat({ label, value, href, tone }) {
 }
 
 export default async function AdminDashboard() {
+  await requireStaff(); // checked here too: a layout does not stop a page from rendering
   const s = await dashboardStats();
   const integrations = [
     [`AI summaries & Ask (${aiProviderName()})`, aiEnabled()],

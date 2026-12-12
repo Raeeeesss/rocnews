@@ -16,7 +16,7 @@ export async function startCheckout(_prev, formData) {
   const user = await getCurrentUser();
   const plan = String(formData.get('plan') || 'monthly');
   if (!user) redirect(`/signup?next=${encodeURIComponent(`/pricing?plan=${plan}`)}`);
-  if (!billingConfigured() || !PLANS[plan] || !productIdFor(plan)) return NOT_READY;
+  if (!billingConfigured() || !Object.hasOwn(PLANS, plan) || !productIdFor(plan)) return NOT_READY;
   if (!(await rateLimit(`checkout:${user.id}`, { windowSeconds: 600, max: 10 }))) {
     return { ok: false, error: 'Too many attempts. Please wait a few minutes.' };
   }

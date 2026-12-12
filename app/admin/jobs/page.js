@@ -1,4 +1,4 @@
-import { getCurrentUser } from '@/lib/auth';
+import { requireStaff } from '@/lib/auth';
 import { jobOverview } from '@/lib/data/admin';
 import { JOBS } from '@/lib/jobs/registry';
 import { formatDateTime, timeAgo } from '@/lib/format';
@@ -7,7 +7,7 @@ import { RunJobButton } from '@/components/admin/AdminButtons';
 export const metadata = { title: 'Jobs' };
 
 export default async function JobsPage() {
-  const user = await getCurrentUser();
+  const user = await requireStaff(); // checked here too: a layout does not stop a page from rendering
   const runs = await jobOverview();
   const last = new Map();
   for (const r of runs) if (!last.has(r.job)) last.set(r.job, r);

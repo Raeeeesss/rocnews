@@ -1,4 +1,5 @@
 import Link from 'next/link';
+import { requireStaff } from '@/lib/auth';
 import { editorialQueue } from '@/lib/data/admin';
 import { CATEGORY_LABELS } from '@/lib/sections';
 import { timeAgo } from '@/lib/format';
@@ -14,6 +15,7 @@ const VIEWS = [
 ];
 
 export default async function EditorialPage({ searchParams }) {
+  await requireStaff(); // checked here too: a layout does not stop a page from rendering
   const sp = await searchParams;
   const view = VIEWS.some(([v]) => v === sp.view) ? sp.view : 'review';
   const items = await editorialQueue({ view });

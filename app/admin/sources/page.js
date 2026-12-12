@@ -1,4 +1,5 @@
 import { sourceHealth } from '@/lib/data/admin';
+import { requireStaff } from '@/lib/auth';
 import { updateSource } from '@/app/actions/admin';
 import { timeAgo } from '@/lib/format';
 import { ActionForm, SubmitButton } from '@/components/ui/Forms';
@@ -7,6 +8,7 @@ import FetchNowButton from '@/components/admin/FetchNowButton';
 export const metadata = { title: 'Sources' };
 
 export default async function AdminSources() {
+  await requireStaff(); // checked here too: a layout does not stop a page from rendering
   const sources = await sourceHealth();
   return (
     <div className="space-y-4">

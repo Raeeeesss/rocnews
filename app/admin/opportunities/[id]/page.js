@@ -1,4 +1,5 @@
 import Link from 'next/link';
+import { requireStaff } from '@/lib/auth';
 import { notFound } from 'next/navigation';
 import { z } from 'zod';
 import { getOpportunityForEdit } from '@/lib/data/admin';
@@ -10,6 +11,7 @@ import { Notice } from '@/components/ui/Primitives';
 export const metadata = { title: 'Edit opportunity' };
 
 export default async function EditOpportunityPage({ params }) {
+  await requireStaff(); // checked here too: a layout does not stop a page from rendering
   const { id } = await params;
   if (id === 'new') {
     return (

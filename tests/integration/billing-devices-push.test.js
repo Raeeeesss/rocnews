@@ -65,9 +65,11 @@ describe.skipIf(!hasTestDb)('billing, devices and push (integration)', () => {
   describe('webhooks', () => {
     let handleWebhook, readingAccess;
     beforeAll(async () => {
+      vi.stubEnv('DODO_PRODUCT_MONTHLY', 'pdt_x');
       ({ handleWebhook } = await import('../../lib/billing/webhook.js'));
       ({ readingAccess } = await import('../../lib/billing/access.js'));
     });
+    afterAll(() => vi.unstubAllEnvs());
     const ev = (type, data, timestamp) => ({ type, timestamp, data });
     const sub = (userId, over = {}) => ({
       subscription_id: `sub_${userId.slice(0, 8)}`,
@@ -128,6 +130,15 @@ describe.skipIf(!hasTestDb)('billing, devices and push (integration)', () => {
       });
       expect(stranger).toEqual({ result: 'unmatched' });
       const [{ n }] = await sql`select count(*)::int as n from billing_events where id = ${`wh_stranger_${tag}`}`;
+      expect(n).toBe(1);
+    });
+
+    it('a subscription to another product in the Dodo account never unlocks RocNews', async () => {
+      const u = await newUser();
+      const res = await handleWebhook(sql, { id: `wh_${u}_other`, event: ev('subscription.active', sub(u, { product_id: 'pdt_cheap_other' }), new Date().toISOString()) });
+      expect(res).toEqual({ result: 'unknown_product' });
+      expect((await readingAccess({ id: u, role: 'reader' })).reason).toBe('no_subscription');
+      const [{ n }] = await sql`select count(*)::int as n from billing_events where id = ${`wh_${u}_other`}`;
       expect(n).toBe(1);
     });
 

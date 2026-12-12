@@ -2,9 +2,11 @@
 
 **Know What Matters. Before You Miss It.** A Rocduert product.
 
-RocNews is a global news and intelligence platform for founders, developers, students and everyone else who wants the
-important things without the noise. It covers world news, AI and technology, startups and founder opportunities
-(grants, credits, accelerators, with live deadline tracking), business, research, sports, and India/Kerala.
+Live at **https://www.rocnews.org** (rocnews.org redirects there).
+
+RocNews is a paid ($1 a month) tech-news service for founders, developers, students and everyone else who wants the
+important things without the noise: AI, developers, apps and platforms, devices, security, startups, launches, research,
+the tech industry and India, plus open startup programmes and free credits with live deadline tracking.
 Every story shows its sources, a verification label and why it ranks where it does. Popularity alone never ranks anything.
 
 ## Status
