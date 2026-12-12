@@ -67,6 +67,19 @@ Not tested yet (no keys available during development): a real Dodo checkout and
 real webhook deliveries. The signature check, event mapping and all database rules
 are covered by automated tests with locally signed events.
 
+### Price safety (checked 2026-12-12)
+
+- The browser only sends a plan key (`monthly` or `yearly`). The server picks the
+  Dodo product, so the amount charged is always the product's price; editing the
+  page cannot change it.
+- Checkout sessions set `allow_discount_code: false`.
+- A subscription to any product other than `DODO_PRODUCT_MONTHLY` /
+  `DODO_PRODUCT_YEARLY` is recorded in `billing_events` and never unlocks
+  RocNews. When you replace a product, list the old id after the new one,
+  separated by a comma, so existing subscribers keep access.
+- Test mode products (2026-12-12): RocNews Monthly $1/month and RocNews Yearly
+  $10/year, tax included. Live mode needs its own products, API key and webhook.
+
 ## 3. One device per account
 
 - Signing in creates a device record and a signed, httpOnly `rn_device` cookie.
