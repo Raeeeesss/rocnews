@@ -10,8 +10,9 @@ import postgres from 'postgres';
 import path from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { loadEnv } from './load-env.mjs';
-import { CATEGORIES, ENTITIES } from '../db/seed/taxonomy.js';
-import { SOURCES, sourceDefaults } from '../db/seed/sources.js';
+import { ENTITIES } from '../db/seed/taxonomy.js';
+import { SOURCES } from '../db/seed/sources.js';
+import { upsertRegistry } from '../lib/sources/registry-sync.js';
 import { OPPORTUNITIES, VERIFIED_AT } from '../db/seed/opportunities.js';
 
 loadEnv();
@@ -23,34 +24,10 @@ export async function seed(url, { log = console.log } = {}) {
   const sql = postgres(url, { max: 1, prepare: !pooled, ...(pooled ? { max_pipeline: 1 } : {}), onnotice: () => {} });
   try {
     await sql.begin(async (tx) => {
-      // Categories (parents first)
-      const ordered = [...CATEGORIES].sort((a, b) => (a.parent ? 1 : 0) - (b.parent ? 1 : 0));
-      for (const c of ordered) {
-        await tx`
-          insert into categories (slug, name, parent_slug, description, sort_order)
-          values (${c.slug}, ${c.name}, ${c.parent ?? null}, ${c.description}, ${c.sort})
-          on conflict (slug) do update set name = excluded.name, parent_slug = excluded.parent_slug,
-            description = excluded.description, sort_order = excluded.sort_order`;
-      }
-      log(`[seed] ${CATEGORIES.length} categories`);
+      // Categories and sources (shared with the admin "Add built-in sources" button, which never deletes)
+      const reg = await upsertRegistry(tx);
+      log(`[seed] ${reg.categories} categories`);
 
-      // Sources
-      for (const s of SOURCES) {
-        const d = sourceDefaults(s);
-        await tx`
-          insert into sources (slug, name, publisher, kind, feed_url, homepage_url, tier, default_category, region,
-            country, language, is_active, fetch_interval_minutes, attribution, notes, region_scope, config)
-          values (${s.slug}, ${s.name}, ${s.publisher}, ${s.kind}, ${s.feedUrl}, ${s.homepageUrl}, ${s.tier}, ${s.category},
-            ${s.region}, ${d.country}, ${d.language}, ${d.isActive}, ${d.interval}, ${d.attribution}, ${d.notes}, ${d.regionScope},
-            ${tx.json(d.config)})
-          on conflict (slug) do update set name = excluded.name, publisher = excluded.publisher, kind = excluded.kind,
-            feed_url = excluded.feed_url, homepage_url = excluded.homepage_url, tier = excluded.tier,
-            default_category = excluded.default_category, region = excluded.region, country = excluded.country,
-            fetch_interval_minutes = excluded.fetch_interval_minutes, attribution = excluded.attribution, notes = excluded.notes,
-            region_scope = excluded.region_scope, config = excluded.config,
-            -- An explicit isActive:false in the seed (legal/robots/broken) is enforced; otherwise admin toggles are kept.
-            is_active = case when excluded.is_active = false then false else sources.is_active end`;
-      }
       // The registry is the source of truth: sources removed from it are deleted
       // with their raw items (stories keep their other sources).
       const removedSources = await tx`delete from sources where slug <> all(${SOURCES.map((s) => s.slug)}) returning slug`;

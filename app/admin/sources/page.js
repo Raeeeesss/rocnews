@@ -1,6 +1,6 @@
 import { sourceHealth } from '@/lib/data/admin';
 import { requireStaff } from '@/lib/auth';
-import { updateSource } from '@/app/actions/admin';
+import { syncBuiltInSources, updateSource } from '@/app/actions/admin';
 import { timeAgo } from '@/lib/format';
 import { ActionForm, SubmitButton } from '@/components/ui/Forms';
 import FetchNowButton from '@/components/admin/FetchNowButton';
@@ -8,12 +8,20 @@ import FetchNowButton from '@/components/admin/FetchNowButton';
 export const metadata = { title: 'Sources' };
 
 export default async function AdminSources() {
-  await requireStaff(); // checked here too: a layout does not stop a page from rendering
+  const user = await requireStaff(); // checked here too: a layout does not stop a page from rendering
   const sources = await sourceHealth();
   return (
     <div className="space-y-4">
       <h1 className="text-[26px] font-extrabold tracking-tight">Sources <span className="text-muted">{sources.length}</span></h1>
       <p className="text-[13.5px] text-muted">Tier controls credibility and auto-publication (tier 4 stays in draft). Failing sources back off exponentially (up to 24 h). Changes are audit-logged.</p>
+      {user.role === 'admin' && (
+        <ActionForm action={syncBuiltInSources} className="card flex flex-wrap items-center gap-x-4 gap-y-2 px-4 py-3 text-[13.5px]">
+          <p className="min-w-0 flex-1 text-ink-2">
+            <strong>Built-in sources.</strong> Adds every source in RocNews&apos;s registry that is missing here (new feeds and official YouTube channels) and refreshes the others. Nothing is deleted.
+          </p>
+          <SubmitButton className="btn-secondary">Add built-in sources</SubmitButton>
+        </ActionForm>
+      )}
       <div className="space-y-2">
         {sources.map((s) => (
           <details key={s.id} className={`card ${s.consecutive_failures > 0 && s.is_active ? 'border-amber/50' : ''}`}>

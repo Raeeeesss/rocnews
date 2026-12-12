@@ -8,6 +8,7 @@ import { getSql } from '@/lib/db';
 import { JOBS, runJob } from '@/lib/jobs/registry';
 import { MANUAL_STATUSES } from '@/lib/opportunities/status';
 import { relookupStoryImage } from '@/lib/ingestion/page-images';
+import { upsertRegistry } from '@/lib/sources/registry-sync';
 import { slugify } from '@/lib/text';
 import { isSafeHttpUrl } from '@/lib/url';
 
@@ -372,6 +373,17 @@ export async function setUserRole(userId, _prev, formData) {
   await audit(sql, actor, 'user.role_changed', 'profile', userId, { from: before.role, to: role });
   revalidatePath('/admin/users');
   return { ok: true, message: `Role set to ${role}.` };
+}
+
+/** Adds RocNews's built-in sources the database lacks and refreshes the rest. Never deletes. */
+export async function syncBuiltInSources() {
+  const actor = await admin();
+  if (!actor) return DENIED;
+  const sql = getSql();
+  const res = await sql.begin((tx) => upsertRegistry(tx));
+  await audit(sql, actor, 'sources.registry_sync', 'source', 'registry', res);
+  revalidatePath('/admin/sources');
+  return { ok: true, message: res.added ? `Added ${res.added} new sources; ${res.updated} already there were refreshed. They are fetched on the next run.` : `All ${res.total} built-in sources are already here (refreshed).` };
 }
 
 export async function runJobNow(name) {
