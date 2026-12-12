@@ -1,5 +1,6 @@
 import Link from 'next/link';
 import Wordmark from './Wordmark';
+import EffectsToggle from './EffectsToggle';
 
 const COLS = [
   { title: 'Read', links: [['/latest', 'Live feed'], ['/opportunities', 'Act now'], ['/brief', 'Daily brief'], ['/ask', 'Ask RocNews'], ['/topics', 'Companies & topics']] },
@@ -38,7 +39,8 @@ export default function Footer({ compact = false }) {
       <p className="container-page mt-8 border-t border-line pt-5 text-[12px] leading-relaxed text-muted">
         RocNews links to and briefly quotes original reporting with attribution; headlines, excerpts and pictures belong to their publishers, and
         topic photos are credited on <Link href="/about/image-credits" className="underline">Image credits</Link>. Summaries marked
-        “AI-assisted” are generated from the cited sources and may contain errors. Always check the source links.
+        “AI-assisted” are generated from the cited sources and may contain errors. Always check the source links.{' '}
+        <EffectsToggle />
       </p>
     </footer>
   );

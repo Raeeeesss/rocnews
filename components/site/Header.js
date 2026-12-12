@@ -13,7 +13,7 @@ import SectionBar from './SectionBar';
  * the right, the sections underneath. Signed-out visitors get the same
  * masthead without the menu; sections ask them to sign in.
  */
-export default function Header({ user, staff = false, unread = 0, subscribed = true, visitor = false, paywall = false }) {
+export default function Header({ user, staff = false, unread = 0, subscribed = true, visitor = false, paywall = false, greeting = null }) {
   const today = formatDate(new Date(), { extra: { weekday: 'long', month: 'long' } });
   return (
     <header className="relative z-40 bg-paper">
@@ -34,13 +34,17 @@ export default function Header({ user, staff = false, unread = 0, subscribed = t
             </div>
             <p className="hidden pl-1 text-[13px] leading-snug lg:block">
               <span className="font-semibold text-ink">{today}</span>
+              {(!visitor || greeting) && <br />}
               {!visitor && (
-                <>
-                  <br />
-                  <Link href="/brief" className="font-bold text-red hover:underline">
-                    Today’s brief
-                  </Link>
-                </>
+                <Link href="/brief" className="font-bold text-red hover:underline">
+                  Today’s brief
+                </Link>
+              )}
+              {greeting && (
+                <span className="font-display italic text-red">
+                  {!visitor && <span className="text-faint"> · </span>}
+                  {greeting}
+                </span>
               )}
             </p>
           </div>

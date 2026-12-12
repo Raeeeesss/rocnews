@@ -3,10 +3,12 @@ import Header from '@/components/site/Header';
 import Footer from '@/components/site/Footer';
 import MobileTabBar from '@/components/site/MobileTabBar';
 import ServiceWorker from '@/components/pwa/ServiceWorker';
+import SeasonalEffects from '@/components/site/SeasonalEffects';
 import { getCurrentUser, isStaff } from '@/lib/auth';
 import { readingAccess } from '@/lib/billing/access';
 import { unreadNotificationCount } from '@/lib/data/user';
 import { paywallEnabled, signInRequired, siteUrl } from '@/lib/env';
+import { currentTheme } from '@/lib/seasons';
 import './globals.css';
 
 // Pages are session-aware and read live data: render per request (no build-time DB access).
@@ -45,17 +47,20 @@ export default async function RootLayout({ children }) {
     : [0, { ok: false }];
   // Signed-out visitors see the public pages only: no news navigation.
   const visitor = signInRequired() && !user;
+  // Snow, petals, rain…: chosen from today's date in India, so it changes by itself.
+  const season = currentTheme();
 
   return (
     <html lang="en" className={`${merriweather.variable} ${playfair.variable} ${roboto.variable}`}>
       <body className="min-h-dvh bg-paper font-sans">
-        <Header user={user} staff={isStaff(user)} unread={unread} subscribed={access.ok} visitor={visitor} paywall={paywallEnabled()} />
+        <Header user={user} staff={isStaff(user)} unread={unread} subscribed={access.ok} visitor={visitor} paywall={paywallEnabled()} greeting={season.greeting} />
         <main id="main" className="min-h-[60vh]">
           {children}
         </main>
         <Footer compact={visitor} />
         {!visitor && <MobileTabBar unread={unread} />}
         <ServiceWorker />
+        <SeasonalEffects effect={season.effect} />
       </body>
     </html>
   );
