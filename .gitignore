@@ -30,3 +30,6 @@ npm-debug.log*
 
 # Owner guide PDF (personal, not for the repository)
 /RocNews-Project-Guide.pdf
+
+# Owner-only SQL with secrets (never commit)
+*.local.sql

@@ -126,25 +126,33 @@ are covered by automated tests with locally signed events.
 ## 5. Getting stories in near real time
 
 Alerts are only as fast as the collector. `vercel.json` (Hobby plan) runs the tick
-once a day and the GitHub workflow every 15 minutes. For ~5 minute freshness use
-Supabase's scheduler, which is included in every Supabase plan:
+once a day. The GitHub workflow is meant to run every hour, but GitHub starts
+scheduled workflows on a best-effort basis and in practice almost never started
+this one (one run in 30 hours, checked 2026-12-12). The production timer is
+therefore Supabase Cron, which comes with every Supabase plan:
 
 ```sql
--- Supabase → SQL editor. Store the cron secret in Vault first:
-select vault.create_secret('<CRON_SECRET value>', 'rocnews_cron_secret');
-
+-- Supabase → SQL editor. Keeps the cron secret in Vault, not in the job text.
 create extension if not exists pg_cron;
-create extension if not exists pg_net;
+create extension if not exists pg_net with schema extensions;
 
-select cron.schedule('rocnews-tick', '*/5 * * * *', $$
+select vault.create_secret('<CRON_SECRET value>', 'rocnews_cron_secret')
+where not exists (select 1 from vault.secrets where name = 'rocnews_cron_secret');
+
+select cron.schedule('rocnews-news', '7 * * * *', $$
   select net.http_get(
-    url := 'https://<your-site>/api/cron/tick',
+    url := 'https://www.rocnews.org/api/cron/tick?background=1',
     headers := jsonb_build_object('Authorization', 'Bearer ' ||
       (select decrypted_secret from vault.decrypted_secrets where name = 'rocnews_cron_secret')),
-    timeout_milliseconds := 290000);
+    timeout_milliseconds := 10000);
 $$);
 ```
 
-Remove it with `select cron.unschedule('rocnews-tick');`. Vercel Hobby limits a
-function to 60 seconds; the tick's long jobs need Vercel Pro (300 s), which is also
-required for commercial use.
+`?background=1` makes the endpoint answer 202 at once and run the due jobs after
+the response (Next.js `after`), so pg_net's short timeout never cuts a run short.
+Running `cron.schedule` again with the same name replaces the job. Remove it with
+`select cron.unschedule('rocnews-news');`; check it with
+`select * from cron.job_run_details order by start_time desc limit 5;` or Admin → Jobs.
+
+Hourly keeps Vercel Hobby's 4 CPU-hours a month safe (a run is a few seconds of
+CPU). On Vercel Pro, change `'7 * * * *'` to `'*/5 * * * *'`.
