@@ -8,6 +8,9 @@ import { StatusPill } from '@/components/opportunities/OpportunityCard';
 import { EmptyState, PageHeader } from '@/components/ui/Primitives';
 import StoryImage from '@/components/news/StoryImage';
 import { storyImage } from '@/lib/story-image';
+import SideLayout, { AsideBox } from '@/components/ui/SideLayout';
+import SideNav from '@/components/ui/SideNav';
+import { ACCOUNT_LINKS } from '@/components/site/page-menus';
 
 export const metadata = { title: 'Bookmarks', robots: { index: false } };
 
@@ -29,7 +32,17 @@ export default async function BookmarksPage({ searchParams }) {
       <PageHeader kicker="Your library" title="Bookmarks" description="Everything you have saved. Organise items into collections.">
         <Link href="/collections" className="btn-secondary">Collections</Link>
       </PageHeader>
-      <div className="container-page py-6">
+      <SideLayout
+        nav={<SideNav title="Your RocNews" links={ACCOUNT_LINKS} />}
+        aside={
+          <AsideBox title="Keep things organised">
+            <p>Group saved stories, programmes and tools into collections, for example “Apply this month” or “AI tools to try”.</p>
+            <p>
+              <Link href="/collections" className="link">Your collections</Link>
+            </p>
+          </AsideBox>
+        }
+      >
         <nav className="scrollbar-none mb-2 flex gap-5 overflow-x-auto border-b border-line" aria-label="Type">
           {TABS.map(([v, l]) => (
             <Link key={l} href={v ? `/bookmarks?type=${v}` : '/bookmarks'} aria-current={type === v ? 'page' : undefined} className="chip -mb-px">
@@ -40,7 +53,7 @@ export default async function BookmarksPage({ searchParams }) {
         {!items.length ? (
           <EmptyState title="No bookmarks yet">Use the bookmark icon on any story, opportunity, tool or paper to save it here.</EmptyState>
         ) : (
-          <ul className="max-w-[860px] divide-y divide-line">
+          <ul className="divide-y divide-line">
             {items.map((b) => {
               const href = b.item_type === 'story' ? `/story/${b.slug}` : b.item_type === 'opportunity' ? `/opportunities/${b.slug}` : b.external_url;
               const gone = !b.title;
@@ -71,7 +84,7 @@ export default async function BookmarksPage({ searchParams }) {
             })}
           </ul>
         )}
-      </div>
+      </SideLayout>
     </>
   );
 }

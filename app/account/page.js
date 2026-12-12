@@ -11,6 +11,10 @@ import Icon from '@/components/ui/Icon';
 import DeleteAccountForm from '@/components/preferences/DeleteAccountForm';
 import { ActionForm, SubmitButton } from '@/components/ui/Forms';
 import { PageHeader, SectionHeader } from '@/components/ui/Primitives';
+import SideLayout, { AsideBox } from '@/components/ui/SideLayout';
+import SideNav from '@/components/ui/SideNav';
+import { ACCOUNT_LINKS } from '@/components/site/page-menus';
+import OnThisPage from '@/components/ui/OnThisPage';
 
 export const metadata = { title: 'Account', robots: { index: false } };
 
@@ -35,7 +39,23 @@ export default async function AccountPage() {
   return (
     <>
       <PageHeader kicker="Account" title="Your account" description={`${p.email} · member since ${formatDate(p.created_at)}${p.role !== 'reader' ? ` · ${p.role}` : ''}`} />
-      <div className="container-page *:max-w-2xl space-y-10 py-6">
+      <SideLayout
+        nav={<SideNav title="Your RocNews" links={ACCOUNT_LINKS} />}
+        aside={
+          <>
+            <OnThisPage />
+            <AsideBox title="Need help?">
+              <p>Questions about billing, refunds or your account?</p>
+              <p className="flex flex-wrap gap-x-3">
+                <Link href="/account/billing" className="link">Billing</Link>
+                <Link href="/refunds" className="link">Refund policy</Link>
+                <Link href="/contact" className="link">Contact us</Link>
+              </p>
+            </AsideBox>
+          </>
+        }
+      >
+        <div className="space-y-10">
         <section>
           <SectionHeader title="Subscription" icon="card" href="/account/billing" linkLabel="Billing" />
           <p className="text-[14.5px] text-ink-2">
@@ -116,7 +136,8 @@ export default async function AccountPage() {
           </p>
           <DeleteAccountForm />
         </section>
-      </div>
+        </div>
+      </SideLayout>
     </>
   );
 }

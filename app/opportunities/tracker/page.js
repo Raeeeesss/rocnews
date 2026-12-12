@@ -5,6 +5,9 @@ import { formatDateTime } from '@/lib/format';
 import TrackSelect from '@/components/actions/TrackSelect';
 import { DeadlineText, StatusPill } from '@/components/opportunities/OpportunityCard';
 import { EmptyState, PageHeader } from '@/components/ui/Primitives';
+import SideLayout, { AsideBox } from '@/components/ui/SideLayout';
+import SideNav from '@/components/ui/SideNav';
+import { ACCOUNT_LINKS } from '@/components/site/page-menus';
 
 export const metadata = { title: 'Opportunity tracker', robots: { index: false } };
 
@@ -23,7 +26,18 @@ export default async function TrackerPage() {
   return (
     <>
       <PageHeader kicker="Your workspace" title="Opportunity tracker" description="Programmes you are considering or have applied to. Reminders are sent before each deadline (set the days in Preferences)." />
-      <div className="container-page py-6">
+      <SideLayout
+        nav={<SideNav title="Your RocNews" links={ACCOUNT_LINKS} />}
+        aside={
+          <AsideBox title="Deadline reminders">
+            <p>RocNews reminds you before each deadline of a programme you track. Choose how many days ahead in Preferences.</p>
+            <p className="flex flex-wrap gap-x-3">
+              <Link href="/preferences" className="link">Reminder settings</Link>
+              <Link href="/opportunities?status=open" className="link">Open programmes</Link>
+            </p>
+          </AsideBox>
+        }
+      >
         {!items.length ? (
           <EmptyState title="Nothing tracked yet" action={<Link href="/opportunities?status=open" className="btn-primary">Browse open programmes</Link>}>
             Open any opportunity and choose a stage under “Track this opportunity”.
@@ -61,7 +75,7 @@ export default async function TrackerPage() {
             })}
           </div>
         )}
-      </div>
+      </SideLayout>
     </>
   );
 }

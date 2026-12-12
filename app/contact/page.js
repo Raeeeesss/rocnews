@@ -1,6 +1,10 @@
 import { submitReport } from '@/app/actions/feedback';
 import { ActionForm, SubmitButton } from '@/components/ui/Forms';
 import { PageHeader } from '@/components/ui/Primitives';
+import SideLayout, { AsideBox } from '@/components/ui/SideLayout';
+import SideNav from '@/components/ui/SideNav';
+import { INFO_LINKS } from '@/components/site/page-menus';
+import Link from 'next/link';
 
 export const metadata = { title: 'Contact, corrections & takedowns', description: 'Report an error, update an opportunity listing, request a takedown or get in touch.', alternates: { canonical: '/contact' } };
 
@@ -22,8 +26,20 @@ export default async function ContactPage({ searchParams }) {
   return (
     <>
       <PageHeader kicker="Contact" title="Contact RocNews" description="Corrections are reviewed by an editor and logged publicly. Takedown requests from publishers are handled promptly." />
-      <div className="container-page *:max-w-2xl py-6">
-        <div className="card p-5">
+      <SideLayout
+        nav={<SideNav title="About RocNews" links={INFO_LINKS} />}
+        aside={
+          <AsideBox title="What happens next">
+            <p>Corrections are reviewed by an editor and logged publicly on the corrections page.</p>
+            <p>Publishers: takedown requests are handled promptly. Include the page link and the content concerned.</p>
+            <p>Billing questions: write from your account email so we can find your subscription.</p>
+            <p>
+              <Link href="/corrections" className="link">Corrections log</Link>
+            </p>
+          </AsideBox>
+        }
+      >
+        <div className="card p-5 sm:p-6">
           <ActionForm action={submitReport} resetOnSuccess>
             {validItem && (
               <>
@@ -62,7 +78,7 @@ export default async function ContactPage({ searchParams }) {
             <SubmitButton pendingLabel="Sending…">Send</SubmitButton>
           </ActionForm>
         </div>
-      </div>
+      </SideLayout>
     </>
   );
 }

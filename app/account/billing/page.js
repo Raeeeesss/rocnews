@@ -9,6 +9,9 @@ import PortalButton from '@/components/billing/PortalButton';
 import PricingCard from '@/components/billing/PricingCard';
 import Icon from '@/components/ui/Icon';
 import { Notice, PageHeader } from '@/components/ui/Primitives';
+import SideLayout, { AsideBox } from '@/components/ui/SideLayout';
+import SideNav from '@/components/ui/SideNav';
+import { ACCOUNT_LINKS } from '@/components/site/page-menus';
 
 export const metadata = { title: 'Billing', robots: { index: false } };
 
@@ -47,7 +50,20 @@ export default async function BillingPage({ searchParams }) {
   return (
     <>
       <PageHeader kicker="Account" title="Billing" description="Your RocNews subscription, payments and invoices." />
-      <div className="container-page *:max-w-3xl space-y-6 py-6">
+      <SideLayout
+        nav={<SideNav title="Your RocNews" links={ACCOUNT_LINKS} />}
+        aside={
+          <AsideBox title="How billing works">
+            <p>Payments are handled by Dodo Payments, our merchant of record. RocNews never sees or stores your card details.</p>
+            <p>Cancelling stops the next renewal; you keep access until the end of the period you paid for.</p>
+            <p className="flex flex-wrap gap-x-3">
+              <Link href="/refunds" className="link">Refund policy</Link>
+              <Link href="/contact" className="link">Contact us</Link>
+            </p>
+          </AsideBox>
+        }
+      >
+        <div className="space-y-6">
         {sp?.checkout === 'done' && !covered && <AwaitActivation />}
         {sp?.checkout === 'done' && covered && <Notice tone="ok">You’re subscribed. Welcome to RocNews!</Notice>}
         {next && !covered && !staff && paywallEnabled() && <Notice tone="info">A subscription is needed to read RocNews.</Notice>}
@@ -97,7 +113,8 @@ export default async function BillingPage({ searchParams }) {
         <p className="text-[13px] text-muted">
           See the <Link href="/refunds" className="link">refund and cancellation policy</Link>. Billing problem? <Link href="/contact" className="link">Contact us</Link>.
         </p>
-      </div>
+        </div>
+      </SideLayout>
     </>
   );
 }

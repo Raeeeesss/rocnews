@@ -6,6 +6,10 @@ import PreferencesForm, { PresetPicker } from '@/components/preferences/Preferen
 import InstallButton from '@/components/pwa/InstallButton';
 import PushToggle from '@/components/pwa/PushToggle';
 import { PageHeader, SectionHeader } from '@/components/ui/Primitives';
+import SideLayout, { AsideBox } from '@/components/ui/SideLayout';
+import SideNav from '@/components/ui/SideNav';
+import { ACCOUNT_LINKS } from '@/components/site/page-menus';
+import OnThisPage from '@/components/ui/OnThisPage';
 
 export const metadata = { title: 'Preferences', robots: { index: false } };
 
@@ -15,7 +19,19 @@ export default async function PreferencesPage() {
   return (
     <>
       <PageHeader kicker="Personalisation" title="Preferences" description="Personalisation is optional. Ranking always starts from importance and verification — your preferences only add boosts." />
-      <div className="container-page *:max-w-3xl space-y-10 py-6">
+      <SideLayout
+        nav={<SideNav title="Your RocNews" links={ACCOUNT_LINKS} />}
+        aside={
+          <>
+            <OnThisPage />
+            <AsideBox title="How your feed is ranked">
+              <p>Ranking always starts from importance and verification. Your interests, regions and follows only add boosts on top.</p>
+              <p>Alerts follow the settings below, on every device where you turn them on.</p>
+            </AsideBox>
+          </>
+        }
+      >
+        <div className="space-y-10">
         <section id="device-alerts" className="border-y border-ink py-5">
           <div>
             <div className="min-w-0 space-y-3">
@@ -39,7 +55,8 @@ export default async function PreferencesPage() {
           <SectionHeader title="Fine-tune" />
           <PreferencesForm prefs={prefs} emailAvailable={emailEnabled()} />
         </section>
-      </div>
+        </div>
+      </SideLayout>
     </>
   );
 }

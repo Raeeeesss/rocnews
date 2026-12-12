@@ -5,6 +5,9 @@ import { timeAgo } from '@/lib/format';
 import { MarkAllRead, NotificationActions } from '@/components/actions/NotificationControls';
 import Icon from '@/components/ui/Icon';
 import { EmptyState, PageHeader } from '@/components/ui/Primitives';
+import SideLayout, { AsideBox } from '@/components/ui/SideLayout';
+import SideNav from '@/components/ui/SideNav';
+import { ACCOUNT_LINKS } from '@/components/site/page-menus';
 
 export const metadata = { title: 'Notifications', robots: { index: false } };
 
@@ -35,11 +38,21 @@ export default async function NotificationsPage() {
           </Link>
         </div>
       </PageHeader>
-      <div className="container-page py-6">
+      <SideLayout
+        nav={<SideNav title="Your RocNews" links={ACCOUNT_LINKS} />}
+        aside={
+          <AsideBox title="Alerts on your phone">
+            <p>Turn on alerts on this device to get a notification on your phone or computer the moment something matches your settings.</p>
+            <p>
+              <Link href="/preferences#device-alerts" className="link">Phone & desktop alerts</Link>
+            </p>
+          </AsideBox>
+        }
+      >
         {!items.length ? (
           <EmptyState title="No notifications yet">Follow topics, bookmark or track opportunities, and RocNews will alert you when something important changes.</EmptyState>
         ) : (
-          <ul className="max-w-[860px] divide-y divide-line border-b border-line">
+          <ul className="divide-y divide-line border-b border-line">
             {items.map((n) => (
               <li key={n.id} className={`flex items-start gap-3 py-4 ${n.read_at ? '' : 'border-l-[3px] border-l-green pl-3'}`}>
                 {!n.read_at && <span className="sr-only">Unread.</span>}
@@ -59,7 +72,7 @@ export default async function NotificationsPage() {
             ))}
           </ul>
         )}
-      </div>
+      </SideLayout>
     </>
   );
 }
