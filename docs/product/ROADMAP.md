@@ -14,7 +14,7 @@ installable web app with push alerts (four alert levels, keyword alerts), and a 
 ## Phase 1: Launch readiness (owner actions + 2–4 weeks)
 - Create the dedicated GitHub repo, Supabase project and Vercel project; deploy to a new domain (`docs/operations/DEPLOYMENT.md`).
 - **Legal:** counsel review of Privacy and Terms (DPDP Act 2023; GDPR if serving the EU); review each publisher's feed terms before any commercial use.
-- Add `ANTHROPIC_API_KEY`; build a small evaluation set for story synthesis and Ask (faithfulness, citation accuracy, injection resistance) and tune prompts and effort.
+- Add `GEMINI_API_KEY` (turn on Gemini billing before charging readers); build a small evaluation set for story synthesis and Ask (faithfulness, citation accuracy, injection resistance) and tune prompts and effort.
 - Create a Dodo Payments account; run one test-mode purchase end to end; then switch on the paywall (`docs/operations/BILLING-AND-ALERTS.md`).
 - Move to Vercel Pro (Hobby is for non-commercial use) or schedule `/api/cron/tick` with Supabase pg_cron before charging.
 - Test push alerts on Android, desktop and an installed iPhone app.

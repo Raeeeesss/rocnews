@@ -29,23 +29,23 @@ export default async function ToolsPage({ searchParams }) {
     listStories({ categories: ['tools', 'ai', 'developers', 'apps'], signal: 'launch', limit: 8 }),
   ]);
   const { user } = await requireReader('/tools');
-  const state = await userItemState(user?.id, { discoveryIds: items.map((d) => d.id), storyIds: launches.map((s) => s.id) });
+  const state = await userItemState(user?.id, { discoveryIds: items.map((d) => d.id) });
   const highlight = typeof sp.highlight === 'string' ? sp.highlight : null;
   return (
     <>
       <PageHeader kicker="Build with it" title="Tools, models & repos" description="Discovered from GitHub, Hugging Face, arXiv and Product Hunt. Popularity is one signal, not the ranking: licence, maturity and source are always shown." />
       <div className="container-page py-6">
-        <div className="mb-5 flex flex-wrap gap-2">
+        <nav className="scrollbar-none mb-5 flex gap-5 overflow-x-auto border-b border-line" aria-label="Kind">
           {KINDS.map(([k, l]) => (
-            <Link key={l} href={k ? `/tools?kind=${k}` : '/tools'} className={`rounded-full border px-3 py-1 text-[13px] font-semibold ${kind === k ? 'border-ink bg-ink text-paper' : 'border-line bg-card text-ink-2 hover:text-green'}`}>
+            <Link key={l} href={k ? `/tools?kind=${k}` : '/tools'} aria-current={kind === k ? 'page' : undefined} className="chip -mb-px">
               {l}
             </Link>
           ))}
-        </div>
+        </nav>
         <div className="grid gap-8 lg:grid-cols-[minmax(0,1fr)_320px]">
           <div>
             {items.length ? (
-              <div className="grid gap-4 sm:grid-cols-2">
+              <div className="grid gap-x-8 sm:grid-cols-2 2xl:grid-cols-3">
                 {items.map((d) => (
                   <DiscoveryCard key={d.id} d={d} saved={state.bookmarks.has(`discovery:${d.id}`)} highlight={highlight === d.id} />
                 ))}
@@ -56,7 +56,7 @@ export default async function ToolsPage({ searchParams }) {
           </div>
           <aside>
             <SectionHeader title="Launch news" />
-            {launches.length ? launches.map((s) => <StoryCard key={s.id} story={s} variant="row" saved={state.bookmarks.has(`story:${s.id}`)} />) : <p className="text-[13.5px] text-muted">No launch stories this week.</p>}
+            {launches.length ? launches.map((s) => <StoryCard key={s.id} story={s} variant="side" />) : <p className="text-[13.5px] text-muted">No launch stories this week.</p>}
             <p className="mt-6 text-[12px] leading-relaxed text-muted">
               Paper metadata from arXiv (thank you to arXiv for use of its open access interoperability) and Hugging Face. Repository data from the GitHub API. Licences are as declared by the project; check before use.
             </p>

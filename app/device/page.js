@@ -5,7 +5,6 @@ import { DEVICE_SWITCH_LIMIT, DEVICE_WINDOW_DAYS, deviceLabel, deviceSummary } f
 import { claimDeviceAction, signOutAction } from '@/app/actions/auth';
 import { formatDate, timeAgo } from '@/lib/format';
 import { ActionForm, SubmitButton } from '@/components/ui/Forms';
-import Icon from '@/components/ui/Icon';
 
 export const metadata = { title: 'Use RocNews on this device', robots: { index: false } };
 
@@ -22,11 +21,9 @@ export default async function DevicePage({ searchParams }) {
 
   return (
     <div className="container-read py-10 sm:py-16">
-      <div className="card mx-auto max-w-lg p-6 sm:p-8">
-        <span className="inline-flex h-12 w-12 items-center justify-center rounded-2xl bg-green-soft text-green">
-          <Icon name="devices" size={24} />
-        </span>
-        <h1 className="mt-4 text-[24px] font-bold tracking-tight">Use RocNews on this device?</h1>
+      <div className="mx-auto max-w-lg border-t-[3px] border-ink pt-5">
+        <div className="kicker">One device</div>
+        <h1 className="headline mt-2 text-[30px] leading-tight">Use RocNews on this device?</h1>
         <p className="mt-2 text-[15px] leading-relaxed text-muted">
           A RocNews subscription works on one device at a time.
           {summary.active ? (
@@ -40,12 +37,12 @@ export default async function DevicePage({ searchParams }) {
           )}
         </p>
 
-        <dl className="mt-5 grid grid-cols-2 gap-3 text-[13.5px]">
-          <div className="rounded-xl bg-paper-2 p-3">
+        <dl className="mt-5 grid grid-cols-2 border-y border-line text-[13.5px]">
+          <div className="py-3 pr-3">
             <dt className="text-muted">This device</dt>
             <dd className="mt-0.5 font-semibold">{here}</dd>
           </div>
-          <div className="rounded-xl bg-paper-2 p-3">
+          <div className="border-l border-line py-3 pl-4">
             <dt className="text-muted">Switches left</dt>
             <dd className="mono mt-0.5 font-semibold">
               {summary.left} of {DEVICE_SWITCH_LIMIT}
@@ -56,7 +53,7 @@ export default async function DevicePage({ searchParams }) {
 
         <div className="mt-6 space-y-3">
           {blocked ? (
-            <p role="alert" className="rounded-xl bg-amber-soft px-4 py-3 text-[14px] text-amber">
+            <p role="alert" className="border-l-[3px] border-amber py-1 pl-3.5 text-[14px] text-ink-2">
               You’ve used all {DEVICE_SWITCH_LIMIT} device switches for now. You can add this device from {formatDate(summary.nextAt)}. Until then, keep using{' '}
               {summary.active ? summary.active.label : 'your current device'}.
             </p>

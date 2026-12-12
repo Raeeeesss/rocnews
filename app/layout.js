@@ -1,21 +1,23 @@
-import { Geist_Mono, Manrope } from 'next/font/google';
-import { cookies } from 'next/headers';
+import { Merriweather, Playfair_Display, Roboto } from 'next/font/google';
 import Header from '@/components/site/Header';
 import Footer from '@/components/site/Footer';
-import Sidebar from '@/components/site/Sidebar';
 import MobileTabBar from '@/components/site/MobileTabBar';
 import ServiceWorker from '@/components/pwa/ServiceWorker';
 import { getCurrentUser, isStaff } from '@/lib/auth';
 import { readingAccess } from '@/lib/billing/access';
 import { unreadNotificationCount } from '@/lib/data/user';
-import { paywallEnabled, siteUrl } from '@/lib/env';
+import { paywallEnabled, signInRequired, siteUrl } from '@/lib/env';
 import './globals.css';
 
 // Pages are session-aware and read live data: render per request (no build-time DB access).
 export const dynamic = 'force-dynamic';
 
-const manrope = Manrope({ subsets: ['latin'], variable: '--font-manrope', display: 'swap' });
-const geistMono = Geist_Mono({ subsets: ['latin'], variable: '--font-geist-mono', display: 'swap' });
+// The type of an Indian newspaper front page (The Hindu, Indian Express): Merriweather for
+// headlines and article text, Playfair Display for the masthead and section titles,
+// Roboto for labels and controls.
+const merriweather = Merriweather({ subsets: ['latin'], variable: '--font-merriweather', display: 'swap', style: ['normal', 'italic'], axes: ['opsz'] });
+const playfair = Playfair_Display({ subsets: ['latin'], variable: '--font-playfair', display: 'swap', style: ['normal', 'italic'] });
+const roboto = Roboto({ subsets: ['latin'], variable: '--font-roboto', display: 'swap' });
 
 export const metadata = {
   metadataBase: new URL(siteUrl()),
@@ -30,39 +32,28 @@ export const metadata = {
 };
 
 export const viewport = {
-  themeColor: [
-    { media: '(prefers-color-scheme: light)', color: '#f8f6f1' },
-    { media: '(prefers-color-scheme: dark)', color: '#121310' },
-  ],
+  themeColor: '#ffffff',
   width: 'device-width',
   initialScale: 1,
   viewportFit: 'cover',
 };
 
 export default async function RootLayout({ children }) {
-  const store = await cookies();
-  const themeCookie = store.get('rn_theme')?.value;
-  const theme = themeCookie === 'light' || themeCookie === 'dark' ? themeCookie : 'system';
   const user = await getCurrentUser();
   const [unread, access] = user
     ? await Promise.all([unreadNotificationCount(user.id).catch(() => 0), readingAccess(user).catch(() => ({ ok: true }))])
     : [0, { ok: false }];
-  // Visitors on a paywalled site see marketing pages: no news navigation.
-  const visitor = paywallEnabled() && !user;
+  // Signed-out visitors see the public pages only: no news navigation.
+  const visitor = signInRequired() && !user;
 
   return (
-    <html lang="en" className={`${manrope.variable} ${geistMono.variable}`} data-theme={theme === 'system' ? undefined : theme} suppressHydrationWarning>
-      <body className="min-h-dvh font-sans">
-        <Header user={user} staff={isStaff(user)} unread={unread} theme={theme} subscribed={access.ok} />
-        <div className="mx-auto flex w-full max-w-[1280px] lg:px-6">
-          {!visitor && <Sidebar />}
-          <div className="min-w-0 flex-1">
-            <main id="main" className="min-h-[60vh]">
-              {children}
-            </main>
-            <Footer compact={visitor} />
-          </div>
-        </div>
+    <html lang="en" className={`${merriweather.variable} ${playfair.variable} ${roboto.variable}`}>
+      <body className="min-h-dvh bg-paper font-sans">
+        <Header user={user} staff={isStaff(user)} unread={unread} subscribed={access.ok} visitor={visitor} paywall={paywallEnabled()} />
+        <main id="main" className="min-h-[60vh]">
+          {children}
+        </main>
+        <Footer compact={visitor} />
         {!visitor && <MobileTabBar unread={unread} />}
         <ServiceWorker />
       </body>

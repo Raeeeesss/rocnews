@@ -13,10 +13,10 @@ export async function OpportunitiesAside({ title = 'Open opportunities', india =
     <section>
       <SectionHeader title={title} href="/opportunities" />
       {items.length ? (
-        <ul className="card divide-y divide-line">
+        <ul className="divide-y divide-line">
           {items.map((o) => (
-            <li key={o.id} className="p-3">
-              <Link href={`/opportunities/${o.slug}`} className="text-[14px] font-semibold hover:text-green">
+            <li key={o.id} className="py-3 first:pt-0">
+              <Link href={`/opportunities/${o.slug}`} className="headline text-[16px] leading-snug hover:underline">
                 {o.name}
               </Link>
               <div className="mt-1 flex flex-wrap items-center gap-2 text-[12px]">
@@ -42,10 +42,10 @@ export async function DeadlinesAside() {
   return (
     <section>
       <SectionHeader title="Deadlines" href="/opportunities?sort=deadline" />
-      <ul className="space-y-2">
+      <ul className="divide-y divide-line">
         {items.map((o) => (
-          <li key={o.id} className="text-[13.5px]">
-            <Link href={`/opportunities/${o.slug}`} className="font-semibold hover:text-green">
+          <li key={o.id} className="py-2.5 first:pt-0">
+            <Link href={`/opportunities/${o.slug}`} className="headline text-[15.5px] leading-snug hover:underline">
               {o.name}
             </Link>
             <div className="text-[12px]">
@@ -64,13 +64,13 @@ export async function DiscoveriesAside({ title, kinds, href = '/tools', limit = 
     <section>
       <SectionHeader title={title} href={href} />
       {items.length ? (
-        <ul className="space-y-3">
+        <ul className="divide-y divide-line">
           {items.map((d) => (
-            <li key={d.id} className="text-[13.5px]">
-              <a href={d.url} target="_blank" rel="noopener noreferrer nofollow" className="font-semibold leading-snug hover:text-green">
+            <li key={d.id} className="py-2.5 first:pt-0">
+              <a href={d.url} target="_blank" rel="noopener noreferrer nofollow" className="headline text-[15.5px] leading-snug hover:underline">
                 {d.title}
               </a>
-              <div className="text-[12px] text-muted">
+              <div className="mt-0.5 text-[12px] text-muted">
                 {d.kind === 'paper' ? 'Paper' : d.kind === 'model' ? 'Model' : d.kind === 'repo' ? 'Repo' : 'Product'}
                 {d.metrics?.stars != null ? ` · ★ ${formatNumber(d.metrics.stars)}` : ''}
                 {d.metrics?.likes != null ? ` · ♥ ${formatNumber(d.metrics.likes)}` : ''}

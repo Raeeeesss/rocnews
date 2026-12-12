@@ -25,7 +25,7 @@ Full-text + trigram search across stories, opportunities, discoveries and topics
 Body `{ "question": "<3–500 chars>" }`. Retrieval over RocNews data only; AI synthesis when configured.
 Rate limit: 8/hour per IP anonymous, 30/hour per signed-in user (`429`).
 ```json
-{ "mode": "ai" | "retrieval", "model": "claude-opus-5-5" | null,
+{ "mode": "ai" | "retrieval", "model": "gemini-4-hydrogen" | null,
   "answer": { "summary": "…", "facts": [{ "statement": "…", "citations": [1, 3] }], "inferences": [...], "uncertainties": [...], "missing": [...] } | null,
   "aiError": null | "AI synthesis is temporarily unavailable; showing retrieved sources.",
   "intent": { ... }, "retrievedAt": "…",

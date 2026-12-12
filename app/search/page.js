@@ -1,9 +1,7 @@
 import Link from 'next/link';
 import { requireReader } from '@/lib/access';
 import { search } from '@/lib/data/misc';
-import { CATEGORY_LABELS } from '@/lib/sections';
-import { timeAgo } from '@/lib/format';
-import { VerificationBadge } from '@/components/news/Badges';
+import StoryCard from '@/components/news/StoryCard';
 import { StatusPill } from '@/components/opportunities/OpportunityCard';
 import { EmptyState, PageHeader, SectionHeader } from '@/components/ui/Primitives';
 
@@ -25,12 +23,12 @@ export default async function SearchPage({ searchParams }) {
       </PageHeader>
       <div className="container-page py-6">
         {!results ? (
-          <div className="flex flex-wrap gap-2 text-[13.5px]">
+          <p className="flex flex-wrap gap-x-4 gap-y-1 text-[14px]">
             <span className="text-muted">Try:</span>
             {['Claude', 'free credits', 'WhatsApp beta', 'Nvidia', 'AI regulation', 'grants India'].map((t) => (
-              <Link key={t} href={`/search?q=${encodeURIComponent(t)}`} className="rounded-full border border-line bg-card px-3 py-1 font-semibold text-ink-2 hover:text-green">{t}</Link>
+              <Link key={t} href={`/search?q=${encodeURIComponent(t)}`} className="font-semibold text-ink underline decoration-line-2 underline-offset-4 hover:decoration-ink">{t}</Link>
             ))}
-          </div>
+          </p>
         ) : total === 0 ? (
           <EmptyState title="No results">Try fewer or different words. You can also <Link href={`/ask?q=${encodeURIComponent(q)}`} className="link">ask RocNews</Link>.</EmptyState>
         ) : (
@@ -38,17 +36,11 @@ export default async function SearchPage({ searchParams }) {
             <div className="min-w-0">
               <SectionHeader title={`Stories (${results.stories.length})`} />
               {results.stories.length ? (
-                <ul>
+                <div>
                   {results.stories.map((s) => (
-                    <li key={s.id} className="border-b border-line py-3 last:border-0">
-                      <Link href={`/story/${s.slug}`} className="text-[15.5px] font-semibold hover:text-green">{s.headline}</Link>
-                      <div className="mt-1 flex flex-wrap items-center gap-2 text-[12.5px] text-muted">
-                        <span className="font-semibold text-ink-2">{CATEGORY_LABELS[s.category]}</span>· {timeAgo(s.first_published_at)}
-                        <VerificationBadge status={s.verification_status} count={s.publisher_count} />
-                      </div>
-                    </li>
+                    <StoryCard key={s.id} story={s} variant="row" showSave={false} />
                   ))}
-                </ul>
+                </div>
               ) : (
                 <p className="py-3 text-[13.5px] text-muted">No matching stories.</p>
               )}
@@ -57,11 +49,13 @@ export default async function SearchPage({ searchParams }) {
               {results.entities.length > 0 && (
                 <section>
                   <SectionHeader title="Topics & companies" />
-                  <div className="flex flex-wrap gap-2">
+                  <ul className="divide-y divide-line">
                     {results.entities.map((e) => (
-                      <Link key={e.id} href={`/topics/${e.slug}`} className="rounded-full border border-line bg-card px-3 py-1 text-[13px] font-semibold hover:text-green">{e.name}</Link>
+                      <li key={e.id}>
+                        <Link href={`/topics/${e.slug}`} className="block py-2 font-serif text-[16px] font-semibold hover:underline">{e.name}</Link>
+                      </li>
                     ))}
-                  </div>
+                  </ul>
                 </section>
               )}
               <section>

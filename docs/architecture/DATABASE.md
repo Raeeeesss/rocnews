@@ -16,7 +16,8 @@ so the same migrations run everywhere.
 | Discovery | `discoveries` | Repos, models, papers, products with maturity, licence and metrics |
 | Subscriptions | `subscriptions`, `billing_events` | One row per Dodo subscription; `subscription_grants_access()` decides access. `billing_events` stores each webhook once (by webhook id) so retries are harmless |
 | Devices & push | `user_devices`, `push_subscriptions`, `push_state` | One active device per user; push endpoints per device; `push_state` keeps each reader's alert cursor and last push time |
-| Ingestion state | `sitemap_seen` | URLs already read from sitemap sources |
+| Ingestion state | `sitemap_seen`, `generic_images` | URLs already read from sitemap sources; picture addresses found on 3+ stories (a publisher's generic share banner), never used again |
+| Story pictures | `stories.image_url`, `image_credit`, `image_kind` (`feed`/`page`/`editor`), `image_tier`, `image_checked_at`; `raw_items.image_url` | Added in `0006_story_images.sql`. The feed's picture is stored at ingest; the `images` job looks up the article page's og:image for stories without one; an editor's picture always wins |
 | Engagement | `bookmarks`, `collections`, `collection_items`, `opportunity_tracking`, `follows`, `notifications` | All owner-scoped under RLS |
 | Briefs | `daily_briefs` | One row per date + edition |
 | Editorial & trust | `editorial_reviews`, `corrections_reports`, `audit_logs` | Every staff action is audit-logged |

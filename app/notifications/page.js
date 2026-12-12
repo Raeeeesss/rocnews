@@ -39,18 +39,18 @@ export default async function NotificationsPage() {
         {!items.length ? (
           <EmptyState title="No notifications yet">Follow topics, bookmark or track opportunities, and RocNews will alert you when something important changes.</EmptyState>
         ) : (
-          <ul className="card divide-y divide-line">
+          <ul className="max-w-[860px] divide-y divide-line border-b border-line">
             {items.map((n) => (
-              <li key={n.id} className={`flex items-start gap-3 p-4 ${n.read_at ? '' : 'bg-green-soft/40'}`}>
-                <span className={`mt-1.5 h-2 w-2 shrink-0 rounded-full ${n.read_at ? 'bg-transparent' : 'bg-green'}`} aria-hidden />
+              <li key={n.id} className={`flex items-start gap-3 py-4 ${n.read_at ? '' : 'border-l-[3px] border-l-green pl-3'}`}>
+                {!n.read_at && <span className="sr-only">Unread.</span>}
                 <div className="min-w-0 flex-1">
-                  <div className="text-[11.5px] font-bold uppercase tracking-wide text-muted">
+                  <div className="text-[11.5px] font-bold uppercase tracking-[0.06em] text-green">
                     {KIND_LABEL[n.kind] || n.kind} · {timeAgo(n.created_at)}
                   </div>
                   {n.url?.startsWith('/') ? (
-                    <Link href={n.url} className="text-[15px] font-semibold hover:text-green">{n.title}</Link>
+                    <Link href={n.url} className="headline text-[17px] leading-snug hover:underline">{n.title}</Link>
                   ) : (
-                    <span className="text-[15px] font-semibold">{n.title}</span>
+                    <span className="headline text-[17px] leading-snug">{n.title}</span>
                   )}
                   {n.body && <p className="mt-0.5 text-[13.5px] text-muted">{n.body}</p>}
                 </div>

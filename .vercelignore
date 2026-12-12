@@ -1,0 +1,13 @@
+# Files the Vercel CLI must never upload (secrets, local data, build output).
+.env
+.env.*
+!.env.example
+.localdb/
+.next/
+node_modules/
+test-results/
+playwright-report/
+coverage/
+*.log
+/RocNews-Project-Guide.pdf
+.claude/

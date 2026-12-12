@@ -17,10 +17,10 @@ export default function BellLink({ unread = 0 }) {
     return () => clearTimeout(t);
   }, [unread]);
   return (
-    <Link ref={ref} href="/notifications" className="btn-ghost relative hidden h-9 w-9 !p-0 lg:inline-flex" aria-label={`Alerts${unread ? ` (${unread} unread)` : ''}`}>
+    <Link ref={ref} href="/notifications" className="btn-ghost relative hidden h-10 w-10 !p-0 lg:inline-flex" aria-label={`Alerts${unread ? ` (${unread} unread)` : ''}`}>
       <Icon name="bell" size={19} />
       {unread > 0 && (
-        <span className="absolute right-0.5 top-0.5 min-w-4 rounded-full bg-green px-1 text-center text-[10px] font-bold leading-4 text-on-green">
+        <span className="absolute right-0.5 top-0.5 min-w-4 bg-red px-1 text-center text-[10px] font-bold leading-4 text-white">
           {unread > 99 ? '99+' : unread}
         </span>
       )}

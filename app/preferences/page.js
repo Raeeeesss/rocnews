@@ -5,7 +5,6 @@ import { PRESETS } from '@/lib/personalization/presets';
 import PreferencesForm, { PresetPicker } from '@/components/preferences/PreferencesForm';
 import InstallButton from '@/components/pwa/InstallButton';
 import PushToggle from '@/components/pwa/PushToggle';
-import Icon from '@/components/ui/Icon';
 import { PageHeader, SectionHeader } from '@/components/ui/Primitives';
 
 export const metadata = { title: 'Preferences', robots: { index: false } };
@@ -17,14 +16,11 @@ export default async function PreferencesPage() {
     <>
       <PageHeader kicker="Personalisation" title="Preferences" description="Personalisation is optional. Ranking always starts from importance and verification — your preferences only add boosts." />
       <div className="container-page *:max-w-3xl space-y-10 py-6">
-        <section id="device-alerts" className="card p-5">
-          <div className="flex items-start gap-3">
-            <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-green-soft text-green">
-              <Icon name="bell" size={20} />
-            </span>
-            <div className="min-w-0 flex-1 space-y-3">
+        <section id="device-alerts" className="border-y border-ink py-5">
+          <div>
+            <div className="min-w-0 space-y-3">
               <div>
-                <h2 className="text-[16px] font-bold">Alerts on this device</h2>
+                <h2 className="headline text-[22px]">Alerts on this device</h2>
                 <p className="text-[13.5px] text-muted">Get a notification on your phone or computer the moment something matches your alert settings below.</p>
               </div>
               <PushToggle />

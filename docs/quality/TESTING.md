@@ -89,7 +89,7 @@ admin dashboard, sources, editorial, opportunities, and running a job from the a
 | Area | Why | What it takes |
 |---|---|---|
 | Supabase Auth: sign-up confirmation email, signed-in sessions via `@supabase/ssr`, password reset | Needs a real inbox; the built-in mailer only delivers to the project team's addresses | Owner signs up on the live site with their own address, confirms, signs in; then custom SMTP for public sign-up |
-| AI features (enrichment, AI answers, refusal fallback) | No `ANTHROPIC_API_KEY` | Add a key; build a small eval set (faithfulness, citations, injection resistance) |
+| AI features (explainers, AI answers) against the real Gemini API | No `GEMINI_API_KEY` (unit tests use a mocked Google server) | Add a key; build a small eval set (faithfulness, citations, injection resistance) |
 | Real Dodo Payments checkout, webhook delivery and customer portal | No Dodo account or keys yet; tests use locally signed events | Create a Dodo test-mode account, products and webhook; buy once in test mode; then set `PAYWALL_ENABLED=true` (`docs/operations/BILLING-AND-ALERTS.md`) |
 | Push alerts on real phones and desktops | Tested with a mocked push service only | Add the VAPID keys on Vercel; enable alerts on Android Chrome, desktop Chrome/Edge and an iPhone with RocNews added to the Home Screen; press "Send test alert" |
 | The relaunch on the live site | Not deployed yet | Push to GitHub, apply migration 0005 + seed to Supabase, deploy, then repeat the smoke checklist in DEPLOYMENT.md |

@@ -22,7 +22,7 @@ export default function AwaitActivation() {
   }, [tries, done, router]);
 
   return (
-    <div role="status" className="flex items-start gap-3 rounded-xl border border-blue/20 bg-blue-soft px-4 py-3 text-[14px] text-blue">
+    <div role="status" className="flex items-start gap-3 border-l-[3px] border-ink py-1 pl-3.5 text-[14px] text-ink-2">
       <Icon name={done ? 'info' : 'refresh'} size={18} className={done ? 'mt-0.5' : 'icon-spin mt-0.5'} />
       <div>
         {done ? (

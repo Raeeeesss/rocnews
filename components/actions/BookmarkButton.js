@@ -36,9 +36,9 @@ export default function BookmarkButton({ itemType, itemId, initialSaved = false,
       aria-pressed={optimistic}
       title={error || (optimistic ? 'Remove bookmark' : 'Bookmark')}
       aria-label={optimistic ? 'Remove bookmark' : 'Bookmark'}
-      className={`inline-flex shrink-0 items-center gap-1.5 rounded-full text-[12.5px] font-semibold transition-colors ${
-        compact ? 'h-8 w-8 justify-center' : 'h-8 px-3'
-      } ${optimistic ? 'bg-green-soft text-green' : 'text-muted hover:bg-paper-2 hover:text-ink'} ${error ? 'ring-1 ring-red/40' : ''}`}
+      className={`inline-flex shrink-0 items-center gap-1.5 text-[13px] font-semibold transition-colors ${
+        compact ? 'h-8 w-8 justify-center' : 'h-8 px-1'
+      } ${optimistic ? 'text-ink' : 'text-muted hover:text-ink'} ${error ? 'text-red' : ''}`}
     >
       <Icon name="bookmark" size={16} filled={optimistic} />
       {!compact && label}

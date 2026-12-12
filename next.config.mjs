@@ -17,9 +17,11 @@ const csp = [
   "default-src 'self'",
   `script-src 'self' 'unsafe-inline'${isProd ? '' : " 'unsafe-eval'"}`,
   "style-src 'self' 'unsafe-inline'",
-  "img-src 'self' data: blob:",
+  "img-src 'self' data: blob: https:",
   "font-src 'self' data:",
   `connect-src 'self'${supabaseOrigin ? ' ' + supabaseOrigin : ''}`,
+  // Videos from official YouTube channels play in YouTube's privacy-enhanced player.
+  'frame-src https://www.youtube-nocookie.com',
   "frame-ancestors 'none'",
   "base-uri 'self'",
   // Server actions redirect to Dodo Payments' hosted checkout and customer portal.

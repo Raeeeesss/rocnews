@@ -66,7 +66,7 @@ export default async function AccountPage() {
                       {d.revoked_at ? ` · signed out ${timeAgo(d.revoked_at)}` : ` · last used ${timeAgo(d.last_seen_at)}`}
                     </span>
                   </span>
-                  {!d.revoked_at && <span className="rounded-full bg-green-soft px-2 py-0.5 text-[11.5px] font-bold text-green">Active</span>}
+                  {!d.revoked_at && <span className="text-[11.5px] font-bold uppercase tracking-[0.06em] text-green">Active</span>}
                 </li>
               ))}
             </ul>

@@ -55,19 +55,19 @@ export default async function OpportunityPage({ params }) {
           <Notice tone="warn">Staff preview: this listing is a {o.editorial_status} and is not visible to readers.</Notice>
         </div>
       )}
-      <nav className="mb-3 text-[13px] font-semibold text-muted" aria-label="Breadcrumb">
-        <Link href="/opportunities" className="hover:text-green">Opportunities</Link> · {TYPE_LABELS[o.type] || o.type}
+      <nav className="mb-3 text-[12.5px] font-bold uppercase tracking-[0.06em] text-muted" aria-label="Breadcrumb">
+        <Link href="/opportunities" className="text-green hover:underline">Opportunities</Link> <span className="text-line-2">|</span> {TYPE_LABELS[o.type] || o.type}
       </nav>
       <div className="grid gap-10 lg:grid-cols-[minmax(0,1fr)_320px]">
         <div className="min-w-0">
-          <div className="flex flex-wrap items-center gap-2">
+          <div className="flex flex-wrap items-center gap-x-2">
             <StatusPill status={o.status} large />
-            {o.is_sponsored && <span className="rounded-full border border-amber/40 px-2 py-0.5 text-[11px] font-semibold text-amber">Sponsored listing</span>}
-            {o.kerala_specific && <span className="rounded-full bg-green-soft px-2 py-0.5 text-[11px] font-semibold text-green">Kerala</span>}
+            {o.is_sponsored && (<><span className="text-line-2" aria-hidden>|</span><span className="text-[11.5px] font-bold uppercase tracking-[0.06em] text-amber">Sponsored listing</span></>)}
+            {o.kerala_specific && (<><span className="text-line-2" aria-hidden>|</span><span className="text-[11.5px] font-bold uppercase tracking-[0.06em] text-green">Kerala</span></>)}
           </div>
-          <h1 className="mt-3 text-[28px] font-extrabold leading-tight tracking-tight sm:text-[36px]">{o.name}</h1>
+          <h1 className="headline mt-3 text-[32px] leading-[1.1] sm:text-[42px]">{o.name}</h1>
           <p className="mt-1 text-[15px] font-semibold text-muted">{o.organisation}</p>
-          {o.summary && <p className="mt-4 text-[16px] leading-relaxed text-ink-2">{o.summary}</p>}
+          {o.summary && <p className="mt-4 font-serif text-[19px] leading-[1.5] text-ink-2">{o.summary}</p>}
 
           <div className="mt-5">
             <Notice tone={closedLike ? 'warn' : o.status === 'UNKNOWN' ? 'info' : 'ok'}>
@@ -138,7 +138,7 @@ export default async function OpportunityPage({ params }) {
               <ol className="relative ml-2 border-l-2 border-line pl-5">
                 {o.history.map((h, i) => (
                   <li key={i} className="mb-4">
-                    <span className="absolute -left-[7px] mt-1.5 h-3 w-3 rounded-full border-2 border-paper bg-ink-2" aria-hidden />
+                    <span className="absolute -left-[6px] mt-1.5 h-2.5 w-2.5 bg-ink" aria-hidden />
                     <div className="flex flex-wrap items-center gap-2 text-[13px]">
                       {h.from_status && (<><StatusPill status={h.from_status} /> →</>)}
                       <StatusPill status={h.to_status} />

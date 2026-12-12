@@ -25,6 +25,10 @@ describe('text', () => {
 
   it('returns the first sentences', () => {
     expect(firstSentences('One. Two! Three? Four.', 2)).toBe('One. Two!');
+    expect(firstSentences('Up to 44% faster than SGLang on Kimi K2.7 Code. Now, we are open-sourcing it. More.', 2)).toBe(
+      'Up to 44% faster than SGLang on Kimi K2.7 Code. Now, we are open-sourcing it.',
+    );
+    expect(firstSentences('Wait... what? Yes', 3)).toBe('Wait... what? Yes');
   });
 
   it('slugifies with diacritics and apostrophes removed', () => {

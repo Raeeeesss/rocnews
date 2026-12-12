@@ -20,19 +20,21 @@ Every story shows its sources, a verification label and why it ranks where it do
 
 ```bash
 npm install
-cp .env.example .env.local      # set SESSION_SECRET
+cp .env.example .env.local      # set SESSION_SECRET; RUN_SCHEDULER=true to fetch news on its own
 npm run db:local                # separate terminal: embedded Postgres 17, no Docker
 npm run db:migrate && npm run db:seed
 npm run jobs:run -- ingest --force
 npm run dev                     # http://localhost:3000
 ```
 
+Without `RUN_SCHEDULER=true` (or an outside timer calling `/api/cron/tick`), news only arrives when you run `npm run jobs:run -- tick`.
+
 Full instructions: [docs/operations/SETUP.md](docs/operations/SETUP.md).
 
 ## Stack
 
 Next.js 16 (App Router, JavaScript) · React 19 · Tailwind CSS 4 · Postgres 17 / Supabase (Auth, RLS) · postgres.js ·
-zod · Anthropic Claude (optional, `claude-opus-5-5`, with server-side refusal fallback) · Vitest · Playwright · Vercel.
+zod · Google Gemini (optional, `gemini-4-hydrogen` then free Flash models; Claude selectable) · Vitest · Playwright · Vercel.
 
 ## Scripts
 

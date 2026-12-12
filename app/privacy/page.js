@@ -1,4 +1,5 @@
 import Link from 'next/link';
+import { aiProviderName } from '@/lib/env';
 import { PageHeader } from '@/components/ui/Primitives';
 import Prose from '@/components/ui/Prose';
 
@@ -33,9 +34,11 @@ export default function PrivacyPage() {
           </tbody>
         </table>
         <h2>Cookies</h2>
-        <p>We use only strictly necessary cookies: to keep you signed in, to recognise your active device, and to remember your light or dark theme. No advertising or cross-site tracking cookies.</p>
+        <p>We use only strictly necessary cookies: to keep you signed in and to recognise your active device. No advertising or cross-site tracking cookies.</p>
+        <h2>Pictures from publishers</h2>
+        <p>Some story pictures load directly from the publisher’s own website. When your browser shows such a picture, that website receives your IP address and browser details, as it would if you visited it, but not which RocNews page you were on (we ask browsers not to send it). Representative topic photos load from RocNews itself.</p>
         <h2>Service providers</h2>
-        <p>RocNews runs on infrastructure providers that process data on our behalf: hosting (Vercel), database and authentication (Supabase), payments and tax (Dodo Payments, which receives your email, name and payment details directly at checkout), push delivery (the push service run by your browser’s maker, which receives the alert text), AI processing for summaries and Ask RocNews (Anthropic — question text and public news content only), and email delivery when enabled (Resend). They process data under their own terms and security commitments.</p>
+        <p>RocNews runs on infrastructure providers that process data on our behalf: hosting (Vercel), database and authentication (Supabase), payments and tax (Dodo Payments, which receives your email, name and payment details directly at checkout), push delivery (the push service run by your browser’s maker, which receives the alert text), AI processing for summaries and Ask RocNews ({aiProviderName()}: question text and public news content only, so please keep personal details out of your questions), and email delivery when enabled (Resend). They process data under their own terms and security commitments.</p>
         <h2>Your rights</h2>
         <p>Depending on where you live — including under India’s Digital Personal Data Protection Act, 2023 and the EU/UK GDPR — you can access, correct, export or erase your personal data, and withdraw consent. Most of this is self-service in your account; for anything else, <Link href="/contact">contact us</Link>.</p>
         <h2>Security</h2>

@@ -4,7 +4,6 @@ import { readingAccess } from '@/lib/billing/access';
 import { availablePlans } from '@/lib/billing/plans';
 import PricingCard from '@/components/billing/PricingCard';
 import Faq from '@/components/marketing/Faq';
-import Icon from '@/components/ui/Icon';
 import { Notice } from '@/components/ui/Primitives';
 
 export const metadata = {
@@ -48,18 +47,13 @@ export default async function PricingPage({ searchParams }) {
       <div className="mt-8 grid items-start gap-10 lg:grid-cols-[minmax(0,1fr)_400px]">
         <div className="space-y-12">
           <section>
-            <h2 className="text-[22px] font-bold tracking-tight">How it works</h2>
-            <ol className="mt-5 grid gap-5 sm:grid-cols-2">
-              {STEPS.map(([icon, title, text], i) => (
-                <li key={title} className="flex gap-3">
-                  <span className="relative flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-green-soft text-green">
-                    <Icon name={icon} size={19} />
-                    <span className="mono absolute -right-1.5 -top-1.5 flex h-5 w-5 items-center justify-center rounded-full bg-ink text-[10.5px] font-bold text-paper">{i + 1}</span>
-                  </span>
-                  <span>
-                    <span className="block text-[15px] font-bold">{title}</span>
-                    <span className="block text-[14px] leading-relaxed text-muted">{text}</span>
-                  </span>
+            <h2 className="border-t-[3px] border-ink pt-3 text-[15px] font-extrabold uppercase tracking-[0.05em]">How it works</h2>
+            <ol className="mt-4 grid gap-x-8 gap-y-5 sm:grid-cols-2">
+              {STEPS.map(([, title, text], i) => (
+                <li key={title} className="border-t border-line pt-3">
+                  <span className="mono block text-[12px] font-bold text-green">{String(i + 1).padStart(2, '0')}</span>
+                  <span className="headline mt-1 block text-[19px] leading-tight">{title}</span>
+                  <span className="mt-1 block text-[14px] leading-relaxed text-muted">{text}</span>
                 </li>
               ))}
             </ol>

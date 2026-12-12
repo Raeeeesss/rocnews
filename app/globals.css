@@ -1,116 +1,63 @@
 @import 'tailwindcss';
 
 /*
- * RocNews design tokens. Warm off-white / charcoal / one green accent.
- * Amber = deadlines and caution, red = security and errors only.
- * Dark mode follows the system unless the reader picks one (data-theme on <html>).
- * See docs/research/04-design-research.md for the reasoning behind each value.
+ * RocNews design tokens: a newspaper page. White paper, near-black type, one
+ * green accent (links, kickers, the wordmark) and red only for Breaking and
+ * errors. Square corners everywhere: no rounded cards, buttons, inputs or images.
+ * Type follows The Hindu and The Indian Express: Merriweather headlines and
+ * article text, Playfair Display for the masthead and section titles, Roboto
+ * for labels and UI. Red section labels, as on both papers. Layout notes:
+ * docs/research/05-news-design-survey.md and 07-hindu-indian-express.md.
  */
-@custom-variant dark {
-  &:where([data-theme='dark'], [data-theme='dark'] *) {
-    @slot;
-  }
-  @media (prefers-color-scheme: dark) {
-    &:where(:root:not([data-theme='light']), :root:not([data-theme='light']) *) {
-      @slot;
-    }
-  }
-}
 
 @theme {
-  --font-sans: var(--font-manrope), ui-sans-serif, system-ui, -apple-system, 'Segoe UI', sans-serif;
-  --font-mono: var(--font-geist-mono), ui-monospace, 'SFMono-Regular', Menlo, Consolas, monospace;
+  --font-sans: var(--font-roboto), 'Helvetica Neue', Arial, sans-serif;
+  --font-serif: var(--font-merriweather), Georgia, 'Times New Roman', serif;
+  --font-display: var(--font-playfair), var(--font-merriweather), Georgia, serif;
+  --font-mono: var(--font-roboto), 'Helvetica Neue', Arial, sans-serif;
 
-  --color-paper: #f8f6f1;
-  --color-paper-2: #f0ede5;
+  --color-paper: #ffffff;
+  --color-paper-2: #f4f4f2;
   --color-card: #ffffff;
-  --color-ink: #1b1c19;
-  --color-ink-2: #3a3b36;
-  --color-muted: #66655e;
-  --color-faint: #96948b;
-  --color-line: #e5e1d7;
-  --color-line-2: #d5d0c3;
+  --color-ink: #121212;
+  --color-ink-2: #2a2a2a;
+  --color-muted: #545454;
+  --color-faint: #6e6e6e;
+  --color-line: #e2e2e2;
+  --color-line-2: #c9c9c9;
 
-  --color-green: #1d6a4d;
-  --color-green-2: #2b8a61;
-  --color-green-soft: #e4f0ea;
+  --color-green: #12683f;
+  --color-green-2: #0d5432;
+  --color-green-soft: #edf5f0;
   --color-on-green: #ffffff;
 
-  --color-amber: #94600f;
-  --color-amber-soft: #faefdb;
-  --color-red: #a83a33;
-  --color-red-soft: #faeae8;
-  --color-blue: #2b5c8e;
-  --color-blue-soft: #e7eef7;
+  --color-amber: #8a5300;
+  --color-amber-soft: #fbf3e4;
+  --color-red: #c0141b;
+  --color-red-soft: #fcecec;
+  --color-blue: #1b4f8c;
+  --color-blue-soft: #edf2f9;
   --color-violet: #5b4a9e;
-  --color-violet-soft: #eeebf8;
+  --color-violet-soft: #f1effa;
 
-  --radius-card: 10px;
-  --shadow-card: 0 1px 0 rgb(27 28 25 / 0.03), 0 1px 2px rgb(27 28 25 / 0.04);
-  --shadow-pop: 0 8px 28px rgb(27 28 25 / 0.12), 0 1px 3px rgb(27 28 25 / 0.08);
+  --radius-xs: 0;
+  --radius-sm: 0;
+  --radius-md: 0;
+  --radius-lg: 0;
+  --radius-xl: 0;
+  --radius-2xl: 0;
+  --radius-3xl: 0;
+  --radius-4xl: 0;
+  --radius-card: 0;
+  --shadow-card: none;
+  --shadow-pop: 0 10px 30px rgb(0 0 0 / 0.14), 0 1px 3px rgb(0 0 0 / 0.1);
 
   --ease-out: cubic-bezier(0.2, 0.7, 0.2, 1);
   --animate-pulse-dot: pulse-dot 2s var(--ease-out) infinite;
   --animate-rise: rise 220ms var(--ease-out) both;
 }
 
-/* Dark palette: same names, so every utility follows. */
 @layer base {
-  :root[data-theme='dark'] {
-    color-scheme: dark;
-    --color-paper: #121310;
-    --color-paper-2: #191a17;
-    --color-card: #1b1c19;
-    --color-ink: #f1f0ea;
-    --color-ink-2: #d3d1c8;
-    --color-muted: #a19f96;
-    --color-faint: #75736b;
-    --color-line: #2a2b27;
-    --color-line-2: #3a3b36;
-    --color-green: #57c495;
-    --color-green-2: #6fd3a7;
-    --color-green-soft: #16301f;
-    --color-on-green: #0d1a13;
-    --color-amber: #e2ac52;
-    --color-amber-soft: #33270f;
-    --color-red: #ef8178;
-    --color-red-soft: #3a1b19;
-    --color-blue: #82acdc;
-    --color-blue-soft: #15253a;
-    --color-violet: #ada1ea;
-    --color-violet-soft: #221d3b;
-    --shadow-card: 0 1px 0 rgb(0 0 0 / 0.3);
-    --shadow-pop: 0 10px 30px rgb(0 0 0 / 0.5), 0 1px 3px rgb(0 0 0 / 0.4);
-  }
-  @media (prefers-color-scheme: dark) {
-    :root:not([data-theme='light']) {
-      color-scheme: dark;
-      --color-paper: #121310;
-      --color-paper-2: #191a17;
-      --color-card: #1b1c19;
-      --color-ink: #f1f0ea;
-      --color-ink-2: #d3d1c8;
-      --color-muted: #a19f96;
-      --color-faint: #75736b;
-      --color-line: #2a2b27;
-      --color-line-2: #3a3b36;
-      --color-green: #57c495;
-      --color-green-2: #6fd3a7;
-      --color-green-soft: #16301f;
-      --color-on-green: #0d1a13;
-      --color-amber: #e2ac52;
-      --color-amber-soft: #33270f;
-      --color-red: #ef8178;
-      --color-red-soft: #3a1b19;
-      --color-blue: #82acdc;
-      --color-blue-soft: #15253a;
-      --color-violet: #ada1ea;
-      --color-violet-soft: #221d3b;
-      --shadow-card: 0 1px 0 rgb(0 0 0 / 0.3);
-      --shadow-pop: 0 10px 30px rgb(0 0 0 / 0.5), 0 1px 3px rgb(0 0 0 / 0.4);
-    }
-  }
-
   html {
     -webkit-text-size-adjust: 100%;
     text-rendering: optimizeLegibility;
@@ -121,79 +68,115 @@
     @apply bg-paper text-ink antialiased;
     font-size: 16px;
     line-height: 1.55;
-    font-feature-settings: 'ss01' on, 'cv11' on;
   }
   ::selection {
-    background: color-mix(in srgb, var(--color-green) 22%, transparent);
+    background: color-mix(in srgb, var(--color-green) 20%, transparent);
   }
   a {
     text-underline-offset: 3px;
   }
   :focus-visible {
-    outline: 2px solid var(--color-green);
+    outline: 2px solid var(--color-ink);
     outline-offset: 2px;
-    border-radius: 6px;
   }
   input:not([type='checkbox']):not([type='radio']),
   select,
   textarea {
-    @apply rounded-lg border border-line-2 bg-card px-3 py-2 text-[15px] text-ink placeholder:text-faint;
+    @apply border border-line-2 bg-card px-3 py-2 text-[15px] text-ink placeholder:text-faint;
   }
   input:focus,
   select:focus,
   textarea:focus {
-    @apply border-green outline-none ring-2 ring-green/15;
+    @apply border-ink outline-none;
   }
   input[type='checkbox'],
   input[type='radio'] {
-    @apply h-4 w-4 rounded border-line-2 p-0 accent-green;
+    @apply h-4 w-4 border-line-2 p-0 accent-ink;
   }
   label {
     @apply text-sm font-medium text-ink-2;
   }
   time,
   .mono {
-    font-family: var(--font-mono);
-    font-feature-settings: 'tnum' on, 'zero' off;
+    font-variant-numeric: tabular-nums;
+  }
+  h1,
+  h2,
+  h3 {
+    text-wrap: balance;
   }
 }
 
+/* Square corners are part of the design: nothing on a page is rounded except
+   the small status dots that carry class "dot". */
+[class*='rounded'],
+button,
+input,
+select,
+textarea,
+img,
+video {
+  border-radius: 0 !important;
+}
+.dot {
+  border-radius: 9999px !important;
+}
+
 @layer components {
-  /* Content column beside the sidebar (the shell itself is 1280 px). */
+  /* Page width: fills the screen up to 1840 px (a 1920 px monitor), so wide
+     screens get wider columns instead of empty strips at both sides. */
   .container-page {
-    @apply mx-auto w-full max-w-[1040px] px-4 sm:px-6 lg:px-8;
+    @apply mx-auto w-full max-w-[1840px] px-4 sm:px-6 lg:px-8 2xl:px-12;
   }
   /* Comfortable measure for reading (story pages, legal text). */
   .container-read {
     @apply mx-auto w-full max-w-[760px] px-4 sm:px-6 lg:px-8;
   }
+  /* Plain panel: a thin frame, no shadow, no rounding. */
   .card {
-    @apply rounded-card border border-line bg-card shadow-(--shadow-card);
+    @apply border border-line bg-card;
   }
+  /* Kicker: the small capital label above a headline (section or signal). */
   .kicker {
-    @apply font-mono text-[11px] font-medium uppercase tracking-[0.08em] text-muted;
+    @apply font-sans text-[12px] font-bold uppercase tracking-[0.07em] text-red;
+  }
+  .headline {
+    @apply font-serif font-bold tracking-[-0.01em] text-ink;
+  }
+  /* Section title in the masthead face, red, as The Hindu sets "Top News". */
+  .section-title {
+    @apply font-display text-[24px] font-black leading-none tracking-[-0.01em] text-red sm:text-[26px];
+  }
+  /* Section heading on a news page: a heavy black rule with the title under it. */
+  .section-rule {
+    @apply border-t-[3px] border-ink pt-2;
+  }
+  .meta {
+    @apply font-sans text-[12.5px] text-faint;
   }
   .prose-rn p {
-    @apply mb-3 leading-relaxed text-ink-2;
+    @apply mb-4 font-serif text-[18px] leading-[1.6] text-ink-2;
   }
   .prose-rn h2 {
-    @apply mb-2 mt-7 text-[19px] font-bold tracking-tight text-ink;
+    @apply mb-2 mt-8 font-sans text-[19px] font-bold tracking-tight text-ink;
   }
   .prose-rn h3 {
-    @apply mb-1.5 mt-5 text-[16px] font-bold text-ink;
+    @apply mb-1.5 mt-5 font-sans text-[16px] font-bold text-ink;
   }
   .prose-rn ul {
-    @apply mb-3 list-disc space-y-1 pl-5 text-ink-2;
+    @apply mb-4 list-disc space-y-1.5 pl-5 font-serif text-[18px] leading-[1.55] text-ink-2;
   }
   .link {
-    @apply font-medium text-green underline decoration-green/30 hover:decoration-green;
+    @apply font-medium text-green underline decoration-green/40 hover:decoration-green;
   }
+  /* Filter tabs: text with a black underline when selected (no pills). */
   .chip {
-    @apply inline-flex items-center gap-1.5 whitespace-nowrap rounded-full border border-line bg-card px-3 py-1 text-[13px] font-semibold text-ink-2 transition-colors hover:border-line-2 hover:text-ink;
+    @apply inline-flex items-center gap-1.5 whitespace-nowrap border-b-2 border-transparent px-0.5 pb-1.5 pt-1 text-[14px] font-semibold text-muted transition-colors hover:text-ink;
   }
   .chip[aria-current='page'],
+  .chip[aria-current='true'],
   .chip[aria-pressed='true'] {
-    @apply border-ink bg-ink text-paper;
+    @apply border-ink text-ink;
   }
   .scrollbar-none {
     scrollbar-width: none;
@@ -201,28 +184,38 @@
   .scrollbar-none::-webkit-scrollbar {
     display: none;
   }
+  /* Story picture: a fixed-ratio frame, image cropped to fill it. */
+  .pic {
+    @apply relative block overflow-hidden bg-paper-2;
+  }
+  .pic > img {
+    @apply absolute inset-0 h-full w-full object-cover;
+  }
 }
 
-/* Buttons are utilities so they compose with variants (e.g. sm:btn-primary). */
+/* Buttons: rectangles. Primary is solid black, like a newspaper's Subscribe. */
 @utility btn {
-  @apply inline-flex items-center justify-center gap-2 rounded-full px-4 py-2 text-sm font-semibold transition-[background-color,border-color,color,transform] duration-150 active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-60;
+  @apply inline-flex items-center justify-center gap-2 px-4 py-2 text-sm font-semibold transition-[background-color,border-color,color] duration-150 disabled:cursor-not-allowed disabled:opacity-60;
 }
 @utility btn-primary {
+  @apply btn bg-ink text-white hover:bg-[#333];
+}
+@utility btn-accent {
   @apply btn bg-green text-on-green hover:bg-green-2;
 }
 @utility btn-secondary {
-  @apply btn border border-line-2 bg-card text-ink hover:border-ink/30 hover:bg-paper-2;
+  @apply btn border border-ink bg-card text-ink hover:bg-paper-2;
 }
 @utility btn-ghost {
   @apply btn text-ink-2 hover:bg-paper-2;
 }
 @utility btn-danger {
-  @apply btn border border-red/30 bg-card text-red hover:bg-red-soft;
+  @apply btn border border-red bg-card text-red hover:bg-red-soft;
 }
 
 /* ── Motion ─────────────────────────────────────────────────────────────── */
 @keyframes pulse-dot {
-  0% { box-shadow: 0 0 0 0 color-mix(in srgb, var(--color-green) 55%, transparent); }
+  0% { box-shadow: 0 0 0 0 color-mix(in srgb, var(--color-red) 55%, transparent); }
   70% { box-shadow: 0 0 0 7px transparent; }
   100% { box-shadow: 0 0 0 0 transparent; }
 }
@@ -275,7 +268,8 @@
   transform: translateY(-2px);
 }
 .live-dot {
-  @apply inline-block h-2 w-2 rounded-full bg-green;
+  @apply inline-block h-2 w-2 bg-red;
+  border-radius: 9999px !important;
   animation: var(--animate-pulse-dot);
 }
 .rise {
@@ -285,8 +279,7 @@
   transition: transform 180ms var(--ease-out), box-shadow 180ms var(--ease-out), border-color 180ms var(--ease-out);
 }
 .hover-lift:hover {
-  transform: translateY(-1px);
-  box-shadow: var(--shadow-pop);
+  border-color: var(--color-line-2);
 }
 
 @media (prefers-reduced-motion: reduce) {

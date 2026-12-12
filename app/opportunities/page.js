@@ -79,20 +79,20 @@ export default async function OpportunitiesPage({ searchParams }) {
               <button className="btn-primary">Search</button>
             </form>
 
-            <div className="scrollbar-none mb-3 flex gap-2 overflow-x-auto pb-1">
+            <nav className="scrollbar-none mb-3 flex gap-5 overflow-x-auto border-b border-line" aria-label="Status">
               {STATUS_FILTERS.map(([v, label]) => (
-                <Link key={label} href={qs({ status: v })} aria-current={(status || '') === v ? 'true' : undefined} className={`whitespace-nowrap rounded-full border px-3 py-1 text-[13px] font-semibold ${(status || '') === v ? 'border-ink bg-ink text-paper' : 'border-line bg-card text-ink-2 hover:text-green'}`}>
-                  {label} <span className="opacity-60">{countOf(v)}</span>
+                <Link key={label} href={qs({ status: v })} aria-current={(status || '') === v ? 'true' : undefined} className="chip -mb-px">
+                  {label} <span className="font-normal text-faint">{countOf(v)}</span>
                 </Link>
               ))}
-            </div>
+            </nav>
 
             <div className="mb-5 flex flex-wrap items-center gap-2 text-[13px]">
-              <Link href={qs({ india: india ? '' : '1' })} className={`rounded-full border px-3 py-1 font-semibold ${india ? 'border-green bg-green-soft text-green' : 'border-line bg-card text-ink-2'}`}>
-                {india ? '✓ ' : ''}Open to Indian founders
+              <Link href={qs({ india: india ? '' : '1' })} aria-pressed={india ? 'true' : 'false'} className="chip">
+                <span aria-hidden>{india ? '☑' : '☐'}</span> Open to Indian founders
               </Link>
-              <Link href={qs({ kerala: kerala ? '' : '1' })} className={`rounded-full border px-3 py-1 font-semibold ${kerala ? 'border-green bg-green-soft text-green' : 'border-line bg-card text-ink-2'}`}>
-                {kerala ? '✓ ' : ''}Kerala-specific
+              <Link href={qs({ kerala: kerala ? '' : '1' })} aria-pressed={kerala ? 'true' : 'false'} className="chip">
+                <span aria-hidden>{kerala ? '☑' : '☐'}</span> Kerala-specific
               </Link>
               <form action="/opportunities" className="flex items-center gap-2">
                 {status && <input type="hidden" name="status" value={status} />}
@@ -117,7 +117,7 @@ export default async function OpportunitiesPage({ searchParams }) {
             </div>
 
             {items.length ? (
-              <div className="grid gap-4 sm:grid-cols-2">
+              <div className="grid gap-4 sm:grid-cols-2 2xl:grid-cols-3">
                 {items.map((o) => (
                   <OpportunityCard key={o.id} o={o} saved={state.bookmarks.has(`opportunity:${o.id}`)} />
                 ))}

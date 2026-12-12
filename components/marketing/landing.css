@@ -1,0 +1,840 @@
+/*
+ * Front door (components/marketing/Landing.js): the animated first page for
+ * visitors who are not signed in. White page, square corners, no labels on
+ * filled or bordered backgrounds (see docs/research/06-landing-references.md).
+ *
+ * Every animation starts from its finished state: the keyframes only say where
+ * a thing comes from, so with reduced motion (or a browser without scroll-driven
+ * animation) the page simply shows the finished layout.
+ */
+
+@property --lp-n {
+  syntax: '<integer>';
+  inherits: false;
+  initial-value: 0;
+}
+
+.lp {
+  --lp-ease: cubic-bezier(0.2, 0.7, 0.2, 1);
+  --lp-ease-io: cubic-bezier(0.65, 0, 0.35, 1);
+  overflow-x: clip;
+}
+
+/* ── Hero ─────────────────────────────────────────────────────────────── */
+
+/* Giant display type: the masthead face (Playfair Display) in its heaviest weight. */
+.lp-display {
+  font-family: var(--font-playfair), Georgia, serif;
+  font-weight: 900;
+  /* Phones and tablets: the longest line ("Tech news" plus the window, about
+     6.2em) fills the width. Desktop: sized so the standfirst fits beside "miss it.". */
+  font-size: clamp(40px, calc((100vw - 40px) / 6.3), 132px);
+  line-height: 0.92;
+  letter-spacing: -0.03em;
+  color: #121212;
+  text-wrap: nowrap;
+}
+@media (min-width: 1024px) {
+  .lp-display {
+    font-size: clamp(100px, 11.6vw, 152px);
+  }
+}
+.lp-display.lp-last {
+  font-size: clamp(44px, 13vw, 140px);
+}
+.lp-display .lp-line {
+  display: block;
+}
+/* The accent word: italic in the section red. */
+.lp-display .lp-serif {
+  font-family: var(--font-playfair), Georgia, serif;
+  font-style: italic;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+  color: #c0141b;
+}
+
+/* Each word rises out of its own mask, one after another. */
+.lp-mask {
+  display: inline-block;
+  overflow: hidden;
+  vertical-align: top;
+  padding: 0.04em 0.02em 0.1em;
+  margin: -0.04em -0.02em -0.1em;
+}
+.lp-word {
+  display: inline-block;
+  animation: lp-rise-in 1000ms var(--lp-ease) both;
+  animation-delay: calc(120ms + var(--i, 0) * 90ms);
+}
+@keyframes lp-rise-in {
+  from {
+    transform: translateY(108%) rotate(4deg);
+  }
+}
+
+/* A picture window inside the headline. It opens after the words land and
+   shows one section photo after another. */
+.lp-window {
+  position: relative;
+  display: inline-block;
+  width: 1.5em;
+  height: 0.74em;
+  margin: 0 0.12em 0 0.02em;
+  vertical-align: -0.02em;
+  overflow: hidden;
+  background: #f4f4f2;
+  animation: lp-window-open 1100ms var(--lp-ease-io) 650ms both;
+}
+@keyframes lp-window-open {
+  from {
+    width: 0;
+    margin-right: 0;
+  }
+}
+.lp-window img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  opacity: 0;
+  animation: lp-cycle calc(var(--n, 6) * 2.6s) linear infinite both;
+  animation-delay: calc(var(--i, 0) * 2.6s);
+}
+.lp-window img:first-child {
+  opacity: 1;
+}
+@keyframes lp-cycle {
+  0% {
+    opacity: 0;
+    transform: scale(1.12);
+  }
+  4% {
+    opacity: 1;
+  }
+  16.6% {
+    opacity: 1;
+  }
+  21% {
+    opacity: 0;
+    transform: scale(1);
+  }
+  100% {
+    opacity: 0;
+  }
+}
+
+/* Hairline rules that draw themselves from the left. */
+.lp-rule {
+  height: 1px;
+  background: #121212;
+  transform-origin: left center;
+  animation: lp-draw 1200ms var(--lp-ease-io) both;
+  animation-delay: var(--d, 0ms);
+}
+@keyframes lp-draw {
+  from {
+    transform: scaleX(0);
+  }
+}
+
+/* Fade and lift for the smaller hero parts. */
+.lp-fade {
+  animation: lp-fade-up 900ms var(--lp-ease) both;
+  animation-delay: var(--d, 0ms);
+}
+@keyframes lp-fade-up {
+  from {
+    opacity: 0;
+    transform: translateY(14px);
+  }
+}
+
+/* Numbers that count up from zero to the real value from the database. */
+.lp-count {
+  --lp-n: var(--to);
+  counter-reset: lp var(--lp-n);
+  animation: lp-count 1800ms var(--lp-ease) both;
+  animation-delay: var(--d, 700ms);
+  font-variant-numeric: tabular-nums;
+}
+.lp-count::after {
+  content: counter(lp);
+}
+@keyframes lp-count {
+  from {
+    --lp-n: 0;
+  }
+}
+
+/* ── Source names, moving ─────────────────────────────────────────────── */
+
+.lp-marquee {
+  display: flex;
+  overflow: hidden;
+  mask-image: linear-gradient(90deg, transparent, #000 6%, #000 94%, transparent);
+}
+.lp-track {
+  display: flex;
+  flex: none;
+  align-items: center;
+  animation: lp-marquee var(--t, 60s) linear infinite;
+}
+.lp-track[data-reverse] {
+  animation-direction: reverse;
+}
+.lp-marquee:hover .lp-track {
+  animation-play-state: paused;
+}
+@keyframes lp-marquee {
+  to {
+    transform: translateX(-50%);
+  }
+}
+.lp-sep {
+  display: inline-block;
+  width: 0.32em;
+  height: 0.32em;
+  margin: 0 0.75em;
+  background: #c0141b;
+  vertical-align: 0.18em;
+}
+
+/* ── How it works: four small looping diagrams ───────────────────────── */
+
+.lp-stage {
+  position: relative;
+  aspect-ratio: 4 / 3;
+  overflow: hidden;
+  background: #f4f4f2;
+}
+
+/* 1 · Checking: each source gets its tick in turn. */
+.lp-check-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex: 1;
+  border-bottom: 1px solid #e2e2e2;
+}
+.lp-check-row:last-child {
+  border-bottom: 0;
+}
+.lp-tick {
+  display: grid;
+  place-items: center;
+  width: 18px;
+  height: 18px;
+  flex: none;
+  color: #fff;
+  background: #12683f;
+  animation: lp-tick 6s var(--lp-ease) infinite both;
+  animation-delay: calc(var(--i, 0) * 450ms);
+}
+@keyframes lp-tick {
+  0%,
+  8% {
+    transform: scale(0);
+  }
+  14%,
+  88% {
+    transform: scale(1);
+  }
+  96%,
+  100% {
+    transform: scale(0);
+  }
+}
+
+/* 2 · Merging: three reports of the same news slide into one story. */
+.lp-merge-card {
+  position: absolute;
+  left: 12%;
+  right: 12%;
+  top: 30%;
+  height: 34%;
+  padding: 7% 7%;
+  background: #fff;
+  border: 1px solid #c9c9c9;
+  transform: translateY(var(--y, 0));
+  animation: lp-merge 6s var(--lp-ease-io) infinite both;
+}
+@keyframes lp-merge {
+  0%,
+  18% {
+    transform: translateY(calc(var(--y0, 0) * 1%)) rotate(var(--r, 0deg));
+  }
+  45%,
+  88% {
+    transform: translateY(0) rotate(0);
+  }
+  100% {
+    transform: translateY(calc(var(--y0, 0) * 1%)) rotate(var(--r, 0deg));
+  }
+}
+.lp-merge-count {
+  animation: lp-merge-count 6s ease infinite both;
+}
+@keyframes lp-merge-count {
+  0%,
+  42% {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+  52%,
+  88% {
+    opacity: 1;
+    transform: none;
+  }
+  100% {
+    opacity: 0;
+  }
+}
+
+/* Grey placeholder lines: drawings of text, never real headlines. */
+.lp-bar {
+  display: block;
+  height: 7px;
+  background: #c9c9c9;
+}
+.lp-bar.ink {
+  background: #121212;
+}
+
+/* 3 · Ranking: rows swap places, the most important rises to the top. */
+.lp-rank-row {
+  position: absolute;
+  left: 10%;
+  right: 10%;
+  height: 16%;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  transform: translateY(calc(var(--to-row) * 100%));
+  animation: lp-rank 6s var(--lp-ease-io) infinite both;
+}
+@keyframes lp-rank {
+  0%,
+  22% {
+    transform: translateY(calc(var(--from-row) * 100%));
+  }
+  48%,
+  88% {
+    transform: translateY(calc(var(--to-row) * 100%));
+  }
+  100% {
+    transform: translateY(calc(var(--from-row) * 100%));
+  }
+}
+
+/* 4 · Alerting: a notification drops onto a lock screen. */
+.lp-note {
+  position: absolute;
+  left: 9%;
+  right: 9%;
+  top: 22%;
+  padding: 4.5% 5%;
+  background: #fff;
+  border: 1px solid #c9c9c9;
+  box-shadow: 0 12px 28px rgb(0 0 0 / 0.12);
+  animation: lp-note 6s var(--lp-ease) infinite both;
+}
+@keyframes lp-note {
+  0%,
+  16% {
+    opacity: 0;
+    transform: translateY(-120%);
+  }
+  26%,
+  86% {
+    opacity: 1;
+    transform: none;
+  }
+  96%,
+  100% {
+    opacity: 0;
+    transform: translateY(-20%);
+  }
+}
+
+/* ── Features ─────────────────────────────────────────────────────────── */
+
+/* Deadline bars running down. */
+.lp-timer {
+  display: block;
+  height: 4px;
+  background: #121212;
+  transform-origin: left center;
+  animation: lp-timer 7s linear infinite both;
+  animation-delay: calc(var(--i, 0) * -2.1s);
+}
+@keyframes lp-timer {
+  from {
+    transform: scaleX(1);
+  }
+  to {
+    transform: scaleX(0.06);
+  }
+}
+
+/* Alert settings: the choice moves down the list. */
+.lp-choice {
+  animation: lp-choice 7.5s steps(1, end) infinite;
+  animation-delay: calc(var(--i, 0) * 2.5s);
+}
+.lp-choice .lp-box {
+  display: inline-block;
+  width: 15px;
+  height: 15px;
+  border: 1.5px solid #121212;
+  box-shadow: inset 0 0 0 3px #fff;
+}
+@keyframes lp-choice {
+  0% {
+    color: #121212;
+  }
+  33.3%,
+  100% {
+    color: #6e6e6e;
+  }
+}
+.lp-choice .lp-box {
+  animation: lp-choice-box 7.5s steps(1, end) infinite;
+  animation-delay: inherit;
+}
+@keyframes lp-choice-box {
+  0% {
+    background: #121212;
+  }
+  33.3%,
+  100% {
+    background: transparent;
+  }
+}
+
+/* The section photo behind each coverage row. */
+/* The photo being left stays whole under the new one until the wipe ends. */
+.lp-cover-pic {
+  position: absolute;
+  inset: 0;
+  opacity: 0;
+  clip-path: inset(0 0 100% 0);
+  transition:
+    clip-path 0ms 750ms,
+    opacity 0ms 750ms;
+}
+.lp-cover-pic[data-on] {
+  opacity: 1;
+  clip-path: inset(0 0 0 0);
+  transition:
+    clip-path 700ms var(--lp-ease-io),
+    opacity 0ms;
+  z-index: 1;
+}
+.lp-cover-pic img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  transform: scale(1.08);
+  transition: transform 1400ms var(--lp-ease);
+}
+.lp-cover-pic[data-on] img {
+  transform: scale(1);
+}
+.lp-cover-row .lp-cover-title {
+  transition:
+    transform 450ms var(--lp-ease),
+    color 200ms;
+}
+.lp-cover-row[data-on] .lp-cover-title {
+  transform: translateX(0.18em);
+  color: #12683f;
+}
+.lp-cover-row .lp-arrow {
+  opacity: 0;
+  transform: translateX(-8px);
+  transition:
+    opacity 250ms,
+    transform 450ms var(--lp-ease);
+}
+.lp-cover-row[data-on] .lp-arrow {
+  opacity: 1;
+  transform: none;
+}
+
+/* ── Product scene under the hero: real screens in frames ─────────────── */
+
+.lp-frame-bar i {
+  display: block;
+  width: 8px;
+  height: 8px;
+  background: #c9c9c9;
+}
+.lp-float {
+  animation: lp-float 5.5s ease-in-out infinite alternate both;
+  animation-delay: var(--d, 0s);
+}
+@keyframes lp-float {
+  from {
+    transform: translateY(-7px);
+  }
+  to {
+    transform: translateY(7px);
+  }
+}
+.lp-card {
+  background: #fff;
+  border: 1px solid #c9c9c9;
+  box-shadow:
+    0 18px 40px rgb(0 0 0 / 0.14),
+    0 2px 6px rgb(0 0 0 / 0.08);
+}
+
+/* ── Product tour ─────────────────────────────────────────────────────── */
+
+.lp-shot {
+  position: absolute;
+  inset: 0;
+  opacity: 0;
+  transform: scale(1.015);
+  transition:
+    opacity 600ms ease,
+    transform 900ms var(--lp-ease);
+}
+.lp-shot[data-on] {
+  opacity: 1;
+  transform: none;
+}
+.lp-progress {
+  display: block;
+  height: 2px;
+  background: #12683f;
+  transform-origin: left center;
+  animation: lp-progress var(--t, 6s) linear both;
+}
+[data-paused] .lp-progress {
+  animation-play-state: paused;
+}
+@keyframes lp-progress {
+  from {
+    transform: scaleX(0);
+  }
+}
+
+/* ── Feature demos: small looping drawings ────────────────────────────── */
+
+/* In, hold, out: things appear one after another (--at seconds) and leave in the same order. */
+.lp-wave {
+  animation: lp-wave var(--dur, 8s) var(--lp-ease) infinite both;
+  animation-delay: calc(var(--at, 0) * 1s);
+}
+@keyframes lp-wave {
+  0% {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+  6%,
+  70% {
+    opacity: 1;
+    transform: none;
+  }
+  78%,
+  100% {
+    opacity: 0;
+    transform: none;
+  }
+}
+.lp-grow {
+  transform-origin: left center;
+  animation: lp-grow var(--dur, 8s) var(--lp-ease) infinite both;
+  animation-delay: calc(var(--at, 0) * 1s);
+}
+@keyframes lp-grow {
+  0% {
+    transform: scaleX(0);
+  }
+  12%,
+  72% {
+    transform: scaleX(1);
+  }
+  80%,
+  100% {
+    transform: scaleX(0);
+  }
+}
+.lp-rise-bar {
+  transform-origin: bottom center;
+  animation: lp-rise-bar var(--dur, 8s) var(--lp-ease) infinite both;
+  animation-delay: calc(var(--at, 0) * 1s);
+}
+@keyframes lp-rise-bar {
+  0% {
+    transform: scaleY(0);
+  }
+  14%,
+  72% {
+    transform: scaleY(1);
+  }
+  80%,
+  100% {
+    transform: scaleY(0);
+  }
+}
+
+/* Two states in one place: A, then B from --at, back to A at the end. */
+.lp-flip {
+  display: inline-grid;
+}
+.lp-flip > * {
+  grid-area: 1 / 1;
+}
+.lp-flip > :first-child {
+  animation: lp-flip-a var(--dur, 8s) steps(1, end) infinite both;
+  animation-delay: calc(var(--at, 0) * 1s);
+}
+.lp-flip > :last-child {
+  opacity: 0;
+  animation: lp-flip-b var(--dur, 8s) steps(1, end) infinite both;
+  animation-delay: calc(var(--at, 0) * 1s);
+}
+@keyframes lp-flip-a {
+  0% {
+    opacity: 1;
+  }
+  20%,
+  80% {
+    opacity: 0;
+  }
+  85% {
+    opacity: 1;
+  }
+}
+@keyframes lp-flip-b {
+  0% {
+    opacity: 0;
+  }
+  20%,
+  80% {
+    opacity: 1;
+  }
+  85% {
+    opacity: 0;
+  }
+}
+
+/* Three states taking turns (each child carries --i 0, 1, 2). */
+.lp-three {
+  display: grid;
+}
+.lp-three > * {
+  grid-area: 1 / 1;
+  opacity: 0;
+  animation: lp-three 9s ease infinite both;
+  animation-delay: calc(var(--i, 0) * 3s);
+}
+.lp-three > :first-child {
+  opacity: 1;
+}
+@keyframes lp-three {
+  0% {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+  4%,
+  30% {
+    opacity: 1;
+    transform: none;
+  }
+  34%,
+  100% {
+    opacity: 0;
+  }
+}
+
+/* Typing into a box. --len is the number of characters. */
+.lp-type {
+  display: inline-block;
+  overflow: hidden;
+  white-space: nowrap;
+  vertical-align: bottom;
+  width: calc(var(--len, 20) * 1ch);
+  animation: lp-type 8s steps(var(--len, 20), end) infinite both;
+  animation-delay: var(--d, 0s);
+}
+@keyframes lp-type {
+  0%,
+  6% {
+    width: 0;
+  }
+  40%,
+  84% {
+    width: calc(var(--len, 20) * 1ch);
+  }
+  90%,
+  100% {
+    width: 0;
+  }
+}
+.lp-caret {
+  display: inline-block;
+  width: 2px;
+  height: 1.1em;
+  margin-left: 1px;
+  vertical-align: -0.15em;
+  background: #121212;
+  animation: lp-caret 1s steps(1, end) infinite;
+}
+@keyframes lp-caret {
+  50% {
+    opacity: 0;
+  }
+}
+.lp-typed {
+  font-family: ui-monospace, 'SFMono-Regular', Menlo, Consolas, monospace;
+}
+
+/* A square that drops into place and stays. */
+.lp-drop {
+  animation: lp-drop 8s var(--lp-ease) infinite both;
+  animation-delay: var(--d, 0s);
+}
+@keyframes lp-drop {
+  0%,
+  10% {
+    opacity: 0;
+    transform: translateY(-160%) scale(0.8);
+  }
+  24%,
+  82% {
+    opacity: 1;
+    transform: none;
+  }
+  90%,
+  100% {
+    opacity: 0;
+    transform: none;
+  }
+}
+
+/* A line drawn across something (crossing out, underlining). */
+.lp-strike {
+  transform-origin: left center;
+  animation: lp-strike 8s var(--lp-ease-io) infinite both;
+  animation-delay: var(--d, 0s);
+}
+@keyframes lp-strike {
+  0%,
+  22% {
+    transform: scaleX(0);
+  }
+  36%,
+  84% {
+    transform: scaleX(1);
+  }
+  92%,
+  100% {
+    transform: scaleX(0);
+  }
+}
+
+/* A square that pulses red (the day a deadline falls). */
+.lp-pulse {
+  animation: lp-pulse 2s ease-out infinite;
+}
+@keyframes lp-pulse {
+  0% {
+    box-shadow: 0 0 0 0 rgb(192 20 27 / 0.5);
+  }
+  70%,
+  100% {
+    box-shadow: 0 0 0 9px rgb(192 20 27 / 0);
+  }
+}
+
+/* Feature card: lifts a little under the pointer. */
+.lp-feature {
+  transition: transform 300ms var(--lp-ease);
+}
+.lp-feature:hover {
+  transform: translateY(-4px);
+}
+
+/* ── Scroll reveals (browsers with scroll-driven animation) ───────────── */
+
+@supports (animation-timeline: view()) {
+  @media (prefers-reduced-motion: no-preference) {
+    .lp-reveal {
+      animation: lp-reveal linear both;
+      animation-timeline: view();
+      animation-range: entry 0% entry 55%;
+    }
+    .lp-slide-l,
+    .lp-slide-r {
+      animation: lp-slide linear both;
+      animation-timeline: view();
+      animation-range: entry 0% cover 45%;
+    }
+    .lp-scene {
+      animation: lp-scene linear both;
+      animation-timeline: view();
+      animation-range: entry 0% cover 40%;
+    }
+    .lp-slide-l {
+      --x: -18%;
+    }
+    .lp-slide-r {
+      --x: 18%;
+    }
+  }
+}
+@keyframes lp-reveal {
+  from {
+    opacity: 0;
+    transform: translateY(48px);
+  }
+}
+@keyframes lp-scene {
+  from {
+    opacity: 0.4;
+    transform: translateY(70px) scale(0.94);
+  }
+}
+@keyframes lp-slide {
+  from {
+    transform: translateX(var(--x));
+  }
+}
+
+/* ── Reduced motion: show everything finished and still ───────────────── */
+
+@media (prefers-reduced-motion: reduce) {
+  .lp *,
+  .lp *::after {
+    animation: none !important;
+  }
+  .lp-window img:not(:first-child),
+  .lp-three > :not(:first-child),
+  .lp-flip > :last-child {
+    opacity: 0;
+  }
+  .lp-shot {
+    transition: none;
+  }
+  .lp-marquee {
+    mask-image: none;
+  }
+  .lp-track,
+  .lp-track > ul {
+    flex-wrap: wrap;
+    flex-shrink: 1;
+  }
+  .lp-track > [aria-hidden='true'] {
+    display: none;
+  }
+  .lp-cover-pic,
+  .lp-cover-pic img,
+  .lp-cover-row .lp-cover-title {
+    transition: none;
+  }
+}

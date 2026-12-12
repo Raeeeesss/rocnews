@@ -38,26 +38,26 @@ export default function AccountMenu({ name, staff }) {
         onClick={() => setOpen((v) => !v)}
         aria-expanded={open}
         aria-haspopup="menu"
-        className="ml-1 inline-flex h-9 w-9 items-center justify-center rounded-full bg-ink text-sm font-bold text-paper"
+        className="ml-1 inline-flex h-9 w-9 items-center justify-center bg-ink text-sm font-bold text-white"
         aria-label="Account menu"
       >
         {initial}
       </button>
       {open && (
-        <div role="menu" className="card absolute right-0 mt-2 w-60 overflow-hidden p-1.5 text-sm shadow-lg">
+        <div role="menu" className="absolute right-0 mt-2 w-60 overflow-hidden border border-line-2 bg-paper p-1.5 text-sm shadow-(--shadow-pop)">
           <div className="truncate px-3 py-2 text-xs text-muted">{name}</div>
           {LINKS.map((l) => (
-            <Link key={l.href} href={l.href} role="menuitem" onClick={() => setOpen(false)} className="block rounded-lg px-3 py-2 font-medium text-ink-2 hover:bg-paper-2">
+            <Link key={l.href} href={l.href} role="menuitem" onClick={() => setOpen(false)} className="block px-3 py-2 font-medium text-ink-2 hover:bg-paper-2">
               {l.label}
             </Link>
           ))}
           {staff && (
-            <Link href="/admin" role="menuitem" onClick={() => setOpen(false)} className="flex items-center gap-2 rounded-lg px-3 py-2 font-semibold text-green hover:bg-green-soft">
+            <Link href="/admin" role="menuitem" onClick={() => setOpen(false)} className="flex items-center gap-2 px-3 py-2 font-semibold text-green hover:bg-paper-2">
               <Icon name="shield" size={16} /> Admin
             </Link>
           )}
           <form action={signOutAction} className="border-t border-line pt-1.5 mt-1.5">
-            <button type="submit" role="menuitem" className="block w-full rounded-lg px-3 py-2 text-left font-medium text-ink-2 hover:bg-paper-2">
+            <button type="submit" role="menuitem" className="block w-full px-3 py-2 text-left font-medium text-ink-2 hover:bg-paper-2">
               Sign out
             </button>
           </form>

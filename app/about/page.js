@@ -32,7 +32,7 @@ export default function AboutPage() {
         <p>
           RocNews collects headlines and short summaries from publicly offered RSS/Atom feeds, sitemaps and documented public APIs. Our fetcher identifies itself as <code>{BOT_NAME}</code> with the user agent:
         </p>
-        <p><code className="break-all rounded bg-paper-2 px-2 py-1 text-[13px]">{botUserAgent()}</code></p>
+        <p><code className="break-all text-[13px]">{botUserAgent()}</code></p>
         <ul>
           <li>It honours <code>robots.txt</code> for feeds and pages, uses conditional requests (ETag / Last-Modified) and backs off on errors. Where a newsroom publishes a sitemap instead of a feed, each new or edited page is fetched once, for its title, description and date only.</li>
           <li>It stores only the headline, link, publication time and a short excerpt (at most a few hundred characters) — never full article text — and always links back to you.</li>

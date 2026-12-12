@@ -1,54 +1,55 @@
 import Link from 'next/link';
 import Icon from './Icon';
 
-export function PageHeader({ kicker, title, description, children, glyph = null, chips = null }) {
+export function PageHeader({ kicker, title, description, children, chips = null }) {
   return (
     <div className="container-page pt-6 sm:pt-8">
-      {chips && <div className="mb-5">{chips}</div>}
-      <div className="flex flex-wrap items-end justify-between gap-4 border-b border-line pb-5">
-        <div className="flex max-w-3xl items-start gap-3.5">
-          {glyph}
-          <div>
-            {kicker && <div className="kicker mb-1.5">{kicker}</div>}
-            <h1 className="text-[26px] font-bold leading-tight tracking-tight sm:text-[30px]">{title}</h1>
-            {description && <p className="mt-1.5 text-[15px] leading-relaxed text-muted">{description}</p>}
-          </div>
+      <div className="flex flex-wrap items-end justify-between gap-4 border-b border-line pb-4">
+        <div className="max-w-3xl">
+          {kicker && <div className="kicker mb-1.5">{kicker}</div>}
+          <h1 className="headline text-[32px] leading-[1.1] sm:text-[40px]">{title}</h1>
+          {description && <p className="mt-2 text-[15.5px] leading-relaxed text-muted">{description}</p>}
         </div>
         {children}
       </div>
+      {chips && <div className="mt-3">{chips}</div>}
     </div>
   );
 }
 
-export function SectionHeader({ title, href, linkLabel = 'See all', description, icon = null }) {
+/** Section heading on a news page: heavy black rule, title in capitals, "More" link. */
+export function SectionHeader({ title, href, linkLabel = 'More', description }) {
+  // A red title in the masthead face with an arrow, as The Hindu sets "Top News →".
   return (
-    <div className="mb-2 flex items-end justify-between gap-3 border-b border-line pb-2.5">
-      <div className="flex items-center gap-2">
-        {icon && <Icon name={icon} size={17} className="text-green" />}
-        <div>
-          <h2 className="text-[16px] font-bold tracking-tight">{title}</h2>
-          {description && <p className="text-[13px] text-muted">{description}</p>}
-        </div>
+    <div className="mb-4 flex items-end justify-between gap-3 border-b border-line pb-2.5">
+      <div>
+        <h2 className="section-title">
+          {href ? (
+            <Link href={href} className="group inline-flex items-center gap-2 hover:underline decoration-2 underline-offset-4">
+              {title}
+              <Icon name="chevron" size={18} strokeWidth={2.5} className="transition-transform group-hover:translate-x-0.5" />
+            </Link>
+          ) : (
+            title
+          )}
+        </h2>
+        {description && <p className="mt-1.5 text-[13.5px] text-muted">{description}</p>}
       </div>
       {href && (
-        <Link href={href} className="group inline-flex items-center gap-1 whitespace-nowrap text-[13px] font-semibold text-green">
+        <Link href={href} className="whitespace-nowrap pb-0.5 text-[12px] font-bold uppercase tracking-[0.06em] text-ink-2 hover:text-red">
           {linkLabel}
-          <Icon name="arrow-right" size={14} className="transition-transform group-hover:translate-x-0.5" />
         </Link>
       )}
     </div>
   );
 }
 
-export function EmptyState({ title, children, action, icon = 'layers' }) {
+export function EmptyState({ title, children, action }) {
   return (
-    <div className="flex flex-col items-start gap-2 rounded-card border border-dashed border-line-2 p-6">
-      <span className="inline-flex h-9 w-9 items-center justify-center rounded-lg bg-paper-2 text-muted">
-        <Icon name={icon} size={18} />
-      </span>
-      <h3 className="text-[15.5px] font-bold">{title}</h3>
-      {children && <div className="text-[14px] leading-relaxed text-muted">{children}</div>}
-      {action}
+    <div className="flex flex-col items-start gap-2 border-y border-line py-8">
+      <h3 className="headline text-[20px]">{title}</h3>
+      {children && <div className="max-w-xl text-[15px] leading-relaxed text-muted">{children}</div>}
+      {action && <div className="mt-1">{action}</div>}
     </div>
   );
 }
@@ -82,26 +83,27 @@ export function Pagination({ page, hasNext, basePath, params = {} }) {
 }
 
 const NOTICE = {
-  info: { cls: 'border-blue/20 bg-blue-soft text-blue', icon: 'info' },
-  warn: { cls: 'border-amber/30 bg-amber-soft text-amber', icon: 'alert' },
-  ok: { cls: 'border-green/20 bg-green-soft text-green', icon: 'check' },
-  error: { cls: 'border-red/20 bg-red-soft text-red', icon: 'alert' },
+  info: { cls: 'border-ink text-ink-2', icon: 'info' },
+  warn: { cls: 'border-amber text-ink-2', icon: 'alert' },
+  ok: { cls: 'border-green text-ink-2', icon: 'check' },
+  error: { cls: 'border-red text-red', icon: 'alert' },
 };
 
+/** A short notice: a coloured rule on the left, plain text (no filled box). */
 export function Notice({ tone = 'info', children }) {
   const n = NOTICE[tone] || NOTICE.info;
   return (
-    <div role={tone === 'error' ? 'alert' : undefined} className={`flex gap-2.5 rounded-xl border px-4 py-3 text-[13.5px] leading-relaxed ${n.cls}`}>
-      <Icon name={n.icon} size={17} className="mt-0.5" />
+    <div role={tone === 'error' ? 'alert' : undefined} className={`flex gap-2.5 border-l-[3px] py-1 pl-3.5 text-[14px] leading-relaxed ${n.cls}`}>
+      <Icon name={n.icon} size={17} className="mt-0.5 shrink-0" />
       <div className="min-w-0">{children}</div>
     </div>
   );
 }
 
-/** Small "live" indicator: a pulsing dot plus the last update time. */
+/** "Updated 3 min ago" with a small red live dot. */
 export function LiveBadge({ label = 'Live' }) {
   return (
-    <span className="inline-flex items-center gap-2 rounded-full border border-green/25 bg-green-soft px-2.5 py-1 text-[12px] font-semibold text-green">
+    <span className="inline-flex items-center gap-2 text-[12.5px] font-semibold text-ink-2">
       <span className="live-dot" aria-hidden />
       {label}
     </span>

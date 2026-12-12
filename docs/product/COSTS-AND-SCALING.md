@@ -15,22 +15,23 @@ _Prepared 2026-12-11. These are planning estimates, not quotes. Vendor prices ar
 | Vercel Pro | $20/member/month + usage | **Hobby is for non-commercial use**: a monetised RocNews needs Pro |
 | Supabase Pro | $25/month incl. small compute, 8 GB disk, 100k MAU auth | Larger compute add-ons about $15–$410/month |
 | Resend | Free 3,000 emails/month; Pro about $20/month for 50k | Email is optional |
-| Claude Opus 5.5 (`claude-opus-5-5`) | $4 / MTok input, $20 / MTok output, $0.20 / MTok cache reads | Model configurable via `ANTHROPIC_MODEL` |
+| Google Gemini 4 Hydrogen (`gemini-4-hydrogen`, the AI in use) | Free tier: $0 with daily limits (Google may use the content to improve its products). Paid: $1.50 / MTok input, $7.50 / MTok output | Model configurable via `GEMINI_MODEL`; prices from aistudio.google.com/docs/pricing, Dec 2026 |
+| Claude Opus 5.5 (`claude-opus-5-5`, alternative) | $4 / MTok input, $20 / MTok output, $0.20 / MTok cache reads | `AI_PROVIDER=anthropic`; model via `ANTHROPIC_MODEL` |
 | Dodo Payments | 4% + $0.40 per payment, +0.5% subscriptions, +1.5% non-US cards; $1 per refund | Merchant of record; see MONETISATION.md |
 | Web push (VAPID) | Free (browser push services) | No vendor account needed |
 | Domain | about $10–20/year | |
 
 ## 3. AI cost model (the variable that matters most)
 
-| Feature | Tokens per call (estimate) | Cost per call | Volume control |
+Prices are Gemini 4 Hydrogen on the paid tier ($1.50 / MTok in, $7.50 / MTok out, thinking billed as output). On the free tier the cost is $0 but Google allows only 20 requests a day for this model (seen 2026-12-12); after that, explainers wait for the next day and stories keep the publishers' summaries.
+
+| Feature | Tokens per call (estimate) | Cost per call (paid tier) | Volume control |
 |---|---|---|---|
-| Story enrichment | about 2.5k in (system prompt cached) + about 1.2k out incl. adaptive thinking | **about $0.03** | `AI_ENRICH_LIMIT` per 30-min run: 20 → up to 960/day (about $29/day); **5 → up to 240/day (about $7/day ≈ $220/month)** |
-| Ask RocNews | about 5k in (12 retrieved sources) + about 1.5k out | **about $0.05** | Rate limits: 8/h anonymous, 30/h signed in |
+| Story explainer | about 10k in (feed summaries plus up to 3 article texts) + about 5k out incl. thinking | **about $0.05** | `AI_ENRICH_LIMIT` per 5-minute run (default 12); in practice limited by new stories, about 300–400 a day → **about $15–20/day** if every story gets one |
+| Ask RocNews | about 5k in (12 retrieved sources) + about 3k out incl. thinking | **about $0.03** | Rate limits: 8/h anonymous, 30/h signed in |
 | Daily brief | No AI call today (deterministic) | $0 | — |
 
-Levers before changing models: the Batch API (about 50% off) for enrichment, which isn't urgent; enriching only stories above an importance threshold;
-caching answers to repeated Ask questions; a daily Ask quota on the free tier. Moving Ask or enrichment to a cheaper model is the owner's
-call: quality should be measured on real questions first.
+These are estimates from typical prompt sizes, not measured bills: check real usage in Google AI Studio after the first day with a key. Levers: lower `AI_ENRICH_LIMIT`, explain only stories above an importance threshold, a cheaper Gemini Flash model via `GEMINI_MODEL`, or caching answers to repeated Ask questions. Changing the model is the owner's call: measure quality on real stories first.
 
 ## 4. Scenarios (monthly, USD, order of magnitude)
 

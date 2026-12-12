@@ -14,8 +14,8 @@ export function SubmitButton({ children, pendingLabel = 'Saving…', className =
 
 export function FormMessage({ state }) {
   if (!state) return null;
-  if (state.error) return <p role="alert" className="rounded-lg bg-red-soft px-3 py-2 text-[13.5px] font-medium text-red">{state.error}</p>;
-  if (state.message) return <p role="status" className="rounded-lg bg-green-soft px-3 py-2 text-[13.5px] font-medium text-green">{state.message}</p>;
+  if (state.error) return <p role="alert" className="border-l-[3px] border-red py-1 pl-3 text-[14px] font-medium text-red">{state.error}</p>;
+  if (state.message) return <p role="status" className="border-l-[3px] border-green py-1 pl-3 text-[14px] font-medium text-green">{state.message}</p>;
   return null;
 }
 

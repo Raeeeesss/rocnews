@@ -25,12 +25,12 @@ export default async function TopicsPage({ searchParams }) {
   return (
     <>
       <PageHeader kicker="Follow" title={only === 'company' ? 'Companies' : 'Topics & companies'} description="Open any page to see its latest verified stories and follow it for alerts.">
-        <div className="flex flex-wrap gap-2">
-          <Link href="/topics" className={`rounded-full border px-3 py-1 text-[13px] font-semibold ${!only ? 'border-ink bg-ink text-paper' : 'border-line bg-card'}`}>All</Link>
+        <nav className="flex flex-wrap gap-x-5" aria-label="Kind">
+          <Link href="/topics" aria-current={!only ? 'page' : undefined} className="chip">All</Link>
           {GROUPS.map(([k, l]) => (
-            <Link key={k} href={`/topics?kind=${k}`} className={`rounded-full border px-3 py-1 text-[13px] font-semibold ${only === k ? 'border-ink bg-ink text-paper' : 'border-line bg-card'}`}>{l}</Link>
+            <Link key={k} href={`/topics?kind=${k}`} aria-current={only === k ? 'page' : undefined} className="chip">{l}</Link>
           ))}
-        </div>
+        </nav>
       </PageHeader>
       <div className="container-page space-y-8 py-6">
         {GROUPS.filter(([k]) => !only || k === only).map(([kind, label]) => {
@@ -39,12 +39,12 @@ export default async function TopicsPage({ searchParams }) {
           return (
             <section key={kind}>
               <SectionHeader title={label} />
-              <ul className="grid gap-2 sm:grid-cols-2 lg:grid-cols-4">
+              <ul className="grid gap-x-8 sm:grid-cols-2 lg:grid-cols-4">
                 {list.map((e) => (
                   <li key={e.id}>
-                    <Link href={`/topics/${e.slug}`} className="card flex items-center justify-between gap-2 px-3 py-2.5 hover:border-green/40">
-                      <span className="truncate text-[14px] font-semibold">{e.name}</span>
-                      {e.recent > 0 && <span className="shrink-0 rounded-full bg-paper-2 px-2 text-[11.5px] font-semibold text-muted">{e.recent}</span>}
+                    <Link href={`/topics/${e.slug}`} className="group flex items-baseline justify-between gap-2 border-b border-line py-2.5">
+                      <span className="truncate font-serif text-[16.5px] font-semibold group-hover:underline">{e.name}</span>
+                      {e.recent > 0 && <span className="shrink-0 text-[12px] text-faint">{e.recent} new</span>}
                     </Link>
                   </li>
                 ))}

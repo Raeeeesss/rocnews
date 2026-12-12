@@ -19,7 +19,7 @@ function Cite({ ids, sources }) {
       {ids.map((n) => {
         const s = sources.find((x) => x.n === n);
         return s ? (
-          <a key={n} href={`#src-${n}`} title={s.title} className="rounded bg-green-soft px-1 font-bold text-green hover:bg-green hover:text-white">
+          <a key={n} href={`#src-${n}`} title={s.title} className="px-0.5 font-bold text-green underline-offset-2 hover:underline">
             {n}
           </a>
         ) : null;
@@ -105,7 +105,7 @@ export default function AskClient({ initialQuestion = '', aiAvailable }) {
                 setQuestion(q);
                 ask(q);
               }}
-              className="rounded-full border border-line bg-card px-3 py-1.5 text-left text-[13px] font-medium text-ink-2 hover:border-green/40 hover:text-green"
+              className="py-1 text-left text-[14px] font-semibold text-ink underline decoration-line-2 underline-offset-4 hover:decoration-ink"
             >
               {q}
             </button>
@@ -118,7 +118,7 @@ export default function AskClient({ initialQuestion = '', aiAvailable }) {
           Searching verified RocNews sources{aiAvailable ? ' and writing a cited answer' : ''}…
         </div>
       )}
-      {error && <p role="alert" className="rounded-lg bg-red-soft px-4 py-3 text-[14px] font-medium text-red">{error}</p>}
+      {error && <p role="alert" className="border-l-[3px] border-red py-1 pl-3.5 text-[14px] font-medium text-red">{error}</p>}
 
       {result && (
         <div className="space-y-6">
@@ -128,7 +128,7 @@ export default function AskClient({ initialQuestion = '', aiAvailable }) {
               <p className="mt-1 text-[14px] text-muted">We only answer from verified RocNews data, so we will not guess. Try rephrasing, widening the time frame, or search instead.</p>
             </div>
           )}
-          {result.aiError && <p className="rounded-lg bg-amber-soft px-4 py-3 text-[13.5px] text-amber">{result.aiError}</p>}
+          {result.aiError && <p className="border-l-[3px] border-amber py-1 pl-3.5 text-[13.5px] text-ink-2">{result.aiError}</p>}
           {a && (
             <div className="card space-y-5 p-5">
               <div>

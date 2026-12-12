@@ -118,7 +118,7 @@ export default function PushToggle() {
   }
 
   if (base === 'loading' || (base === 'ready' && subscribed === null)) {
-    return <div className="h-10 w-56 animate-pulse rounded-full bg-paper-2" aria-hidden />;
+    return <div className="h-10 w-56 animate-pulse bg-paper-2" aria-hidden />;
   }
   if (base !== 'ready') {
     return (
@@ -132,7 +132,7 @@ export default function PushToggle() {
     <div className="space-y-2.5">
       {subscribed ? (
         <div className="flex flex-wrap items-center gap-2">
-          <span className="inline-flex items-center gap-1.5 rounded-full bg-green-soft px-3 py-1.5 text-[13px] font-semibold text-green">
+          <span className="inline-flex items-center gap-1.5 pr-2 text-[13px] font-bold uppercase tracking-[0.05em] text-green">
             <Icon name="check" size={15} /> On for this device
           </span>
           <button type="button" onClick={test} disabled={busy} className="btn-secondary h-9">

@@ -13,14 +13,14 @@ import { Notice, PageHeader } from '@/components/ui/Primitives';
 export const metadata = { title: 'Billing', robots: { index: false } };
 
 const STATUS = {
-  active: { label: 'Active', tone: 'bg-green-soft text-green' },
+  active: { label: 'Active', tone: 'text-green' },
   pending: { label: 'Waiting for payment', tone: 'bg-blue-soft text-blue' },
-  past_due: { label: 'Payment overdue', tone: 'bg-amber-soft text-amber' },
-  on_hold: { label: 'On hold', tone: 'bg-amber-soft text-amber' },
-  paused: { label: 'Paused', tone: 'bg-paper-2 text-ink-2' },
-  cancelled: { label: 'Cancelled', tone: 'bg-paper-2 text-ink-2' },
-  failed: { label: 'Payment failed', tone: 'bg-red-soft text-red' },
-  expired: { label: 'Ended', tone: 'bg-paper-2 text-muted' },
+  past_due: { label: 'Payment overdue', tone: 'text-amber' },
+  on_hold: { label: 'On hold', tone: 'text-amber' },
+  paused: { label: 'Paused', tone: 'text-ink-2' },
+  cancelled: { label: 'Cancelled', tone: 'text-ink-2' },
+  failed: { label: 'Payment failed', tone: 'text-red' },
+  expired: { label: 'Ended', tone: 'text-muted' },
 };
 
 function periodLine(sub) {
@@ -42,7 +42,7 @@ export default async function BillingPage({ searchParams }) {
   const covered = Boolean(sub && grantsAccess(sub.status, sub.current_period_end));
   const staff = user.role === 'editor' || user.role === 'admin';
   const next = sp?.next ? safeNext(String(sp.next)) : null;
-  const status = sub ? STATUS[sub.status] || { label: sub.status, tone: 'bg-paper-2 text-ink-2' } : null;
+  const status = sub ? STATUS[sub.status] || { label: sub.status, tone: 'text-ink-2' } : null;
 
   return (
     <>
@@ -67,7 +67,7 @@ export default async function BillingPage({ searchParams }) {
                   )}
                 </div>
               </div>
-              <span className={`rounded-full px-3 py-1 text-[12px] font-bold ${status.tone}`}>{status.label}</span>
+              <span className={`text-[12px] font-bold uppercase tracking-[0.06em] ${status.tone}`}>{status.label}</span>
             </div>
             {periodLine(sub) && <p className="mt-3 text-[14.5px] text-ink-2">{periodLine(sub)}</p>}
             <div className="mt-5 flex flex-wrap items-center gap-3">

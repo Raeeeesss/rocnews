@@ -5,19 +5,19 @@ import BookmarkButton from '@/components/actions/BookmarkButton';
 import Icon from '@/components/ui/Icon';
 
 const TONES = {
-  open: 'bg-green-soft text-green',
-  urgent: 'bg-red-soft text-red',
-  warn: 'bg-amber-soft text-amber',
-  info: 'bg-blue-soft text-blue',
-  muted: 'bg-paper-2 text-ink-2',
-  closed: 'bg-paper-2 text-muted line-through decoration-1',
-  unknown: 'bg-paper-2 text-muted',
+  open: 'text-green',
+  urgent: 'text-red',
+  warn: 'text-amber',
+  info: 'text-blue',
+  muted: 'text-ink-2',
+  closed: 'text-muted line-through decoration-1',
+  unknown: 'text-muted',
 };
 
 export function StatusPill({ status, large = false }) {
   const m = STATUS_META[status] || STATUS_META.UNKNOWN;
   return (
-    <span title={m.help} className={`inline-flex items-center rounded-full font-bold uppercase tracking-wide ${large ? 'px-3 py-1 text-[12px]' : 'px-2 py-0.5 text-[10.5px]'} ${TONES[m.tone]}`}>
+    <span title={m.help} className={`inline-flex items-center font-bold uppercase tracking-[0.06em] ${large ? 'text-[13px]' : 'text-[11.5px]'} ${TONES[m.tone]}`}>
       {m.label}
     </span>
   );
@@ -37,17 +37,18 @@ export function DeadlineText({ at, label, compact = false }) {
 
 export default function OpportunityCard({ o, saved = false }) {
   return (
-    <article className="card hover-lift flex h-full flex-col p-4">
+    <article className="flex h-full flex-col border-t-[3px] border-ink pt-3">
       <div className="flex items-start justify-between gap-2">
-        <div className="flex flex-wrap items-center gap-1.5">
+        <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5">
           <StatusPill status={o.status} />
-          <span className="rounded-full bg-paper-2 px-2 py-0.5 text-[11px] font-semibold text-ink-2">{TYPE_LABELS[o.type] || o.type}</span>
-          {o.is_sponsored && <span className="rounded-full border border-amber/40 px-2 py-0.5 text-[11px] font-semibold text-amber">Sponsored</span>}
+          <span className="text-line-2" aria-hidden>|</span>
+          <span className="text-[11.5px] font-bold uppercase tracking-[0.06em] text-muted">{TYPE_LABELS[o.type] || o.type}</span>
+          {o.is_sponsored && <span className="text-[11.5px] font-bold uppercase tracking-[0.06em] text-amber">Sponsored</span>}
         </div>
         <BookmarkButton itemType="opportunity" itemId={o.id} initialSaved={saved} compact />
       </div>
-      <h3 className="mt-2 text-[16.5px] font-bold leading-snug">
-        <Link href={`/opportunities/${o.slug}`} className="hover:text-green">
+      <h3 className="headline mt-1.5 text-[19px] leading-snug">
+        <Link href={`/opportunities/${o.slug}`} className="hover:underline">
           {o.name}
         </Link>
       </h3>

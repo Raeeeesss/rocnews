@@ -12,11 +12,11 @@ export const FAQ = [
 export default function Faq({ items = FAQ, title = 'Questions' }) {
   return (
     <div>
-      <h2 className="text-[22px] font-bold tracking-tight">{title}</h2>
-      <dl className="mt-4 divide-y divide-line border-y border-line">
+      <h2 className="border-t-[3px] border-ink pt-3 text-[15px] font-extrabold uppercase tracking-[0.05em]">{title}</h2>
+      <dl className="mt-2 divide-y divide-line border-b border-line">
         {items.map(([q, a]) => (
           <div key={q} className="py-4">
-            <dt className="text-[15.5px] font-semibold">{q}</dt>
+            <dt className="headline text-[18px]">{q}</dt>
             <dd className="mt-1 text-[14.5px] leading-relaxed text-muted">{a}</dd>
           </div>
         ))}

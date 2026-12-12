@@ -15,13 +15,11 @@ const NOTIFY = NOTIFY_OPTIONS;
 
 function Chips({ name, options, selected }) {
   return (
-    <div className="flex flex-wrap gap-2">
+    <div className="grid gap-x-6 gap-y-1 sm:grid-cols-2 lg:grid-cols-3">
       {options.map(([v, l]) => (
-        <label key={v} className="cursor-pointer">
-          <input type="checkbox" name={name} value={v} defaultChecked={selected.includes(v)} className="peer sr-only" />
-          <span className="inline-block rounded-full border border-line-2 bg-card px-3 py-1.5 text-[13px] font-semibold text-ink-2 transition-colors peer-checked:border-green peer-checked:bg-green-soft peer-checked:text-green peer-focus-visible:ring-2 peer-focus-visible:ring-green/30">
-            {l}
-          </span>
+        <label key={v} className="flex cursor-pointer items-center gap-2.5 py-1.5 text-[14.5px] text-ink">
+          <input type="checkbox" name={name} value={v} defaultChecked={selected.includes(v)} className="h-4 w-4 shrink-0 accent-green" />
+          {l}
         </label>
       ))}
     </div>

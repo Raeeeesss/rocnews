@@ -1,6 +1,6 @@
 import Link from 'next/link';
 import { dashboardStats } from '@/lib/data/admin';
-import { aiEnabled, emailEnabled } from '@/lib/env';
+import { aiEnabled, aiProviderName, emailEnabled } from '@/lib/env';
 import { timeAgo } from '@/lib/format';
 
 export const metadata = { title: 'Dashboard' };
@@ -18,7 +18,7 @@ function Stat({ label, value, href, tone }) {
 export default async function AdminDashboard() {
   const s = await dashboardStats();
   const integrations = [
-    ['AI summaries & Ask (Anthropic)', aiEnabled()],
+    [`AI summaries & Ask (${aiProviderName()})`, aiEnabled()],
     ['Email digests (Resend)', emailEnabled()],
     ['GitHub API token (higher rate limit)', Boolean(process.env.GITHUB_TOKEN)],
   ];

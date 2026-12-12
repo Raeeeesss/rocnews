@@ -53,6 +53,8 @@ _Prepared 2026-12-10. **Verified** = checked directly by us on that date (HTTP f
 
 ## 5. AI: Anthropic Claude
 
+> **Changed 2026-12-12:** the owner chose Google Gemini as the AI in use (`GEMINI_API_KEY`, default model `gemini-4-hydrogen`, $1.50 / $7.50 per MTok on the paid tier, free tier with daily limits where Google may use the content to improve its products; source aistudio.google.com/docs/models and /docs/pricing, read 2026-12-12). The Claude path below stays available with `AI_PROVIDER=anthropic`.
+
 | Model | Input $/MTok | Output $/MTok | Role |
 |---|---|---|---|
 | `claude-opus-5-5` (default) | $4.00 | $20.00 | Story synthesis, Ask RocNews, opportunity extraction, daily brief "what to watch" |
@@ -74,5 +76,5 @@ Cost controls: deterministic fallbacks for every AI feature; enrichment limited 
 - Every story shows the publisher name, original URL, publication date and a short excerpt (at most about 300 characters).
 - No full-text storage. Raw items store title, link, date, a snippet (at most 600 characters) and minimal metadata.
 - arXiv attribution line on research pages; football-data.org attribution wherever its data appears.
-- Publisher images are **not** hotlinked by default (`SHOW_PUBLISHER_IMAGES=false`) to avoid image-rights issues.
+- Publisher images are **not** shown by default (`SHOW_PUBLISHER_IMAGES=false`); stories show a credited, freely licensed topic photo instead. The owner can switch publisher pictures on (see SECURITY.md §3).
 - robots.txt is honoured for every fetched host (RocNewsBot user agent, cached per host).

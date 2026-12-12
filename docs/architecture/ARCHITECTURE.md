@@ -58,7 +58,7 @@ flowchart LR
 | `access` | Who may read: paywall switch, subscription grants, device check. Pages call `requireReader`, APIs `readerAccessForApi` | `requireReader`, `readingAccess`, `readerAccessForApi` |
 | `billing` | Dodo Payments client, plans, checkout and portal links, signed webhook handling, access rules per subscription status | `grantsAccess`, `availablePlans`, `verifyWebhook`, `handleWebhook` |
 | `push` | Web Push (VAPID) delivery and the alert job: picks what each reader should be told, groups it into one push, removes dead endpoints | `pushToUser`, `runPushAlerts`, `composePush` |
-| `ingestion` | Fetch (robots.txt, ETag, backoff) → parse → normalise → dedupe (canonical URL hash) → classify → entities → cluster → score → publish rules | `runIngest`, `ingestSource`, `classify`, `scoreStory` |
+| `ingestion` | Fetch (robots.txt, ETag, backoff) → parse → normalise → dedupe (canonical URL hash) → classify → entities → cluster → score → publish rules; story pictures (feed image, then article og:image) | `runIngest`, `ingestSource`, `classify`, `scoreStory`, `runImageLookup` |
 | `opportunities` | Status computed at read time (`effectiveStatus` ≡ SQL `opportunity_effective_status`), candidate extraction from news, official-page change monitoring, deadline reminders | `effectiveStatus`, `extractOpportunitySignals` |
 | `ai` | Claude calls with structured (zod) output, refusal fallback, prompt-injection hardening, citation validation; every feature has a deterministic fallback | `generateStructured`, `askRocNews`, `runEnrichment` |
 | `ask` | Intent parsing + retrieval over RocNews data only (works without AI) | `parseIntent`, `retrieve` |
@@ -83,10 +83,11 @@ Each job takes a row lock in `job_locks` (`locked_until`), so overlapping trigge
 
 | Job | Interval | What it does |
 |---|---|---|
-| `ingest` | 5 min | Fetch due sources, create/cluster stories, discoveries, opportunity candidates |
+| `ingest` | 5 min | Fetch due sources, create/cluster stories, discoveries, opportunity candidates (keeps each feed item's picture) |
+| `images` | 10 min | For recent stories without a picture, read the best source's article page (robots.txt honoured, first 400 KB) and store its og:image/twitter:image; retire generic banners |
 | `notifications` | 5 min | Keyword, act-now, followed-entity, launch and breaking notifications |
 | `push` | 5 min | Send at most one grouped push per reader per run (skipped without VAPID keys) |
-| `enrich` | 30 min | AI synthesis for top stories (skipped without `ANTHROPIC_API_KEY`) |
+| `enrich` | 30 min | AI synthesis for top stories (skipped without `GEMINI_API_KEY` or `ANTHROPIC_API_KEY`) |
 | `opportunity_status` | 60 min | Record status transitions (computed status vs last recorded) |
 | `daily_brief` | 120 min | Build today's brief once per edition |
 | `email_digest` | 60 min | Daily digest at 01–02 UTC (skipped without `RESEND_API_KEY`) |
@@ -96,7 +97,9 @@ Each job takes a row lock in `job_locks` (`locked_until`), so overlapping trigge
 
 Intervals are the minimum gap between runs; a job only runs as often as `tick` is called. Triggers: Supabase pg_cron every 5 minutes
 (SQL in `docs/operations/BILLING-AND-ALERTS.md`) or Vercel Pro cron, GitHub Actions every 15 minutes (`.github/workflows/jobs.yml`),
-plus Vercel Cron daily as a fallback (Vercel Hobby only allows daily crons). The CLI `npm run jobs:run -- tick` runs jobs locally.
+plus Vercel Cron daily as a fallback (Vercel Hobby only allows daily crons). On a server that stays running (your own computer, a VPS,
+Docker), `RUN_SCHEDULER=true` starts a built-in timer (`instrumentation.js` → `lib/jobs/scheduler.js`) that runs the same due-jobs check
+every minute; it refuses to start on Vercel, whose functions sleep between requests. The CLI `npm run jobs:run -- tick` runs jobs once by hand.
 
 ## 5. Trust & safety design
 

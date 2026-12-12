@@ -19,7 +19,9 @@
     "db:migrate": "node scripts/migrate.mjs",
     "db:seed": "node scripts/seed.mjs",
     "jobs:run": "node scripts/run-job.mjs",
-    "admin:grant": "node scripts/grant-role.mjs"
+    "admin:grant": "node scripts/grant-role.mjs",
+    "logos:fetch": "node scripts/fetch-source-logos.mjs",
+    "screens:capture": "node scripts/capture-screens.mjs"
   },
   "dependencies": {
     "@anthropic-ai/sdk": "^1.19.0",

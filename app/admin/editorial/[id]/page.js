@@ -2,11 +2,14 @@ import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import { z } from 'zod';
 import { getStoryForEdit } from '@/lib/data/admin';
-import { editStory, mergeStory } from '@/app/actions/admin';
+import { editStory, mergeStory, setStoryImage } from '@/app/actions/admin';
 import { CATEGORY_LABELS } from '@/lib/sections';
 import { formatDateTime } from '@/lib/format';
 import { StoryStatusButtons } from '@/components/admin/AdminButtons';
 import { ActionForm, SubmitButton } from '@/components/ui/Forms';
+import StoryImage from '@/components/news/StoryImage';
+import { storyImage } from '@/lib/story-image';
+import { showPublisherImages } from '@/lib/env';
 
 export const metadata = { title: 'Edit story' };
 
@@ -25,6 +28,9 @@ export default async function EditStoryPage({ params }) {
   if (!z.uuid().safeParse(id).success) notFound();
   const s = await getStoryForEdit(id);
   if (!s) notFound();
+  const img = storyImage(s);
+  const KIND = { feed: 'from the publisher’s feed', page: 'from the publisher’s article page', editor: 'set by an editor' };
+  const hiddenPublisher = s.image_url && s.image_kind !== 'editor' && !showPublisherImages();
   return (
     <div className="grid gap-8 lg:grid-cols-[minmax(0,1fr)_340px]">
       <div className="space-y-4">
@@ -55,6 +61,41 @@ export default async function EditStoryPage({ params }) {
       </div>
       <aside className="space-y-6">
         <section className="card p-4">
+          <h2 className="mb-2 text-[14.5px] font-bold">Picture</h2>
+          <StoryImage key={img.src} src={img.src} fallback={img.fallback} ratio="16 / 9" />
+          <p className="mt-2 text-[12px] leading-snug text-muted">
+            {img.representative ? 'Showing a representative topic photo.' : `Showing a picture ${KIND[s.image_kind] || ''}.`} {img.credit}
+            {hiddenPublisher && (
+              <>
+                {' '}
+                A publisher picture was found ({KIND[s.image_kind]}) but publisher pictures are switched off (SHOW_PUBLISHER_IMAGES).{' '}
+                <a href={s.image_url} target="_blank" rel="noopener noreferrer nofollow" className="underline">See it</a>.
+              </>
+            )}
+          </p>
+          <ActionForm action={setStoryImage.bind(null, s.id)} className="mt-3 space-y-2">
+            <input type="hidden" name="intent" value="set" />
+            <label className="flex flex-col gap-1 text-[13px]">Picture address (https://…)
+              <input name="image_url" type="url" defaultValue={s.image_kind === 'editor' ? s.image_url : ''} placeholder="https://…/photo.jpg" required />
+            </label>
+            <label className="flex flex-col gap-1 text-[13px]">Credit
+              <input name="image_credit" defaultValue={s.image_kind === 'editor' ? s.image_credit || '' : ''} maxLength={120} placeholder="Apple / Photo: Jane Doe, CC BY 4.0" required />
+            </label>
+            <SubmitButton className="btn-primary w-full" pendingLabel="Saving…">Use this picture</SubmitButton>
+          </ActionForm>
+          <div className="mt-2 space-y-2">
+            <ActionForm action={setStoryImage.bind(null, s.id)} className="space-y-1">
+              <input type="hidden" name="intent" value="lookup" />
+              <SubmitButton className="btn-secondary w-full text-[12.5px]" pendingLabel="Looking…">Find picture again</SubmitButton>
+            </ActionForm>
+            <ActionForm action={setStoryImage.bind(null, s.id)} className="space-y-1">
+              <input type="hidden" name="intent" value="remove" />
+              <SubmitButton className="btn-ghost w-full text-[12.5px]" pendingLabel="Removing…">Remove picture</SubmitButton>
+            </ActionForm>
+          </div>
+          <p className="mt-2 text-[11.5px] leading-snug text-muted">Only use a picture you have the right to use, and credit its owner.</p>
+        </section>
+        <section className="card p-4">
           <h2 className="mb-2 text-[14.5px] font-bold">Sources ({s.sources.length})</h2>
           <ul className="space-y-2 text-[13px]">
             {s.sources.map((src) => (
@@ -76,7 +117,7 @@ export default async function EditStoryPage({ params }) {
         {s.score_breakdown?.reasons && (
           <section className="text-[12.5px] text-muted">
             <h2 className="mb-1 font-bold text-ink-2">Score breakdown</h2>
-            <pre className="whitespace-pre-wrap break-words rounded-lg bg-paper-2 p-3 text-[11.5px]">{JSON.stringify(s.score_breakdown, null, 2)}</pre>
+            <pre className="whitespace-pre-wrap break-words bg-paper-2 p-3 text-[11.5px]">{JSON.stringify(s.score_breakdown, null, 2)}</pre>
           </section>
         )}
       </aside>
