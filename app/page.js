@@ -20,6 +20,7 @@ import DiscoveryCard from '@/components/discoveries/DiscoveryCard';
 import Landing from '@/components/marketing/Landing';
 import { EmptyState, LiveBadge, SectionHeader } from '@/components/ui/Primitives';
 import Icon from '@/components/ui/Icon';
+import { hasPicture, pictureFirst } from '@/lib/story-image';
 
 export const metadata = { alternates: { canonical: '/' } };
 
@@ -39,7 +40,7 @@ export default async function HomePage() {
     ]);
     const openProgrammes = programmes.filter((r) => OPEN_STATUSES.includes(r.status)).reduce((n, r) => n + r.n, 0);
     // Today's real front page: headlines and pictures; reading a story needs an account.
-    const [lead, ...rest] = top;
+    const [lead, ...rest] = pictureFirst(top);
     const front = { lead, left: rest.slice(0, 5), under: rest.slice(5, 11), latest };
     return <Landing stats={stats} publishers={publishers} openProgrammes={openProgrammes} plans={availablePlans()} paywall={paywallEnabled()} front={front} />;
   }
@@ -77,12 +78,14 @@ export default async function HomePage() {
     discoveryIds: tools.map((d) => d.id),
   });
   const saved = (type, id) => state.bookmarks.has(`${type}:${id}`);
-  // Front: lead in the centre, five down the left, six under the lead; then a row of four pictures.
-  const [lead, ...rest] = sections.top;
+  // Front: lead in the centre (a story with its own picture), five down the left, six under
+  // the lead; then a row of four pictures (the next stories that have one).
+  const [lead, ...rest] = pictureFirst(sections.top);
   const left = rest.slice(0, 5);
   const under = rest.slice(5, 11);
-  const row = rest.slice(11, 15);
-  const more = rest.slice(15);
+  const after = rest.slice(11);
+  const row = [...after.filter(hasPicture), ...after.filter((s) => !hasPicture(s))].slice(0, 4);
+  const more = after.filter((s) => !row.includes(s));
   const plans = availablePlans();
   const showSubscribe = plans.length > 0 && !['subscribed', 'staff'].includes(membership?.reason);
 

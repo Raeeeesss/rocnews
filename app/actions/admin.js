@@ -7,6 +7,7 @@ import { getCurrentUser, isStaff } from '@/lib/auth';
 import { getSql } from '@/lib/db';
 import { JOBS, runJob } from '@/lib/jobs/registry';
 import { MANUAL_STATUSES } from '@/lib/opportunities/status';
+import { retireImage } from '@/lib/ingestion/images';
 import { relookupStoryImage } from '@/lib/ingestion/page-images';
 import { upsertRegistry } from '@/lib/sources/registry-sync';
 import { slugify } from '@/lib/text';
@@ -130,7 +131,7 @@ export async function editStory(storyId, _prev, formData) {
 /**
  * A story's picture (Admin → Editorial). intent:
  *  set    — use the picture at an https URL, with a credit (an editor's choice always shows)
- *  remove — show the representative topic photo and stop looking for a picture
+ *  remove — show no picture and stop looking for one
  *  lookup — look on the publisher's article page again now
  */
 export async function setStoryImage(storyId, _prev, formData) {
@@ -149,12 +150,14 @@ export async function setStoryImage(storyId, _prev, formData) {
     await sql`update stories set image_url = ${url}, image_credit = ${credit}, image_kind = 'editor', image_tier = 1, image_checked_at = now() where id = ${storyId}`;
     message = 'Picture saved. It shows on the story everywhere.';
   } else if (intent === 'remove') {
+    // A removed picture is not used on any other story either.
+    if (story.image_url) await retireImage(sql, story.image_url, { fromStories: false });
     await sql`update stories set image_url = null, image_credit = null, image_kind = null, image_tier = null, image_checked_at = now() where id = ${storyId}`;
-    message = 'Picture removed. The story now shows a representative topic photo.';
+    message = 'Picture removed. The story now shows without a picture.';
   } else if (intent === 'lookup') {
     await sql`update stories set image_kind = null where id = ${storyId} and image_kind = 'editor'`;
     const r = await relookupStoryImage(storyId);
-    message = r.found ? `Found a picture on ${r.publisher}’s page.` : 'No picture found on the publishers’ pages. The story shows a representative topic photo.';
+    message = r.found ? `Found a picture from ${r.publisher}.` : 'No picture of this story found that no other story uses. The story shows without a picture.';
   } else {
     return { ok: false, error: 'Unknown action.' };
   }

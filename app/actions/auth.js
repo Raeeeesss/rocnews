@@ -136,7 +136,9 @@ export async function forgotPasswordAction(_prev, formData) {
   if (!supabaseConfigured()) return notConfigured();
   if (!(await rateLimit(`reset:${await clientIp()}`, { windowSeconds: 3600, max: 5 }))) return TOO_MANY;
   const supabase = await supabaseServer();
-  await supabase.auth.resetPasswordForEmail(parsed.data.email, { redirectTo: authCallbackUrl('/account/password') });
+  const { error } = await supabase.auth.resetPasswordForEmail(parsed.data.email, { redirectTo: authCallbackUrl('/account/password') });
+  // Supabase could not send the email (its mail settings): recorded for the owner, not shown (see below).
+  if (error) log.error('auth.reset_email_failed', { status: error.status, code: error.code, error: error.message });
   // Same response whether or not the address exists (no account enumeration).
   return { ok: true, message: 'If an account exists for that address, a reset link is on its way.' };
 }

@@ -31,7 +31,7 @@ export default async function EditStoryPage({ params }) {
   const s = await getStoryForEdit(id);
   if (!s) notFound();
   const img = storyImage(s);
-  const KIND = { feed: 'from the publisher’s feed', page: 'from the publisher’s article page', editor: 'set by an editor' };
+  const KIND = { feed: 'from the publisher’s feed', page: 'from a report or the company’s own page', editor: 'set by an editor' };
   const hiddenPublisher = s.image_url && s.image_kind !== 'editor' && !showPublisherImages();
   return (
     <div className="grid gap-8 lg:grid-cols-[minmax(0,1fr)_340px]">
@@ -64,9 +64,9 @@ export default async function EditStoryPage({ params }) {
       <aside className="space-y-6">
         <section className="card p-4">
           <h2 className="mb-2 text-[14.5px] font-bold">Picture</h2>
-          <StoryImage key={img.src} src={img.src} fallback={img.fallback} ratio="16 / 9" />
+          {img && <StoryImage key={img.src} src={img.src} ratio="16 / 9" />}
           <p className="mt-2 text-[12px] leading-snug text-muted">
-            {img.representative ? 'Showing a representative topic photo.' : `Showing a picture ${KIND[s.image_kind] || ''}.`} {img.credit}
+            {img ? `Showing a picture ${KIND[s.image_kind] || ''}. ${img.credit}` : 'No picture of its own yet: the story shows without a picture.'}
             {hiddenPublisher && (
               <>
                 {' '}

@@ -6,23 +6,25 @@ import StoryImage from '@/components/news/StoryImage';
 
 export const metadata = {
   title: 'Image credits',
-  description: 'The photographers and licences behind the representative photos used on RocNews.',
+  description: 'Where the pictures on RocNews come from, and the photographers and licences behind the section photos.',
   alternates: { canonical: '/about/image-credits' },
 };
 
-/** Credits for the representative topic photos (all freely licensed, from Wikimedia Commons). */
+/** Where story pictures come from, and credits for the section photos (freely licensed, from Wikimedia Commons). */
 export default function ImageCreditsPage() {
   return (
     <>
       <PageHeader
         kicker="About"
         title="Image credits"
-        description="When a story has no picture of its own, RocNews shows a representative photo for its topic. These are freely licensed photos from Wikimedia Commons. Thank you to the photographers below."
+        description="Every picture on a story is a picture of that news, from the company behind it or from a publisher that reported it, and is credited under the picture."
       />
       <div className="container-page py-6">
         <p className="max-w-3xl text-[14.5px] leading-relaxed text-muted">
-          A representative photo is labelled as such under the picture on a story page. It illustrates the topic, not the event in the story. Pictures that come
-          from a publisher are credited to that publisher on the story page and belong to them. To report a credit problem or ask for a picture to be removed,{' '}
+          A story&rsquo;s picture comes with the news: the company&rsquo;s own announcement picture, or the picture of a report on it. It belongs to them and is
+          credited to them on the story page. Each picture is used on one story only, and a story with no picture of its own is shown without one. The photos
+          for the sections on the welcome page are freely licensed photos from Wikimedia Commons; thank you to the photographers below. To report a credit
+          problem or ask for a picture to be removed,{' '}
           <Link href="/contact?kind=takedown" className="link">
             contact us
           </Link>

@@ -39,6 +39,38 @@ async function currentSubscription() {
   return reg ? reg.pushManager.getSubscription() : null;
 }
 
+const wait = (ms) => new Promise((r) => setTimeout(r, ms));
+
+/**
+ * Subscribe with the browser's push service. Its "Registration failed - push
+ * service error" is often a first-time hiccup, so it is tried once more; an old
+ * subscription made with another key is replaced.
+ */
+async function subscribe(reg) {
+  const options = { userVisibleOnly: true, applicationServerKey: b64urlToBytes(KEY) };
+  try {
+    return await reg.pushManager.subscribe(options);
+  } catch (err) {
+    if (err?.name === 'InvalidStateError') {
+      const old = await reg.pushManager.getSubscription();
+      if (old) await old.unsubscribe().catch(() => {});
+    } else if (err?.name !== 'AbortError') {
+      throw err;
+    }
+    await wait(1500);
+    return reg.pushManager.subscribe(options);
+  }
+}
+
+/** What to tell the reader when the browser's push service refused. */
+async function pushServiceHelp() {
+  const brave = await navigator.brave?.isBrave?.().catch(() => false);
+  if (brave) {
+    return 'Brave keeps push alerts off until you allow them: open Settings → Privacy and security, turn on “Use Google services for push messaging”, restart Brave, then try again.';
+  }
+  return 'This browser’s notification service didn’t answer. Check that you are online, turn off any VPN or ad blocker for a moment, and try again. If it still fails, use Chrome, Edge or Firefox, or the RocNews app on your phone.';
+}
+
 const HELP = {
   unconfigured: 'Push alerts are being set up and will be available soon. Alerts still appear in Notifications.',
   unsupported: 'This browser can’t receive push notifications. Chrome, Edge, Firefox and Safari can.',
@@ -74,7 +106,13 @@ export default function PushToggle() {
         return;
       }
       const reg = await registration();
-      const sub = (await reg.pushManager.getSubscription()) || (await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: b64urlToBytes(KEY) }));
+      let sub;
+      try {
+        sub = (await reg.pushManager.getSubscription()) || (await subscribe(reg));
+      } catch (err) {
+        if (err?.name === 'AbortError' || /push service/i.test(err?.message || '')) throw new Error(await pushServiceHelp());
+        throw err;
+      }
       const res = await fetch('/api/push/subscribe', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(sub.toJSON()) });
       if (!res.ok) {
         const data = await res.json().catch(() => ({}));

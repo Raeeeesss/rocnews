@@ -4,6 +4,7 @@ import { listStories } from '@/lib/data/stories';
 import { userItemState } from '@/lib/data/user';
 import StoryCard from './StoryCard';
 import { EmptyState, LiveBadge, PageHeader, Pagination, pageNumber } from '@/components/ui/Primitives';
+import { pictureFirst } from '@/lib/story-image';
 
 const PER_PAGE = 30;
 
@@ -33,7 +34,7 @@ export default async function SectionFeed({ section, basePath, searchParams, asi
   const state = await userItemState(user?.id, { storyIds: list.map((s) => s.id) });
   const saved = (id) => state.bookmarks.has(`story:${id}`);
   const front = page === 1 && sort === 'hot' && list.length >= 4;
-  const [lead, second, third, ...rest] = front ? list : [null, null, null, ...list];
+  const [lead, second, third, ...rest] = front ? pictureFirst(list) : [null, null, null, ...list];
   const single = section.categories?.length === 1;
 
   return (

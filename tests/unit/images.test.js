@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
-import { cleanImageUrl, extractPageImage, firstImageInHtml } from '@/lib/ingestion/images.js';
+import { articleImages, cleanImageUrl, extractPageImage, firstImageInHtml, imageKey, officialLinks, sharePageImages } from '@/lib/ingestion/images.js';
 import { parseFeed } from '@/lib/ingestion/feed-parser.js';
-import { storyImage, topicPhoto } from '@/lib/story-image.js';
+import { pictureFirst, storyImage } from '@/lib/story-image.js';
 import { TOPIC_PHOTOS } from '@/lib/topic-photos.js';
 
 describe('cleanImageUrl', () => {
@@ -67,34 +67,87 @@ describe('feed images', () => {
   });
 });
 
+describe('sharePageImages', () => {
+  it('lists every share picture, best first, without repeats', () => {
+    const html = '<meta property="og:image" content="https://cdn.example/a.jpg"><meta property="og:image" content="https://cdn.example/b.jpg"><meta name="twitter:image" content="https://cdn.example/a.jpg">';
+    expect(sharePageImages(html, 'https://news.example/x')).toEqual(['https://cdn.example/a.jpg', 'https://cdn.example/b.jpg']);
+  });
+});
+
+describe('articleImages', () => {
+  it('takes captioned photos in the article and skips the writer, logos and other stories', () => {
+    const html = `<header><figure><img src="https://cdn.example/masthead.jpg" width="900"><figcaption>x</figcaption></figure></header>
+      <article>
+        <img src="https://cdn.example/writer.jpg" width="600">
+        <figure><img src="https://cdn.example/small.jpg" width="120" height="80"><figcaption>Small</figcaption></figure>
+        <figure><img data-src="https://cdn.example/news-photo.jpg" width="1200" height="675" alt="The new chip"><figcaption>The chip. Photo: Maker</figcaption></figure>
+        <figure><img src="https://cdn.example/other-story.jpg" width="800"></figure>
+        <figure><img src="https://cdn.example/related/next.jpg" width="800"><figcaption>Read next</figcaption></figure>
+        <figure><img src="https://cdn.example/second.jpg"><figcaption>Second</figcaption></figure>
+      </article>`;
+    expect(articleImages(html, 'https://news.example/x')).toEqual(['https://cdn.example/news-photo.jpg', 'https://cdn.example/second.jpg']);
+  });
+});
+
+describe('officialLinks', () => {
+  const html = `<nav><a href="https://www.anthropic.com/">Anthropic</a></nav><article>
+    <p>Anthropic <a href="https://www.anthropic.com/careers">is hiring</a> and
+    <a href="https://www.anthropic.com/report.pdf">PDF</a> <a href="https://www.anthropic.com/news/claude-new#top">announced</a> a model.
+    <a href="https://www.youtube.com/watch?v=1">Video</a> <a href="/more">More</a></p></article>`;
+  it('finds the company’s own announcement linked from a report', () => {
+    expect(officialLinks(html, 'https://news.example/story', ['anthropic.com'])).toEqual(['https://www.anthropic.com/news/claude-new']);
+  });
+  it('ignores video and social sites and the report’s own site', () => {
+    expect(officialLinks(html, 'https://news.example/story', ['youtube.com', 'news.example'])).toEqual([]);
+  });
+});
+
+describe('imageKey', () => {
+  it('treats other sizes of the same picture as the same picture', () => {
+    expect(imageKey('https://cdn.example/2026/12/chip-1024x576.jpg?w=800')).toBe(imageKey('https://cdn.example/2026/12/chip.jpg'));
+    expect(imageKey('https://cdn.example/a.jpg')).not.toBe(imageKey('https://cdn.example/b.jpg'));
+  });
+  it('keeps the query when the address has no file name (the query picks the picture)', () => {
+    expect(imageKey('https://img.example/render?id=1')).not.toBe(imageKey('https://img.example/render?id=2'));
+  });
+});
+
 describe('storyImage', () => {
-  it('always gives a picture: a topic photo when the story has none', () => {
-    const img = storyImage({ id: 'abc', category: 'security' });
-    expect(img.representative).toBe(true);
-    expect(TOPIC_PHOTOS.security.map((p) => p.src)).toContain(img.src);
-    expect(img.credit).toMatch(/Representative image/);
-  });
-  it('picks the same topic photo for the same story every time', () => {
-    expect(topicPhoto('ai', 'story-1')).toBe(topicPhoto('ai', 'story-1'));
-  });
-  it('shows an editor’s picture, and a publisher picture only when switched on', () => {
+  const story = { id: 'x', category: 'ai', image_url: 'https://cdn.example/p.jpg', image_credit: 'The Verge', image_kind: 'page' };
+  const withSetting = (value, fn) => {
     const prev = process.env.SHOW_PUBLISHER_IMAGES;
     try {
-      const story = { id: 'x', category: 'ai', image_url: 'https://cdn.example/p.jpg', image_credit: 'The Verge', image_kind: 'page' };
-      process.env.SHOW_PUBLISHER_IMAGES = 'false';
-      expect(storyImage(story).representative).toBe(true);
-      expect(storyImage({ ...story, image_kind: 'editor' }).src).toBe('https://cdn.example/p.jpg');
-      process.env.SHOW_PUBLISHER_IMAGES = 'true';
-      const shown = storyImage(story);
-      expect(shown.src).toBe('https://cdn.example/p.jpg');
-      expect(shown.credit).toBe('Image: The Verge');
-      expect(TOPIC_PHOTOS.ai.map((p) => p.src)).toContain(shown.fallback);
+      if (value === undefined) delete process.env.SHOW_PUBLISHER_IMAGES;
+      else process.env.SHOW_PUBLISHER_IMAGES = value;
+      fn();
     } finally {
       if (prev === undefined) delete process.env.SHOW_PUBLISHER_IMAGES;
       else process.env.SHOW_PUBLISHER_IMAGES = prev;
     }
+  };
+  it('shows no picture rather than an unrelated one when the story has none', () => {
+    expect(storyImage({ id: 'abc', category: 'security' })).toBeNull();
   });
-  it('has a credit and a local file for every topic photo', async () => {
+  it('shows the picture found with the news, credited, unless switched off', () => {
+    withSetting(undefined, () => {
+      expect(storyImage(story)).toEqual({ src: 'https://cdn.example/p.jpg', credit: 'Image: The Verge' });
+    });
+    withSetting('false', () => {
+      expect(storyImage(story)).toBeNull();
+      expect(storyImage({ ...story, image_kind: 'editor' }).src).toBe('https://cdn.example/p.jpg');
+    });
+  });
+  it('puts a story with a picture in the lead spot, keeping the rest in order', () => {
+    withSetting(undefined, () => {
+      const a = { id: 'a' };
+      const b = { id: 'b' };
+      const c = { id: 'c', image_url: 'https://cdn.example/c.jpg', image_kind: 'feed' };
+      expect(pictureFirst([a, b, c]).map((s) => s.id)).toEqual(['c', 'a', 'b']);
+      expect(pictureFirst([c, a]).map((s) => s.id)).toEqual(['c', 'a']);
+      expect(pictureFirst([a, b]).map((s) => s.id)).toEqual(['a', 'b']);
+    });
+  });
+  it('has a credit and a local file for every section photo', async () => {
     const { existsSync } = await import('node:fs');
     for (const list of Object.values(TOPIC_PHOTOS)) {
       for (const p of list) {

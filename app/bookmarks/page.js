@@ -60,8 +60,8 @@ export default async function BookmarksPage({ searchParams }) {
               return (
                 <li key={`${b.item_type}:${b.item_id}`} className="flex flex-wrap items-center gap-x-4 gap-y-2 py-4">
                   {b.item_type === 'story' && !gone && (() => {
-                    const img = storyImage({ id: b.story_id, category: b.story_category, image_url: b.image_url, image_credit: b.image_credit, image_kind: b.image_kind });
-                    return <StoryImage key={img.src} src={img.src} fallback={img.fallback} ratio="3 / 2" className="w-[96px] shrink-0 sm:w-[132px]" />;
+                    const img = storyImage({ image_url: b.image_url, image_credit: b.image_credit, image_kind: b.image_kind });
+                    return img ? <StoryImage key={img.src} src={img.src} ratio="3 / 2" className="w-[96px] shrink-0 sm:w-[132px]" /> : null;
                   })()}
                   <div className="min-w-0 flex-1">
                     <div className="mb-1 flex items-center gap-2 text-[11.5px] font-bold uppercase tracking-[0.06em] text-green">

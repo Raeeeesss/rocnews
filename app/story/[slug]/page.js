@@ -172,7 +172,7 @@ export default async function StoryPage({ params }) {
   const hasFullStory = story.explainer?.story?.length > 0;
   // No full story yet: write it now, while the page shows "writing" (once per story).
   const writeNow = !hasFullStory && story.status === 'published' && story.summary_method !== 'editor' && aiEnabled();
-  // More pictures from the reports (publishers' own), when publisher images are shown.
+  // More pictures from the reports (publishers' own, none that another story shows), when publisher images are shown.
   const gallery = showPublisherImages()
     ? [...new Map(story.sources.filter((s) => s.image_url && s.image_url !== story.image_url).map((s) => [s.image_url, s])).values()].slice(0, 3)
     : [];
@@ -288,29 +288,18 @@ export default async function StoryPage({ params }) {
             </div>
           </div>
 
-          <figure className="mt-5">
-            <StoryImage key={img.src} src={img.src} fallback={img.fallback} alt={img.representative ? '' : story.headline} ratio="16 / 9" priority />
-            <figcaption className="mt-1.5 text-[12.5px] leading-snug text-muted">
-              {img.representative ? (
-                <>
-                  Representative image.{' '}
-                  <a href={img.photo.source} target="_blank" rel="noopener noreferrer nofollow" className="underline">
-                    Photo: {img.photo.author} / Wikimedia Commons
-                  </a>
-                  {', '}
-                  {img.photo.licenseUrl ? (
-                    <a href={img.photo.licenseUrl} target="_blank" rel="noopener noreferrer nofollow" className="underline">
-                      {img.photo.license}
-                    </a>
-                  ) : (
-                    img.photo.license
-                  )}
-                </>
-              ) : (
-                img.credit
-              )}
-            </figcaption>
-          </figure>
+          {img && (
+            <StoryImage
+              key={img.src}
+              src={img.src}
+              alt={story.headline}
+              ratio="16 / 9"
+              priority
+              caption={img.credit}
+              figureClassName="mt-5"
+              captionClassName="mt-1.5 text-[12.5px] leading-snug text-muted"
+            />
+          )}
 
           {story.correction_note && story.status !== 'retracted' && (
             <div className="mt-6">
@@ -367,10 +356,7 @@ export default async function StoryPage({ params }) {
               </h2>
               <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
                 {gallery.map((g) => (
-                  <figure key={g.image_url}>
-                    <StoryImage src={g.image_url} fallback={img.fallback} alt="" ratio="4 / 3" />
-                    <figcaption className="mt-1 text-[11.5px] text-muted">Image: {g.publisher}</figcaption>
-                  </figure>
+                  <StoryImage key={g.image_url} src={g.image_url} alt="" ratio="4 / 3" caption={`Image: ${g.publisher}`} captionClassName="mt-1 text-[11.5px] text-muted" />
                 ))}
               </div>
             </section>

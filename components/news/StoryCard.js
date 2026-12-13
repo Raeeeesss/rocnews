@@ -57,13 +57,16 @@ function Reasons({ reasons }) {
   return <p className="mt-1.5 text-[12.5px] font-medium text-green">Why you’re seeing this: {reasons.join(' · ')}</p>;
 }
 
+/** The story's own picture, or nothing when it has none (never an unrelated one). */
 function Picture({ story, ratio, priority, className = '' }) {
   const img = storyImage(story);
-  return <StoryImage key={img.src} src={img.src} fallback={img.fallback} ratio={ratio} priority={priority} className={className} />;
+  if (!img) return null;
+  return <StoryImage key={img.src} src={img.src} ratio={ratio} priority={priority} className={className} />;
 }
 
 /**
- * A story on a news page. Every variant except `compact` and `text` shows a picture.
+ * A story on a news page. Every variant except `compact`, `text` and `brief`
+ * shows the story's own picture when it has one.
  *  lead    — top story: big picture, large serif headline, standfirst
  *  card    — picture on top, headline under it (grids)
  *  row     — headline and standfirst on the left, picture on the right (lists)
