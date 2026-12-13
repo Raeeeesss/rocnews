@@ -44,9 +44,15 @@ describe('Gemini provider choice', () => {
 
   it('tries free Gemini models in order; GEMINI_MODEL can name one or a list', () => {
     vi.stubEnv('GEMINI_MODEL', '');
-    expect(geminiModels()).toEqual(['gemini-4-hydrogen', 'gemini-3.8-flash', 'gemini-3.6-flash']);
+    const best = ['gemini-4-hydrogen', 'gemini-3.8-flash', 'gemini-3.7-flash', 'gemini-3.6-flash', 'gemini-3.5-flash'];
+    expect(geminiModels()).toEqual(best);
+    // A reader waiting: fast models first, and the background job never uses them.
+    const fast = geminiModels({ fast: true });
+    expect(fast.slice(0, 3)).toEqual(['gemini-3.5-flash-lite', 'gemini-3.1-flash-lite', 'gemini-flash-lite-latest']);
+    expect(fast.slice(3)).toEqual(best);
     vi.stubEnv('GEMINI_MODEL', 'models/gemini-3.8-flash, gemini-3.6-flash');
     expect(geminiModels()).toEqual(['gemini-3.8-flash', 'gemini-3.6-flash']);
+    expect(geminiModels({ fast: true })).toEqual(['gemini-3.8-flash', 'gemini-3.6-flash']);
   });
 });
 
@@ -165,7 +171,13 @@ describe('generateWithGemini', () => {
     const daily = reply({ error: { message: 'per day', details: [{ retryDelay: '3600s' }] } }, 429);
     const fetchImpl = vi.fn(async () => daily);
     await expect(generateWithGemini({ system: 's', user: 'u', schema: Small, fetchImpl, sleep })).rejects.toThrow(/every Gemini model; resumes at/);
-    expect(fetchImpl).toHaveBeenCalledTimes(3);
+    expect(fetchImpl).toHaveBeenCalledTimes(5);
+  });
+
+  it('asks the fast models first when a reader is waiting', async () => {
+    const fetchImpl = vi.fn(async () => answer({ title: 'quick', note: null, n: 3 }));
+    await generateWithGemini({ system: 's', user: 'u', schema: Small, fast: true, fetchImpl, sleep });
+    expect(fetchImpl.mock.calls[0][0]).toContain('/gemini-3.5-flash-lite:');
   });
 
   it('does not retry a bad key', async () => {

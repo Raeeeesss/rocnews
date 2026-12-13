@@ -1,11 +1,13 @@
 import Icon from '@/components/ui/Icon';
 
 /*
- * The A-to-Z explainer on a story page: everything a reader needs, in this
- * order: the story in 30 seconds, key figures, what happened, what it is, how
- * to get it, availability, why it matters, who is affected, background,
- * timeline, what's next, questions and what is still unknown. Written by the
- * AI from the matched reports (lib/ai/enrich.js) and labelled as such.
+ * RocNews's write-up on a story page: the story in 30 seconds, then the full
+ * story in RocNews's own words, then key figures, what it is, how to get it,
+ * availability, timeline, questions and what is still unknown. Older
+ * write-ups without the full story show their separate sections instead
+ * (what happened, why it matters, who is affected, background, what's next).
+ * Written by the AI from the matched reports (lib/ai/enrich.js) and labelled
+ * as such.
  */
 
 const NOT_STATED = /^not stated/i;
@@ -55,6 +57,7 @@ function P({ children }) {
 export default function Explainer({ x, model }) {
   const kind = x.what_is_it ? KIND[x.what_is_it.kind] || KIND.other : null;
   const avail = x.availability ? AVAILABILITY.filter(([k]) => x.availability[k] && !NOT_STATED.test(x.availability[k])) : [];
+  const full = x.story?.length > 0;
   return (
     <div className="max-w-[760px]">
       {x.key_points?.length > 0 && (
@@ -73,6 +76,16 @@ export default function Explainer({ x, model }) {
         </section>
       )}
 
+      {full && (
+        <div className="mt-8 space-y-5">
+          {x.story.map((p, i) => (
+            <p key={i} className="font-serif text-[18px] leading-[1.8] text-ink sm:text-[19px]">
+              {p}
+            </p>
+          ))}
+        </div>
+      )}
+
       {x.numbers?.length > 0 && (
         <section aria-label="Key figures" className="mt-6 grid grid-cols-2 gap-px border border-line bg-line sm:flex">
           {x.numbers.slice(0, 4).map((n) => (
@@ -84,8 +97,12 @@ export default function Explainer({ x, model }) {
         </section>
       )}
 
-      <H2 icon="list">What happened</H2>
-      <P>{x.what_happened}</P>
+      {!full && (
+        <>
+          <H2 icon="list">What happened</H2>
+          <P>{x.what_happened}</P>
+        </>
+      )}
 
       {x.what_is_it && (
         <section className="mt-8 flex gap-4 border border-ink p-4 sm:p-5">
@@ -131,17 +148,21 @@ export default function Explainer({ x, model }) {
         </section>
       )}
 
-      <H2 icon="star">Why it matters</H2>
-      <P>{x.why_it_matters}</P>
+      {!full && (
+        <>
+          <H2 icon="star">Why it matters</H2>
+          <P>{x.why_it_matters}</P>
+        </>
+      )}
 
-      {x.who_affected && !/^not clear/i.test(x.who_affected) && (
+      {!full && x.who_affected && !/^not clear/i.test(x.who_affected) && (
         <>
           <H2 icon="user">Who is affected</H2>
           <P>{x.who_affected}</P>
         </>
       )}
 
-      {x.background && (
+      {!full && x.background && (
         <>
           <H2 icon="layers">Background</H2>
           <P>{x.background}</P>
@@ -163,8 +184,12 @@ export default function Explainer({ x, model }) {
         </>
       )}
 
-      <H2 icon="chevron">What happens next</H2>
-      <P>{x.whats_next}</P>
+      {!full && (
+        <>
+          <H2 icon="chevron">What happens next</H2>
+          <P>{x.whats_next}</P>
+        </>
+      )}
 
       {x.faq?.length > 0 && (
         <>
@@ -191,7 +216,7 @@ export default function Explainer({ x, model }) {
       )}
 
       <p className="mt-8 border-t border-line pt-3 text-[12.5px] leading-relaxed text-muted">
-        Written by RocNews with AI ({model || 'Claude'}) from the reports listed below
+        Written by RocNews with AI ({model || 'Gemini'}) in its own words, from the reports listed below
         {x.articles_read ? `, after reading ${x.articles_read} of the original articles` : ''}. It may contain errors; the original reporting is authoritative.
       </p>
     </div>

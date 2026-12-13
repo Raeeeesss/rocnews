@@ -41,7 +41,7 @@ Each is off until its key is set. On a server that stays running, `RUN_SCHEDULER
 
 | Variable | Enables |
 |---|---|
-| `GEMINI_API_KEY` (or `ANTHROPIC_API_KEY`) | AI story explainers and AI answers in Ask RocNews, by Google Gemini (`GEMINI_MODEL`, empty = free models in order: `gemini-4-hydrogen`, `gemini-3.8-flash`, `gemini-3.6-flash`) or Claude (`AI_PROVIDER=anthropic`). Fallback: extractive summaries, cited search results |
+| `GEMINI_API_KEY` (or `ANTHROPIC_API_KEY`) | Full stories in RocNews's own words on story pages and AI answers in Ask RocNews, by Google Gemini (`GEMINI_MODEL`, empty = free models in order: `gemini-4-hydrogen`, `gemini-3.8-flash`, `gemini-3.7-flash`, `gemini-3.6-flash`, `gemini-3.5-flash`; a reader waiting on a story page gets the fast `gemini-3.5-flash-lite`, `gemini-3.1-flash-lite`, `gemini-flash-lite-latest` first) or Claude (`AI_PROVIDER=anthropic`). Fallback: the publishers' short summaries, cited search results |
 | `DODO_PAYMENTS_*`, `DODO_PRODUCT_*`, `PAYWALL_ENABLED` | Subscriptions and the paywall (see [BILLING-AND-ALERTS.md](BILLING-AND-ALERTS.md)) |
 | `NEXT_PUBLIC_VAPID_PUBLIC_KEY`, `VAPID_PRIVATE_KEY`, `VAPID_SUBJECT` | Push alerts to phones and computers |
 | `GITHUB_TOKEN` | Higher GitHub Search rate limits for discoveries |

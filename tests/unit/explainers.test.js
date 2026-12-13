@@ -49,6 +49,7 @@ describe('explainer schema', () => {
   const base = {
     dek: 'A new video startup launched.',
     key_points: ['It is free for a year.'],
+    story: ['Clipmaker, a new video startup, launched its tool on Thursday.', 'Early users get the first year free, the company said.'],
     what_happened: 'It launched.',
     what_is_it: { name: 'Clipmaker', kind: 'product', description: 'A video tool.' },
     how_to_use: ['Sign up on the website.'],
@@ -73,6 +74,8 @@ describe('explainer schema', () => {
     expect(() => StoryExplainer.parse({ ...base, what_is_it: { ...base.what_is_it, kind: 'rumour' } })).toThrow();
     const { faq: _faq, ...noFaq } = base;
     expect(() => StoryExplainer.parse(noFaq)).toThrow();
+    const { story: _story, ...noStory } = base;
+    expect(() => StoryExplainer.parse(noStory)).toThrow(); // the full story is required
   });
 });
 
