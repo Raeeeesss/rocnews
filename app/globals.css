@@ -132,6 +132,13 @@ video {
   .container-read {
     @apply mx-auto w-full max-w-[760px] px-4 sm:px-6 lg:px-8;
   }
+  /* Side columns that follow the reader (StickyRail) stop above the winter,
+     Christmas and New Year characters in the bottom corners. */
+  @media (min-width: 1024px) {
+    html.has-cast .sticky-rail {
+      padding-bottom: 150px;
+    }
+  }
   /* Plain panel: a thin frame, no shadow, no rounding. */
   .card {
     @apply border border-line bg-card;

@@ -16,6 +16,8 @@ import { videosForStory } from '@/lib/data/videos';
 import BookmarkButton from '@/components/actions/BookmarkButton';
 import FollowButton from '@/components/actions/FollowButton';
 import StoryCard from '@/components/news/StoryCard';
+import LatestList from '@/components/news/LatestList';
+import StickyRail from '@/components/ui/StickyRail';
 import StoryImage from '@/components/news/StoryImage';
 import { AiBadge, MaturityBadge, SignalChips, VERIFICATION_META, VerificationBadge } from '@/components/news/Badges';
 import { Notice, SectionHeader } from '@/components/ui/Primitives';
@@ -146,12 +148,19 @@ export default async function StoryPage({ params }) {
     notFound();
   }
   const { user } = await requireReader(`/story/${slug}`);
-  const [linked, videos, more] =
+  const [linked, videos, more, newest] =
     story.status === 'published'
-      ? await Promise.all([relatedStories(story, 8), videosForStory(story.id), listStories({ categories: [story.category], limit: 8, days: 3, excludeIds: [story.id] })])
-      : [[], [], []];
+      ? await Promise.all([
+          relatedStories(story, 8),
+          videosForStory(story.id),
+          listStories({ categories: [story.category], limit: 8, days: 3, excludeIds: [story.id] }),
+          listStories({ sort: 'latest', limit: 16, days: 2, excludeIds: [story.id] }),
+        ])
+      : [[], [], [], []];
   // Related news: stories about the same companies and products, topped up from the same section.
   const related = [...linked, ...more.filter((m) => !linked.some((l) => l.id === m.id))].slice(0, 8);
+  // Latest news from every section, for the other side column (none that already show as related).
+  const latest = newest.filter((n) => !related.some((r) => r.id === n.id)).slice(0, 8);
   const state = await userItemState(user?.id, {
     storyIds: [story.id, ...related.map((r) => r.id)],
     entityIds: story.entities.map((e) => e.id),
@@ -190,8 +199,23 @@ export default async function StoryPage({ params }) {
           }}
         />
       )}
-      {/* Like a newspaper story page: the full story, and related news on the right. */}
-      <div className="mx-auto grid max-w-[1200px] gap-x-12 gap-y-10 lg:grid-cols-[minmax(0,1fr)_320px] xl:gap-x-16">
+      {/*
+        Like a newspaper story page: the full story in a comfortable reading
+        width, related news on the right and, on wide screens, the latest news
+        on the left. Both side columns stay beside the text while reading.
+      */}
+      <div
+        className={`mx-auto grid max-w-[1200px] gap-x-12 gap-y-10 lg:grid-cols-[minmax(0,1fr)_320px] ${
+          latest.length > 0 ? 'xl:max-w-[1560px] xl:grid-cols-[230px_minmax(0,1fr)_310px] xl:gap-x-10 2xl:grid-cols-[260px_minmax(0,1fr)_340px] 2xl:gap-x-14' : 'xl:gap-x-16'
+        }`}
+      >
+        {latest.length > 0 && (
+          <aside aria-label="Latest news" className="hidden xl:block">
+            <StickyRail>
+              <LatestList stories={latest} className="border-t-[3px] border-ink pt-2" />
+            </StickyRail>
+          </aside>
+        )}
         <div className="min-w-0">
           <nav className="mb-3 flex flex-wrap items-center gap-x-2 text-[12.5px] font-bold uppercase tracking-[0.06em]" aria-label="Breadcrumb">
             <Link href={CATEGORY_HREF[story.category] || '/latest'} className="text-green hover:underline">
@@ -439,16 +463,24 @@ export default async function StoryPage({ params }) {
           )}
         </div>
 
-        {related.length > 0 && (
-          <aside aria-labelledby="related">
-            <h2 id="related" className="border-t-[3px] border-ink pt-2.5 text-[15px] font-extrabold uppercase tracking-[0.05em]">
-              Related news
-            </h2>
-            <div className="mt-1">
-              {related.map((r) => (
-                <StoryCard key={r.id} story={r} variant="thumb" saved={state.bookmarks.has(`story:${r.id}`)} />
-              ))}
-            </div>
+        {(related.length > 0 || latest.length > 0) && (
+          <aside aria-labelledby={related.length > 0 ? 'related' : undefined} aria-label={related.length > 0 ? undefined : 'Latest news'}>
+            <StickyRail>
+              {related.length > 0 && (
+                <>
+                  <h2 id="related" className="border-t-[3px] border-ink pt-2.5 text-[15px] font-extrabold uppercase tracking-[0.05em]">
+                    Related news
+                  </h2>
+                  <div className="mt-1">
+                    {related.map((r) => (
+                      <StoryCard key={r.id} story={r} variant="thumb" saved={state.bookmarks.has(`story:${r.id}`)} />
+                    ))}
+                  </div>
+                </>
+              )}
+              {/* Below the related news when there is no left column (narrower screens). */}
+              <LatestList stories={latest} className={`xl:hidden ${related.length > 0 ? 'mt-8' : ''} border-t-[3px] border-ink pt-2`} />
+            </StickyRail>
           </aside>
         )}
       </div>

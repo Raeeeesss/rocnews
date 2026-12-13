@@ -499,6 +499,12 @@ function Cast({ theme, skyRef }) {
   const at = (px) => `calc(${b} + ${Math.round(px * s)}px)`;
   const z = (px) => Math.round(px * s);
 
+  // Side columns that follow the reader keep clear of the characters (globals.css).
+  useEffect(() => {
+    document.documentElement.classList.add('has-cast');
+    return () => document.documentElement.classList.remove('has-cast');
+  }, []);
+
   // New Year: party poppers fire confetti now and then
   useEffect(() => {
     if (theme !== 'newyear') return undefined;
