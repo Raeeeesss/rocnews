@@ -2,21 +2,24 @@
 
 /**
  * Puts one theme on the page, in three parts:
- *  - sky:    what falls or rises (canvas, sky.js)
+ *  - sky:    what falls (canvas, sky.js): snow in winter and at Christmas,
+ *            confetti and fireworks at New Year
  *  - settle: what sits on the page itself — snow on the RocNews letters and
- *            on headlines and pictures, icicles, frost, rain beads, strands of
- *            lights or marigold across the top, lanterns hanging in the
- *            masthead's empty space (positioned over the real elements)
- *  - cast:   characters and props in the corners — Santa, the snowman,
- *            Maveli, diyas, the flag…
+ *            on headlines and pictures, icicles, lights across the top, and
+ *            for the festivals one decoration each (festive.js): a pookalam,
+ *            kanikkonna, lanterns, tricolour drapes, diyas, rain drops,
+ *            fallen leaves on the masthead line (all placed over the real elements)
+ *  - cast:   characters at the bottom, only for winter, Christmas and New
+ *            Year — the snowman, Santa, poppers and balloons
+ * Festival themes never rain things down the page or put props in the corners.
  */
 
 import { useEffect, useRef, useState, useSyncExternalStore } from 'react';
 import { createPortal } from 'react-dom';
 import css from './scene.module.css';
-import { autumnLeaf, ember, floret, glint, image, petal, pick, rnd, snowBokeh, snowClump, snowCrystal, startSky } from './sky';
-import { Beads, Fanoos, Frost, Icicles, KonnaChain, Maveli, PaperBoat, Pookalam, Rangoli, Sleigh, SnowDrift, SnowMound, StarLantern, Strand, Uruli, rng } from './art';
-import { startFlag } from './flag';
+import { pick, rnd, snowBokeh, snowClump, snowCrystal, startSky } from './sky';
+import { Beads, Frost, Icicles, Sleigh, SnowDrift, SnowMound, StarLantern, Strand, rng } from './art';
+import { AutumnLeaf, Charm, ClayDiya, Dapple, KonnaBranch, Lantern, Pookalam, RainDrops, TricolourDrape } from './festive';
 import { SnowCap, capDepth, measureLine } from './snowcap';
 
 const pic = (name) => `/seasonal/${name}.webp`;
@@ -25,33 +28,21 @@ const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 
 /** What each theme shows. */
 const THEMES = {
-  winter: { sky: 'snow', snow: true, icicles: true },
-  christmas: { sky: 'snow', snow: true, icicles: true, strand: 'lights', hang: 'stars' },
-  newyear: { sky: 'confetti', fireworks: [2.2, 5] },
-  republic: { sky: 'tricolour', strand: 'bunting' },
-  independence: { sky: 'tricolour', strand: 'bunting' },
-  summer: { sky: 'motes', hang: 'kite' },
-  vishu: { sky: 'konna', hang: 'konna' },
-  eid: { sky: 'glints', hang: 'eid' },
-  monsoon: { sky: 'rain', beads: true },
-  onam: { sky: 'petals', strand: 'marigold' },
-  autumn: { sky: 'leaves', leaves: true },
-  diwali: { sky: 'embers', strand: 'marigold', hang: 'kandil', fireworks: [4.5, 9] },
+  winter: { sky: 'snow', snow: true, icicles: true, cast: true },
+  christmas: { sky: 'snow', snow: true, icicles: true, strand: 'lights', hang: 'stars', cast: true },
+  newyear: { sky: 'confetti', fireworks: [2.2, 5], cast: true },
+  republic: { drape: true },
+  independence: { drape: true },
+  summer: { dapple: true },
+  vishu: { hang: 'konna' },
+  eid: { hang: 'eid' },
+  monsoon: { drops: true, beads: true },
+  onam: { hang: 'pookalam' },
+  autumn: { leaves: true },
+  diwali: { hang: 'kandil', diyas: true },
 };
 
 /* ------------------------------------------------------------------ sky */
-
-function weighted(list) {
-  const total = list.reduce((s, [, wgt]) => s + wgt, 0);
-  return () => {
-    let x = Math.random() * total;
-    for (const [item, wgt] of list) {
-      x -= wgt;
-      if (x <= 0) return item;
-    }
-    return list[0][0];
-  };
-}
 
 const CONFETTI = [
   ['#e63946', '#a4161a'],
@@ -68,7 +59,7 @@ function confettiPiece() {
   return { confetti: true, w: rnd(4, 7), h: rnd(8, 13), color, back, metal, round: Math.random() < 0.15, flip: rnd(3, 8), vr: rnd(-3, 3), vy: rnd(45, 95), sway: rnd(10, 30), swayFreq: rnd(0.6, 1.4), alpha: 1 };
 }
 
-async function buildSky(kind) {
+function buildSky(kind) {
   if (kind === 'snow') {
     const clumps = Array.from({ length: 10 }, snowClump);
     const crystals = Array.from({ length: 5 }, snowCrystal);
@@ -89,134 +80,10 @@ async function buildSky(kind) {
       },
     };
   }
-  if (kind === 'petals') {
-    const [hibiscus, blossom] = await Promise.all([image(pic('hibiscus')), image(pic('blossom'))]);
-    const next = weighted(
-      [
-        [petal('marigold', '#ffb703', '#e85d04'), 5],
-        [petal('marigold', '#ffd166', '#f77f00'), 4],
-        [petal('round', '#fff3b0', '#ffc300'), 3],
-        [floret(4, ['#c1121f', '#ff5c5c'], '#ffd60a', 6.5, 7.5), 3],
-        [floret(5, ['#ffffff', '#ffffff'], '#eeeeee', 4.6, 5.2, 'rgba(0,0,0,0.38)'), 2],
-        [petal('hibiscus', '#ff4d6d', '#c9184a'), 2],
-        [petal('leaf', '#74c69d', '#2d6a4f'), 1.4],
-        [hibiscus, hibiscus ? 0.5 : 0],
-        [blossom, blossom ? 0.5 : 0],
-      ].filter(([s, wgt]) => s && wgt),
-    );
-    return {
-      density: 15000,
-      min: 22,
-      max: 85,
-      mode: 'fall',
-      wind: 10,
-      make(z) {
-        const sprite = next();
-        const whole = sprite === hibiscus || sprite === blossom;
-        return { sprite, size: whole ? lerp(14, 24, z) : lerp(10, 21, z), vy: lerp(30, 68, z) * rnd(0.85, 1.15), sway: rnd(14, 36), swayFreq: rnd(0.5, 1.3), vr: rnd(-1.6, 1.6), tumble: whole ? 0 : rnd(1.2, 3), alpha: lerp(0.85, 1, z) };
-      },
-    };
-  }
-  if (kind === 'konna') {
-    const next = weighted([
-      [floret(5, ['#f2b705', '#fff176'], '#c97b00', 6.5, 7.5, 'rgba(120,70,0,0.35)', '#b5651d'), 5],
-      [floret(5, ['#ffc300', '#fff3a0'], '#d18b00', 6, 7, 'rgba(120,70,0,0.35)', '#b5651d'), 3],
-      [petal('round', '#fff59d', '#f9c80e'), 4],
-      [petal('leaf', '#8bc34a', '#33691e'), 1],
-    ]);
-    return {
-      density: 16000,
-      min: 20,
-      max: 80,
-      mode: 'fall',
-      wind: 10,
-      make: (z) => ({ sprite: next(), size: lerp(9, 19, z), vy: lerp(28, 60, z) * rnd(0.85, 1.15), sway: rnd(12, 30), swayFreq: rnd(0.5, 1.2), vr: rnd(-1.4, 1.4), tumble: rnd(1, 2.6), alpha: lerp(0.85, 1, z) }),
-    };
-  }
-  if (kind === 'leaves') {
-    const maple = await image(pic('maple'));
-    const next = weighted(
-      [
-        [autumnLeaf('#e76f51', '#9b2226'), 3],
-        [autumnLeaf('#f4a261', '#bc6c25'), 3],
-        [autumnLeaf('#e9c46a', '#a07800'), 2],
-        [autumnLeaf('#d00000', '#6a040f'), 2],
-        [autumnLeaf('#c89f6a', '#7f5539'), 2],
-        [maple, maple ? 2 : 0],
-      ].filter(([s, wgt]) => s && wgt),
-    );
-    return {
-      density: 22000,
-      min: 14,
-      max: 55,
-      mode: 'fall',
-      wind: 22,
-      make: (z) => ({ sprite: next(), size: lerp(14, 30, z), vy: lerp(30, 62, z) * rnd(0.85, 1.15), sway: rnd(20, 50), swayFreq: rnd(0.4, 1), vr: rnd(-1.8, 1.8), tumble: rnd(0.8, 2), windy: 1.5, alpha: 1 }),
-    };
-  }
-  if (kind === 'tricolour') {
-    const next = weighted([
-      [petal('round', '#ffc285', '#ff8c1a'), 4],
-      [petal('round', '#ffffff', '#ececec', 'rgba(0,0,0,0.1)', 'rgba(0,0,0,0.22)'), 3],
-      [petal('round', '#4fc24f', '#0b6e0b'), 4],
-      [petal('marigold', '#ffb703', '#e85d04'), 2],
-    ]);
-    return {
-      density: 15000,
-      min: 22,
-      max: 85,
-      mode: 'fall',
-      wind: 10,
-      make: (z) => ({ sprite: next(), size: lerp(10, 20, z), vy: lerp(32, 66, z) * rnd(0.85, 1.15), sway: rnd(12, 32), swayFreq: rnd(0.5, 1.3), vr: rnd(-1.6, 1.6), tumble: rnd(1.2, 3), alpha: 1 }),
-    };
-  }
   if (kind === 'confetti') {
     return { density: 16000, min: 18, max: 80, mode: 'fall', wind: 8, make: () => confettiPiece() };
   }
-  if (kind === 'glints') {
-    const sprites = [glint('255,196,64'), glint('255,222,140'), glint('240,180,60')];
-    return {
-      density: 26000,
-      min: 14,
-      max: 46,
-      mode: 'twinkle',
-      band: 0.55,
-      make: () => ({ sprite: pick(sprites), size: rnd(10, 26), vy: rnd(-2, 4), sway: rnd(2, 6), twinkle: rnd(1.5, 4), life: rnd(4, 9), alpha: rnd(0.75, 1) }),
-    };
-  }
-  if (kind === 'embers') {
-    const sprites = ['255,140,0', '255,190,40', '255,96,20'].map(ember);
-    return {
-      density: 24000,
-      min: 16,
-      max: 55,
-      mode: 'rise',
-      wind: 6,
-      make: () => ({ sprite: pick(sprites), size: rnd(7, 15), vy: -rnd(30, 70), sway: rnd(8, 20), swayFreq: rnd(0.8, 1.8), flicker: rnd(4, 9), alpha: rnd(0.7, 1) }),
-    };
-  }
-  if (kind === 'motes') {
-    const sprite = ember('255,196,90');
-    return {
-      density: 30000,
-      min: 12,
-      max: 40,
-      mode: 'rise',
-      wind: 4,
-      make: () => ({ sprite, size: rnd(5, 10), vy: -rnd(6, 16), sway: rnd(8, 18), swayFreq: rnd(0.3, 0.8), flicker: rnd(1, 3), alpha: rnd(0.35, 0.7) }),
-    };
-  }
-  // rain
-  return {
-    density: 8500,
-    min: 50,
-    max: 170,
-    mode: 'fall',
-    wind: -50,
-    splash: true,
-    depthBias: 1.3,
-    make: (z) => ({ rain: true, len: lerp(10, 26, z), width: lerp(0.6, 1.5, z), vy: lerp(480, 920, z), vx: -30, color: 'rgb(96,118,146)', alpha: lerp(0.18, 0.5, z), groundAt: rnd(0, 26) }),
-  };
+  return null;
 }
 
 /* --------------------------------------------------------------- settle */
@@ -355,10 +222,6 @@ function measure(cfg) {
   }
 
   if (cfg.beads) {
-    if (mastRect) {
-      items.push({ t: 'beads', k: 'bmast', layer: 'top', x: mastRect.left + sx, y: mastRect.bottom + sy - 12, w: mastRect.width, seed: 9 });
-      surfaces.push({ x1: mastRect.left + sx, x2: mastRect.right + sx, y: mastRect.bottom + sy });
-    }
     pictures.forEach((el) => {
       const n = nameOf(el);
       const r = el.getBoundingClientRect();
@@ -367,35 +230,39 @@ function measure(cfg) {
     });
   }
 
-  if (cfg.leaves) {
-    const rest = (k, layer, x, y, n) => {
-      const r = rng(seedFrom(k));
-      for (let i = 0; i < n; i += 1) items.push({ t: 'leaf', k: `${k}-${i}`, layer, x: x + sx + r() * 40 - 20, y: y + sy - 12 - r() * 6, size: 22 + r() * 12, rot: r() * 120 - 60, hue: Math.round(r() * 50) });
-    };
-    if (mastRect) [0.18, 0.64, 0.86].forEach((u, i) => rest(`lm${i}`, 'top', mastRect.left + mastRect.width * u, mastRect.bottom, 1));
-    pictures.slice(0, 6).forEach((el) => {
-      const n = nameOf(el);
-      const r = el.getBoundingClientRect();
-      rest(`li${n}`, 'main', r.left + r.width * (0.15 + ((n * 37) % 60) / 100), r.top + 4, 1 + (n % 2));
-    });
-    headings.slice(0, 3).forEach((el) => {
-      const n = nameOf(el);
-      const r = el.getBoundingClientRect();
-      rest(`lh${n}`, 'main', r.left + Math.min(r.width, 400) * 0.7, r.top + 6, 1);
+  if (cfg.leaves && mastRect) {
+    // a few fallen leaves lying on the line under the masthead, two small
+    // drifts near the ends; never over the news itself
+    const size = mobile ? 22 : 34;
+    [
+      [0.06, 3],
+      [0.94, 2],
+    ].forEach(([u, n], g) => {
+      const r = rng(seedFrom(`lm${g}`));
+      for (let i = 0; i < n; i += 1) {
+        const s = size * (0.8 + r() * 0.35);
+        const x = mastRect.left + mastRect.width * u + (i - (n - 1) / 2) * size * 0.62 + (r() - 0.5) * 6;
+        items.push({ t: 'leaf', k: `lm${g}-${i}`, layer: 'top', x: x + sx - s / 2, y: mastRect.bottom + sy - s * 0.78, size: s, rot: (i % 2 ? 1 : -1) * (25 + r() * 40), tint: Math.floor(r() * 3), seed: 31 + g * 7 + i });
+      }
     });
   }
 
-  // strands across the top of the page
-  if (cfg.strand && mastRect) {
+  // the name in the middle of the masthead: nothing hangs over it
+  const nameRect = header?.querySelector('a[aria-label="RocNews home"]')?.getBoundingClientRect();
+
+  // lights, or tricolour drapes, across the top of the page
+  if ((cfg.strand || cfg.drape) && mastRect) {
     // smaller on phones, where the masthead is short
     const scale = mobile ? 0.62 : 1;
-    const name = header.querySelector('a[aria-label="RocNews home"]')?.getBoundingClientRect();
-    const avoid = name ? [(name.left - mastRect.left - 24) / scale, (name.right - mastRect.left + 24) / scale] : null;
-    items.push({ t: 'strand', k: 'strand', layer: 'top', kind: cfg.strand, x: mastRect.left + sx, y: mastRect.top + sy, w: mastRect.width / scale, scale, avoid });
+    const avoid = nameRect ? [(nameRect.left - mastRect.left - 24) / scale, (nameRect.right - mastRect.left + 24) / scale] : null;
+    items.push({ t: cfg.drape ? 'drape' : 'strand', k: 'strand', layer: 'top', x: mastRect.left + sx, y: mastRect.top + sy, w: mastRect.width / scale, scale, avoid });
   }
 
-  // lanterns and flowers hanging into the empty parts of the masthead
-  if (cfg.hang && mastRect && !mobile) {
+  // rain drops gathering under the masthead rule
+  if (cfg.drops && mastRect) items.push({ t: 'drops', k: 'drops', layer: 'top', x: mastRect.left + sx, y: mastRect.bottom + sy - 0.5, w: mastRect.width });
+
+  // the empty spaces either side of the name, for what hangs or stands there
+  if ((cfg.hang || cfg.diyas) && mastRect) {
     const row = mast.firstElementChild;
     const [left, mid, right] = row ? row.children : [];
     if (left && mid && right) {
@@ -403,34 +270,40 @@ function measure(cfg) {
       const b = mid.getBoundingClientRect();
       const c = inkExtent(right);
       const top = mastRect.top + sy;
-      const room = mastRect.height - 10;
+      const room = mastRect.height - (mobile ? 6 : 10);
+      const gap = mobile ? 10 : 28;
+      // a side with nothing printed on it (on phones) runs to the page margin
+      const edge = mobile ? 12 : 24;
+      const from = Number.isFinite(a.right) ? a.right : mastRect.left + edge - gap;
+      const to = Number.isFinite(c.left) ? c.left : mastRect.right - edge + gap;
       const zones = [
-        [a.right + 28, b.left - 28],
-        [b.right + 28, c.left - 28],
-      ].filter(([x1, x2]) => x2 - x1 > 60);
+        [from + gap, b.left - gap],
+        [b.right + gap, to - gap],
+      ].filter(([x1, x2]) => Number.isFinite(x1) && Number.isFinite(x2) && x2 - x1 > (mobile ? 34 : 60));
       zones.forEach(([x1, x2], zi) => {
         const zw = x2 - x1;
         const at = (u) => x1 + sx + zw * u;
-        if (cfg.hang === 'stars' || cfg.hang === 'kandil') {
+        if ((cfg.hang === 'stars' || cfg.hang === 'kandil') && !mobile) {
           const palette = cfg.hang === 'kandil' ? 'orange' : 'red';
           const size = zi === 1 ? 62 : 50;
           const string = clamp(room - size * 1.32 - 4, 6, 40);
           items.push({ t: 'star', k: `st${zi}`, layer: 'top', x: at(zi === 1 ? 0.55 : 0.4) - size / 2, y: top, size, string, palette, scale: (room / ((size * (100 + string + 32)) / 100)).toFixed(3) });
         } else if (cfg.hang === 'eid') {
-          const list = zi === 0 ? ['fanoos', 'crescent'] : ['star', 'fanoos'];
-          list.forEach((what, i) => {
-            const u = (i + 0.5) / list.length;
-            const drop = clamp(room * (i ? 0.45 : 0.62), 20, room);
-            items.push({ t: 'eid', k: `e${zi}${i}`, layer: 'top', what, x: at(u), y: top, drop, room });
-          });
-        } else if (cfg.hang === 'kite') {
-          if (zi === 1) items.push({ t: 'kite', k: 'kite', layer: 'top', x: at(0.55) - 28, y: top + 4, size: clamp(room - 30, 36, 60) });
+          const list = mobile ? [zi ? 'star' : 'crescent'] : zi === 0 ? ['lantern', 'crescent'] : ['star', 'lantern'];
+          list.forEach((what, i) => items.push({ t: 'eid', k: `e${zi}${i}`, layer: 'top', what, x: at((i + 0.5) / list.length), y: top, room }));
         } else if (cfg.hang === 'konna') {
-          const n = clamp(Math.floor(zw / 70), 1, 4);
-          for (let i = 0; i < n; i += 1) {
-            const len = room * (0.5 + ((i * 37 + zi * 17) % 40) / 100) - 24;
-            items.push({ t: 'konna', k: `k${zi}${i}`, layer: 'top', x: at((i + 0.5) / n) - 22, y: top, len, seed: 13 + i + zi * 5 });
-          }
+          items.push({ t: 'konna', k: `k${zi}`, layer: 'top', x: x1 + sx, y: top, w: zw, h: room, seed: 13 + zi * 5 });
+        } else if (cfg.hang === 'pookalam') {
+          const size = Math.round(clamp(Math.min(room * 0.8, zw * 0.62), 26, 92));
+          const S = Math.round(size * 1.3);
+          items.push({ t: 'pookalam', k: `pk${zi}`, layer: 'top', x: at(0.5) - S / 2, y: top + (mastRect.height - S) / 2, size, seed: 21 + zi * 4 });
+        }
+        if (cfg.diyas) {
+          // clay lamps standing on the rule under the masthead
+          const dw = mobile ? 20 : 30;
+          const dh = (dw / 62) * 64;
+          const spots = mobile || zw < 200 ? [zi ? 0.8 : 0.2] : [0.1, 0.9];
+          spots.forEach((u, i) => items.push({ t: 'diya', k: `d${zi}${i}`, layer: 'top', x: at(u) - dw / 2, y: mastRect.bottom + sy - dh * 0.98, w: dw, delay: -((zi * 2 + i) * 0.37).toFixed(2) }));
         }
       });
     }
@@ -465,12 +338,11 @@ function SettleItem({ it }) {
     case 'beads':
       return <Beads w={it.w} seed={it.seed} runClass={css.run} className={css.fadeIn} style={{ ...pos, '--grow': '10s' }} />;
     case 'leaf':
-      // eslint-disable-next-line @next/next/no-img-element
-      return <img src={pic('maple')} alt="" width={it.size} height={it.size} className={css.fadeIn} style={{ ...pos, transform: `rotate(${it.rot}deg)`, filter: `hue-rotate(${it.hue}deg) saturate(0.9) drop-shadow(0 1px 1px rgba(0,0,0,0.25))`, '--grow': '8s' }} />;
+      return <AutumnLeaf size={it.size} tint={it.tint} seed={it.seed} className={css.fadeIn} style={{ ...pos, transform: `rotate(${it.rot}deg)`, filter: 'drop-shadow(0 1px 1px rgba(60,30,10,0.3))', '--grow': '8s' }} />;
     case 'strand':
       return (
         <div style={{ ...pos, transform: `scale(${it.scale})`, transformOrigin: '0 0' }}>
-          <Strand kind={it.kind} w={it.w} avoid={it.avoid} twinkleClass={css.twinkle} flutterClass={css.flutter} swayClass={css.swayStrand} />
+          <Strand w={it.w} twinkleClass={css.twinkle} />
         </div>
       );
     case 'star':
@@ -481,41 +353,51 @@ function SettleItem({ it }) {
           </div>
         </div>
       );
-    case 'kite':
-      // a kite high over the masthead, its string running down out of sight
+    case 'drape':
+      return (
+        <div style={{ ...pos, transform: `scale(${it.scale})`, transformOrigin: '0 0' }}>
+          <TricolourDrape w={it.w} avoid={it.avoid} />
+        </div>
+      );
+    case 'drops':
       return (
         <div style={pos}>
-          <svg width={it.size * 3} height={it.size * 2} style={{ position: 'absolute', left: -it.size * 2 + it.size * 0.45, top: it.size * 0.85 }} aria-hidden="true">
-            <path d={`M${it.size * 2},0 C${it.size * 1.7},${it.size * 0.9} ${it.size},${it.size * 1.3} 0,${it.size * 2}`} stroke="rgba(80,80,80,0.5)" strokeWidth="0.8" fill="none" />
-          </svg>
-          <Img name="kite" size={it.size} className={css.kite} style={{ display: 'block', position: 'relative' }} />
+          <RainDrops w={it.w} dripClass={css.dropGrow} />
+        </div>
+      );
+    case 'pookalam':
+      return (
+        <div style={pos}>
+          <Pookalam size={it.size} seed={it.seed} />
         </div>
       );
     case 'konna':
       return (
-        <div className={css.sway} style={{ ...pos, animationDuration: `${4 + (it.seed % 3)}s` }}>
-          <KonnaChain length={it.len} seed={it.seed} />
+        <div style={pos}>
+          <KonnaBranch w={it.w} h={it.h} seed={it.seed} swayClass={css.swayStrand} />
+        </div>
+      );
+    case 'diya':
+      return (
+        <div style={pos}>
+          <ClayDiya w={it.w} delay={it.delay} flameClass={css.diyaFlame} haloClass={css.halo} />
         </div>
       );
     case 'eid': {
-      if (it.what === 'fanoos') {
-        const size = 34;
-        const chain = clamp(it.drop - 40, 8, 60);
+      if (it.what === 'lantern') {
+        const w = Math.round(clamp(it.room * 0.32, 22, 36));
+        const chain = Math.round(clamp(it.room - (w / 40) * 86 - 4, 6, 50));
         return (
-          <div className={css.sway} style={{ ...pos, left: it.x - size / 2, animationDuration: '6.5s' }}>
-            <Fanoos size={size} chain={chain} glowClass={css.glow} />
+          <div className={css.sway} style={{ ...pos, left: it.x - w / 2, animationDuration: '6.5s' }}>
+            <Lantern w={w} chain={chain} glowClass={css.glow} />
           </div>
         );
       }
-      const size = it.what === 'crescent' ? 40 : 30;
-      const drop = clamp(it.drop - size, 8, it.room - size);
+      const size = Math.round(it.what === 'crescent' ? clamp(it.room * 0.36, 22, 40) : clamp(it.room * 0.26, 16, 28));
+      const string = Math.round(clamp(it.room * (it.what === 'crescent' ? 0.5 : 0.32) - size * 0.4, 4, it.room - size));
       return (
-        <div className={css.sway} style={{ ...pos, left: it.x - size / 2, width: size, animationDuration: '5s' }}>
-          <svg width={size} height={drop} aria-hidden="true" style={{ display: 'block' }}>
-            <line x1={size / 2} y1="0" x2={size / 2} y2={drop} stroke="#b8902f" strokeWidth="1" />
-          </svg>
-          {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img src={pic(it.what === 'crescent' ? 'crescent' : 'star')} alt="" width={size} height={size} style={{ display: 'block', filter: 'drop-shadow(0 0 6px rgba(255,190,60,0.7))' }} />
+        <div className={css.sway} style={{ ...pos, left: it.x - size / 2, animationDuration: it.what === 'crescent' ? '5s' : '4.2s' }}>
+          <Charm what={it.what} size={size} string={string} />
         </div>
       );
     }
@@ -605,30 +487,6 @@ const subscribeNarrow = (cb) => {
 function Img({ name, size, style, className }) {
   // eslint-disable-next-line @next/next/no-img-element
   return <img src={pic(name)} alt="" width={size} height={size} className={className} style={style} draggable={false} />;
-}
-
-function FlameGlow({ left = '60%', top = '-8%' }) {
-  return (
-    <span
-      className={css.flame}
-      style={{ position: 'absolute', left, top, width: '46%', height: '46%', borderRadius: '50%', background: 'radial-gradient(circle, rgba(255,226,130,0.95), rgba(255,170,0,0.45) 38%, rgba(255,140,0,0) 70%)' }}
-    />
-  );
-}
-
-function Diya({ size, style }) {
-  return (
-    <div style={{ width: size, height: size, ...style }}>
-      <Img name="diya" size={size} style={{ position: 'absolute', inset: 0, filter: 'drop-shadow(0 2px 2px rgba(0,0,0,0.25))' }} />
-      <FlameGlow />
-    </div>
-  );
-}
-
-function FlagPole({ scale }) {
-  const ref = useRef(null);
-  useEffect(() => (ref.current ? startFlag(ref.current) : undefined), []);
-  return <canvas ref={ref} width={170} height={150} style={{ width: 170 * scale, height: 150 * scale, display: 'block' }} />;
 }
 
 function Cast({ theme, skyRef }) {
@@ -730,106 +588,6 @@ function Cast({ theme, skyRef }) {
         ))}
       </>
     );
-  } else if (theme === 'republic' || theme === 'independence') {
-    content = (
-      <div style={{ right: z(14), bottom: at(4) }}>
-        <FlagPole scale={s} />
-      </div>
-    );
-  } else if (theme === 'summer') {
-    content = (
-      <>
-        <div className={css.flare} style={{ right: -330, top: -340, width: 680, height: 680, borderRadius: '50%', background: 'radial-gradient(circle, rgba(255,248,220,0.6) 0%, rgba(255,214,102,0.26) 14%, rgba(255,183,77,0.09) 34%, rgba(255,183,77,0) 60%)' }} />
-        {[
-          [300, 250, 60, 0.14],
-          [450, 380, 30, 0.16],
-          [590, 490, 96, 0.08],
-        ].map(([r, t, size, a]) => (
-          <div key={r} className={css.flare} style={{ right: r, top: t, width: size, height: size, borderRadius: '50%', background: `radial-gradient(circle, rgba(255,200,120,${a}) 0%, rgba(255,160,90,${a * 0.6}) 55%, rgba(255,160,90,0) 72%)` }} />
-        ))}
-      </>
-    );
-  } else if (theme === 'vishu') {
-    content = (
-      <>
-        <Diya size={z(56)} style={{ left: z(18), bottom: at(4) }} />
-        <div style={{ right: z(12), bottom: at(2), width: z(180), height: z(120) }}>
-          <Img name="banana" size={z(52)} style={{ position: 'absolute', left: z(18), bottom: z(34), transform: 'rotate(-18deg)' }} />
-          <Img name="cucumber" size={z(66)} style={{ position: 'absolute', left: z(56), bottom: z(30), transform: 'rotate(8deg)' }} />
-          <Img name="mango" size={z(48)} style={{ position: 'absolute', left: z(104), bottom: z(32) }} />
-          <Img name="coconut" size={z(44)} style={{ position: 'absolute', left: z(136), bottom: z(28) }} />
-          <Uruli width={z(180)} style={{ position: 'absolute', left: 0, bottom: 0 }} />
-        </div>
-        <Diya size={z(52)} style={{ right: z(200), bottom: at(4) }} />
-      </>
-    );
-  } else if (theme === 'eid') {
-    content = (
-      <>
-        <div style={{ left: z(18), bottom: at(4) }}>
-          <Fanoos size={z(54)} chain={0} glowClass={css.glow} />
-        </div>
-        <div style={{ right: z(18), bottom: at(4) }}>
-          <Fanoos size={z(54)} chain={0} glowClass={css.glow} />
-        </div>
-      </>
-    );
-  } else if (theme === 'monsoon') {
-    content = (
-      <>
-        <div style={{ left: z(16), bottom: at(0), width: z(170), height: z(80) }}>
-          <PaperBoat width={z(88)} className={css.roll} style={{ position: 'absolute', left: z(40), bottom: z(10) }} />
-          <svg width={z(170)} height={z(22)} style={{ position: 'absolute', left: 0, bottom: 0, overflow: 'hidden' }} aria-hidden="true">
-            <g className={css.waves}>
-              <path d={`M0,${z(9)} ${'q10,-5 20,0 t20,0 '.repeat(6)}`} stroke="rgba(80,112,150,0.55)" strokeWidth="1.4" fill="none" />
-              <path d={`M-10,${z(16)} ${'q10,-4 20,0 t20,0 '.repeat(6)}`} stroke="rgba(80,112,150,0.35)" strokeWidth="1.2" fill="none" />
-            </g>
-          </svg>
-        </div>
-        <Img name="umbrella" size={z(124)} className={css.bob} style={{ right: z(18), bottom: at(4), filter: 'drop-shadow(0 4px 4px rgba(0,0,0,0.2))' }} />
-      </>
-    );
-  } else if (theme === 'onam') {
-    content = (
-      <>
-        <div style={{ left: z(-6), bottom: `calc(${b} - ${z(6)}px)`, transform: 'perspective(700px) rotateX(58deg)', transformOrigin: '50% 100%' }}>
-          <Pookalam size={z(220)} style={{ display: 'block', filter: 'drop-shadow(0 6px 6px rgba(0,0,0,0.25))' }} />
-        </div>
-        <div className={css.peek} style={{ right: z(10), bottom: b }}>
-          <Maveli height={z(240)} armClass={css.wave} style={{ display: 'block', filter: 'drop-shadow(0 4px 6px rgba(0,0,0,0.22))' }} />
-        </div>
-      </>
-    );
-  } else if (theme === 'diwali') {
-    content = (
-      <>
-        <div style={{ left: z(-6), bottom: `calc(${b} - ${z(6)}px)`, transform: 'perspective(700px) rotateX(58deg)', transformOrigin: '50% 100%' }}>
-          <Rangoli size={z(200)} style={{ display: 'block' }} />
-        </div>
-        {[16, 70, 124].map((x) => (
-          <Diya key={`l${x}`} size={z(50)} style={{ left: z(x), bottom: at(6) }} />
-        ))}
-        {[16, 70, 124].map((x) => (
-          <Diya key={`r${x}`} size={z(50)} style={{ right: z(x), bottom: at(6) }} />
-        ))}
-      </>
-    );
-  } else if (theme === 'autumn') {
-    const pile = (side) => {
-      const r = rng(side === 'left' ? 31 : 37);
-      return Array.from({ length: 14 }, (_, i) => {
-        const u = i / 13;
-        const x = u * 150;
-        const y = Math.sin(u * Math.PI) * 26 * r();
-        return <Img key={`${side}${i}`} name="maple" size={z(26 + r() * 14)} style={{ [side]: z(x - 10), bottom: at(y - 4), transform: `rotate(${Math.round(r() * 160 - 80)}deg)`, filter: `hue-rotate(${Math.round(r() * 50)}deg) drop-shadow(0 1px 1px rgba(0,0,0,0.25))` }} />;
-      });
-    };
-    content = (
-      <>
-        {pile('left')}
-        {pile('right')}
-      </>
-    );
   }
   return (
     <div className={css.cast} aria-hidden="true" data-cast={theme}>
@@ -845,13 +603,14 @@ export default function Scene({ theme, pathname }) {
   const canvasRef = useRef(null);
   const skyRef = useRef(null);
   const surfacesRef = useRef([]);
+  const narrow = useSyncExternalStore(subscribeNarrow, () => window.matchMedia(narrowQuery).matches, () => false);
 
   useEffect(() => {
-    if (!cfg) return undefined;
+    if (!cfg?.sky) return undefined;
     let cancelled = false;
     let sky = null;
-    buildSky(cfg.sky).then((spec) => {
-      if (cancelled || !canvasRef.current) return;
+    Promise.resolve(buildSky(cfg.sky)).then((spec) => {
+      if (cancelled || !canvasRef.current || !spec) return;
       sky = startSky(canvasRef.current, { ...spec, fireworks: cfg.fireworks }, { getSurfaces: () => surfacesRef.current });
       skyRef.current = sky;
     });
@@ -865,9 +624,10 @@ export default function Scene({ theme, pathname }) {
   if (!cfg) return null;
   return (
     <>
-      <canvas ref={canvasRef} className={css.sky} aria-hidden="true" data-season={theme} />
+      {cfg.sky && <canvas ref={canvasRef} className={css.sky} aria-hidden="true" data-season={theme} />}
+      {cfg.dapple && <Dapple narrow={narrow} />}
       <Settle cfg={cfg} theme={theme} pathname={pathname} surfacesRef={surfacesRef} />
-      <Cast theme={theme} skyRef={skyRef} />
+      {cfg.cast && <Cast theme={theme} skyRef={skyRef} />}
     </>
   );
 }

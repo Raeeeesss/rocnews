@@ -58,7 +58,7 @@ export default function ImageCreditsPage() {
         <section className="mt-12">
           <h2 className="section-rule mb-4 text-[15px] font-extrabold uppercase tracking-[0.05em]">Seasonal decorations</h2>
           <p className="max-w-3xl text-[14.5px] leading-relaxed text-muted">
-            Some festival decorations (Santa, the tree, the snowman, diyas, flowers, fruit and more) are from{' '}
+            Some seasonal pictures (Santa, the tree, the snowman, the penguin, the skier, the reindeer, gifts, party poppers and balloons) are from{' '}
             <a href="https://github.com/microsoft/fluentui-emoji" target="_blank" rel="noopener noreferrer nofollow" className="link">
               Fluent Emoji
             </a>{' '}
@@ -66,7 +66,7 @@ export default function ImageCreditsPage() {
             <a href="https://github.com/microsoft/fluentui-emoji/blob/main/LICENSE" target="_blank" rel="noopener noreferrer nofollow" className="link">
               MIT licence
             </a>
-            . Maveli, the lanterns, the pookalam, the snow and the other drawings were made for RocNews.
+            . The pookalam, kanikkonna, lanterns, tricolour drapes, diyas, rain drops, autumn leaves, snow and the other drawings were made for RocNews.
           </p>
         </section>
       </div>

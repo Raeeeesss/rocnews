@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 /**
  * Downloads the 3D pictures used by the seasonal effects (Santa, snowman,
- * diya, leaves…) from Microsoft's Fluent Emoji (MIT licence) and saves them as
+ * poppers, balloons…) from Microsoft's Fluent Emoji (MIT licence) and saves them as
  * small WebP files in public/seasonal/. Run again only to change the set:
  *   node scripts/fetch-seasonal-assets.mjs
  */
@@ -21,18 +21,6 @@ const ASSETS = {
   snowman: ['Snowman/3D/snowman_3d.png', 192],
   penguin: ['Penguin/3D/penguin_3d.png', 128],
   skier: ['Skier/3D/skier_3d.png', 128],
-  diya: ['Diya lamp/3D/diya_lamp_3d.png', 128],
-  crescent: ['Crescent moon/3D/crescent_moon_3d.png', 128],
-  star: ['Glowing star/3D/glowing_star_3d.png', 96],
-  hibiscus: ['Hibiscus/3D/hibiscus_3d.png', 64],
-  blossom: ['Blossom/3D/blossom_3d.png', 64],
-  maple: ['Maple leaf/3D/maple_leaf_3d.png', 64],
-  umbrella: ['Umbrella with rain drops/3D/umbrella_with_rain_drops_3d.png', 160],
-  kite: ['Kite/3D/kite_3d.png', 128],
-  mango: ['Mango/3D/mango_3d.png', 96],
-  coconut: ['Coconut/3D/coconut_3d.png', 96],
-  banana: ['Banana/3D/banana_3d.png', 96],
-  cucumber: ['Cucumber/3D/cucumber_3d.png', 96],
   popper: ['Party popper/3D/party_popper_3d.png', 128],
   balloon: ['Balloon/3D/balloon_3d.png', 128],
 };

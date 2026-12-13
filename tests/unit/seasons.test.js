@@ -111,7 +111,7 @@ describe('greetings and drawings', () => {
   it('every picture the scenes use is in public/seasonal', () => {
     const files = ['components/site/seasonal/Scene.js'].map((f) => readFileSync(new URL(`../../${f}`, import.meta.url), 'utf8')).join('\n');
     const names = new Set([...files.matchAll(/(?:pic|name=)\(?['"]([a-z]+)['"]/g)].map((m) => m[1]));
-    expect(names.size).toBeGreaterThan(10);
+    expect(names.size).toBeGreaterThanOrEqual(9);
     for (const name of names) expect(() => readFileSync(new URL(`../../public/seasonal/${name}.webp`, import.meta.url))).not.toThrow();
   });
 });
