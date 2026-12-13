@@ -5,7 +5,7 @@ export const metadata = { title: 'Reset password', robots: { index: false } };
 
 export default function ForgotPasswordPage() {
   return (
-    <AuthShell title="Reset your password" subtitle="We’ll email you a link to choose a new password.">
+    <AuthShell title="Reset your password" subtitle="We’ll email you a code to choose a new password.">
       <ForgotPasswordForm />
     </AuthShell>
   );

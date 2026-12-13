@@ -136,12 +136,73 @@ export async function forgotPasswordAction(_prev, formData) {
   }
   if (!supabaseConfigured()) return notConfigured();
   if (!(await rateLimit(`reset:${await clientIp()}`, { windowSeconds: 3600, max: 5 }))) return TOO_MANY;
-  // A link that works on any device (see supabaseLinkClient); it lands on /auth/finish.
+  // The email carries a code to type on this page and a link that works on any
+  // device (see supabaseLinkClient and the reset template in docs/operations).
   const { error } = await supabaseLinkClient().auth.resetPasswordForEmail(parsed.data.email, { redirectTo: authCallbackUrl('/account/password') });
-  // Supabase could not send the email (its mail settings): recorded for the owner, not shown (see below).
+  // Not sent (mail settings, or asked again within a minute, when the earlier email still counts): recorded, not shown.
   if (error) log.error('auth.reset_email_failed', { status: error.status, code: error.code, error: error.message });
   // Same response whether or not the address exists (no account enumeration).
-  return { ok: true, message: 'If an account exists for that address, a reset link is on its way.' };
+  return {
+    ok: true,
+    email: parsed.data.email,
+    sentAt: Date.now(),
+    message: `If ${parsed.data.email} has a RocNews account, an email with a code is on its way. It can take a minute or two.`,
+  };
+}
+
+const RESET_CODE = /^\d{6,10}$/;
+const TOKEN_HASH = /^[A-Za-z0-9_-]{16,256}$/;
+const CODE_REJECTED = 'That code is not right, or it is no longer valid. Each email’s code works once, and only the newest email’s code works. Check the code, or send a new email below.';
+const LINK_REJECTED = 'This link has already been used, or a newer email has replaced it. Only the newest email works.';
+
+/**
+ * Sets a new password with the code or the link from the reset email. The new
+ * password is checked first, so a typo in it does not use the code up. Opening
+ * the link only shows this form: nothing is used until the reader presses
+ * Save, so a mail scanner that opens links cannot spend it.
+ */
+export async function resetPasswordWithCodeAction(_prev, formData) {
+  if (authProvider() !== 'supabase') return { ok: false, error: 'Password reset by email is available when RocNews runs on Supabase Auth.' };
+  if (!supabaseConfigured()) return notConfigured();
+  const password = String(formData.get('password') || '');
+  const problem = passwordProblem(password);
+  if (problem) return { ok: false, error: problem };
+  if (password !== String(formData.get('confirm') || '')) return { ok: false, error: 'The two passwords do not match.' };
+
+  const tokenHash = String(formData.get('token_hash') || '');
+  let proof;
+  if (tokenHash) {
+    if (!TOKEN_HASH.test(tokenHash)) return { ok: false, error: LINK_REJECTED };
+    proof = { type: 'recovery', token_hash: tokenHash };
+  } else {
+    const addr = email.safeParse(String(formData.get('email') || ''));
+    if (!addr.success) return { ok: false, error: 'Enter the email address the code was sent to.' };
+    const code = String(formData.get('code') || '').replace(/\s+/g, '');
+    if (!RESET_CODE.test(code)) return { ok: false, error: 'Enter the 6-digit code from the email.' };
+    proof = { type: 'recovery', email: addr.data, token: code };
+  }
+  const allowed =
+    (await rateLimit(`resetcode:ip:${await clientIp()}`, { windowSeconds: 3600, max: 20 })) &&
+    (!proof.email || (await rateLimit(`resetcode:email:${proof.email}`, { windowSeconds: 3600, max: 10 })));
+  if (!allowed) return TOO_MANY;
+
+  const supabase = await supabaseServer();
+  const { data, error } = await supabase.auth.verifyOtp(proof);
+  if (error || !data?.user) {
+    log.info('auth.reset_code_rejected', { via: tokenHash ? 'link' : 'code', code: error?.code });
+    return { ok: false, error: tokenHash ? LINK_REJECTED : CODE_REJECTED };
+  }
+  const { error: updateError } = await supabase.auth.updateUser({ password });
+  if (updateError) {
+    // Signed in by the code already: the reader picks another password there.
+    log.warn('auth.reset_update_failed', { code: updateError.code });
+    const claimed = await claimThisDevice(data.user.id);
+    if (!claimed.ok) return claimed;
+    redirect(`/account/password?problem=${updateError.code === 'same_password' ? 'same' : 'other'}`);
+  }
+  const claimed = await claimThisDevice(data.user.id);
+  if (!claimed.ok) return { ok: true, done: true, message: `Your password is changed. ${claimed.error}` };
+  return { ok: true, done: true, message: 'Your password is changed, and you are signed in.' };
 }
 
 export async function changePasswordAction(_prev, formData) {
