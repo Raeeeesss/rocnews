@@ -2,7 +2,7 @@
 
 import dynamic from 'next/dynamic';
 import { usePathname } from 'next/navigation';
-import { useSyncExternalStore } from 'react';
+import { useEffect, useSyncExternalStore } from 'react';
 import { THEMES } from '@/lib/seasons';
 
 /**
@@ -11,12 +11,20 @@ import { THEMES } from '@/lib/seasons';
  * the browser and only when a theme is shown. It never takes clicks, pauses
  * while the tab is hidden, and stays off for readers who ask for less motion or
  * turn it off in the footer.
+ *
+ * Test links (temporary, for the owner to see the redone festival themes):
+ * ?season=<theme> shows any theme (it stays while you click around in that
+ * tab), ?season=off hides it, ?season=auto goes back to today's. They stop
+ * working by themselves after PREVIEW_UNTIL; remove this code after that.
  */
 
 const Scene = dynamic(() => import('./seasonal/Scene'), { ssr: false });
 
 export const EFFECTS_KEY = 'rocnews:effects';
 export const EFFECTS_EVENT = 'rocnews:effects';
+const PREVIEW_KEY = 'rocnews:season-preview';
+const PREVIEW_UNTIL = Date.parse('2026-12-17T00:00:00+05:30');
+const previewOpen = () => Date.now() < PREVIEW_UNTIL;
 
 let memoryOff = false; // used when the browser keeps no storage (private mode)
 
@@ -57,9 +65,39 @@ export function subscribeEffects(onChange) {
 
 export const prefersLessMotion = () => window.matchMedia(REDUCED).matches;
 
-/** The theme to draw: today's, unless the reader turned effects off or asks for less motion. */
+/** The theme asked for by a test link: from the address, or kept from an earlier one in this tab. */
+export function previewTheme() {
+  if (!previewOpen()) return null;
+  const asked = new URLSearchParams(window.location.search).get('season');
+  if (asked === 'auto') return null;
+  if (asked === 'off' || THEMES[asked]) return asked;
+  try {
+    const kept = sessionStorage.getItem(PREVIEW_KEY);
+    return kept === 'off' || THEMES[kept] ? kept : null;
+  } catch {
+    return null;
+  }
+}
+
+/** Keep (or forget) a test link's theme for this tab, so it stays while clicking around. */
+function rememberPreview() {
+  const asked = new URLSearchParams(window.location.search).get('season');
+  if (!asked || !previewOpen()) return;
+  try {
+    if (asked === 'auto') sessionStorage.removeItem(PREVIEW_KEY);
+    else if (asked === 'off' || THEMES[asked]) sessionStorage.setItem(PREVIEW_KEY, asked);
+  } catch {
+    // No storage: the preview lasts for this page.
+  }
+}
+
+/** The theme to draw: test link first, then the reader's choice and motion setting. */
 function chosen(theme) {
-  if (prefersLessMotion() || effectsOff()) return null;
+  if (prefersLessMotion()) return null;
+  const preview = previewTheme();
+  if (preview === 'off') return null;
+  if (preview) return preview;
+  if (effectsOff()) return null;
   return THEMES[theme] ? theme : null;
 }
 
@@ -67,6 +105,8 @@ export default function SeasonalEffects({ theme }) {
   const pathname = usePathname();
   // Decided in the browser only (the server always renders nothing here).
   const active = useSyncExternalStore(subscribeEffects, () => chosen(theme), () => null);
+
+  useEffect(rememberPreview, [pathname]);
 
   if (!active || pathname?.startsWith('/admin')) return null;
   return <Scene theme={active} pathname={pathname} />;

@@ -6,6 +6,7 @@ import AccountMenu from './AccountMenu';
 import BellLink from './BellLink';
 import MenuButton from './MenuButton';
 import SectionBar from './SectionBar';
+import SeasonGreeting from './SeasonGreeting';
 
 /**
  * Masthead, laid out like The Hindu and The Indian Express: menu, search and
@@ -42,15 +43,7 @@ export default function Header({ user, staff = false, unread = 0, subscribed = t
                   </Link>
                 </>
               )}
-              {greeting && (
-                <>
-                  {visitor && <br />}
-                  <span className="font-display italic text-red">
-                    {!visitor && <span className="text-faint"> · </span>}
-                    {greeting}
-                  </span>
-                </>
-              )}
+              <SeasonGreeting greeting={greeting} lineBreak={visitor} dot={!visitor} />
             </p>
           </div>
           <Wordmark tagline />
