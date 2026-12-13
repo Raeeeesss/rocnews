@@ -60,7 +60,7 @@ export default async function RootLayout({ children }) {
         <Footer compact={visitor} />
         {!visitor && <MobileTabBar unread={unread} />}
         <ServiceWorker />
-        <SeasonalEffects effect={season.effect} />
+        <SeasonalEffects theme={season.id} />
       </body>
     </html>
   );
