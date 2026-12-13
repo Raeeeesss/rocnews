@@ -50,6 +50,28 @@ describe('classify', () => {
     expect(classify({ title: 'Show HN: A tiny database in one file' }, hn).category).toBe('developers');
   });
 
+  it('keeps only technology news from general news outlets’ feeds', () => {
+    const bbc = src({ slug: 'bbc-technology' });
+    for (const title of [
+      'Palace warning over Andrew bankers’ North Korea links',
+      'Delhi protest: Pensioners, govt employees from 28 states gather at Ramlila Maidan',
+      'Textile, apparel sector welcome zero duty access to Canada',
+      'My favorite albums of 2026',
+    ]) {
+      expect(classify({ title }, bbc).skip).toBe('off_topic');
+    }
+    for (const title of [
+      'Cloudflare to stop its 1.1.1.1 DNS service in Belgium on January 2',
+      'TechCrunch Mobility: Rivian’s big autonomy bet is starting to pay off',
+      'Guardrails will build confidence around AI agents: Salesforce South Asia CEO',
+      'Marriott invests ₹50 crore in travel startup',
+    ]) {
+      expect(classify({ title }, bbc).skip).toBeUndefined();
+    }
+    // A dedicated tech outlet is not checked.
+    expect(classify({ title: 'My favorite albums of 2026' }, src({ slug: 'techcrunch' })).skip).toBeUndefined();
+  });
+
   it('section feeds carry their region; Kerala folds into India', () => {
     expect(classify({ title: 'Local startup mission opens applications' }, src({ region: 'india' })).regions).toEqual(['india']);
     expect(classify({ title: 'KSUM opens applications for its accelerator' }, src()).regions.sort()).toEqual(['global', 'india']);

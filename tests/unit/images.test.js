@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { articleImages, cleanImageUrl, extractPageImage, firstImageInHtml, imageKey, officialLinks, sharePageImages } from '@/lib/ingestion/images.js';
+import { articleImages, cleanImageUrl, extractPageImage, firstImageInHtml, fullSizeImage, imageKey, officialLinks, sharePageImages } from '@/lib/ingestion/images.js';
 import { parseFeed } from '@/lib/ingestion/feed-parser.js';
 import { pictureFirst, storyImage } from '@/lib/story-image.js';
 import { TOPIC_PHOTOS } from '@/lib/topic-photos.js';
@@ -106,6 +106,13 @@ describe('imageKey', () => {
   it('treats other sizes of the same picture as the same picture', () => {
     expect(imageKey('https://cdn.example/2026/12/chip-1024x576.jpg?w=800')).toBe(imageKey('https://cdn.example/2026/12/chip.jpg'));
     expect(imageKey('https://cdn.example/a.jpg')).not.toBe(imageKey('https://cdn.example/b.jpg'));
+  });
+  it('asks BBC for the large picture instead of its 240 px feed size, and treats both as one picture', () => {
+    const small = 'https://ichef.bbci.co.uk/ace/standard/240/cpsprodpb/346a/live/x.jpg';
+    expect(fullSizeImage(small)).toBe('https://ichef.bbci.co.uk/ace/standard/976/cpsprodpb/346a/live/x.jpg');
+    expect(cleanImageUrl(small)).toBe(fullSizeImage(small));
+    expect(imageKey(small)).toBe(imageKey(fullSizeImage(small)));
+    expect(fullSizeImage('https://cdn.example/240/a.jpg')).toBe('https://cdn.example/240/a.jpg');
   });
   it('keeps the query when the address has no file name (the query picks the picture)', () => {
     expect(imageKey('https://img.example/render?id=1')).not.toBe(imageKey('https://img.example/render?id=2'));
