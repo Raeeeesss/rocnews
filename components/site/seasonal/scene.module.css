@@ -233,3 +233,92 @@
   85% { transform: translateY(1.5px) scale(0.92, 1.12); opacity: 1; }
   100% { transform: translateY(54px) scale(0.85, 1.25); opacity: 0; }
 }
+
+/* ---- festivals: things that dress the page itself ---- */
+
+/* a line or frame opens out from its middle, like cloth unrolled */
+.unfurl {
+  transform-origin: 50% 50%;
+  animation: unfurl 1.8s cubic-bezier(0.2, 0.7, 0.2, 1) var(--delay, 0.3s) both;
+}
+@keyframes unfurl {
+  from { transform: scaleX(0); opacity: 0; }
+  to { transform: scaleX(1); opacity: 1; }
+}
+
+/* the Ashoka Chakra turns very slowly */
+.spin {
+  transform-box: fill-box;
+  transform-origin: 50% 50%;
+  animation: spin 48s linear infinite;
+}
+@keyframes spin {
+  to { transform: rotate(360deg); }
+}
+
+/* bulbs switching on: a quick warm-up, a little flicker, then steady */
+.lightOn {
+  animation: lightOn 0.9s ease-out var(--delay, 0s) both;
+}
+@keyframes lightOn {
+  0% { opacity: 0; }
+  45% { opacity: 0.85; }
+  60% { opacity: 0.45; }
+  100% { opacity: 1; }
+}
+.breathe {
+  animation: breathe 3.2s ease-in-out infinite alternate;
+}
+@keyframes breathe {
+  from { opacity: 0.5; }
+  to { opacity: 0.85; }
+}
+
+/* lights come on around a picture's frame */
+.sweep {
+  stroke-dashoffset: 100;
+  animation: sweep 2.8s ease-in-out both;
+}
+@keyframes sweep {
+  from { stroke-dashoffset: 100; }
+  to { stroke-dashoffset: 0; }
+}
+
+/* the flypast: jets cross once, the smoke follows them and then spreads and fades */
+.jets {
+  animation: jets 6s linear 0.8s both;
+}
+@keyframes jets {
+  0% { transform: translateX(0); opacity: 0; }
+  3% { opacity: 1; }
+  97% { opacity: 1; }
+  100% { transform: translateX(var(--dist, 100vw)); opacity: 0; }
+}
+.smoke {
+  transform-origin: 0 50%;
+  animation: smoke 6s linear 0.8s both;
+}
+@keyframes smoke {
+  from { transform: scaleX(0); }
+  to { transform: scaleX(1); }
+}
+.smokeFade {
+  animation: smokeFade 9s ease-in 6.4s both;
+}
+@keyframes smokeFade {
+  from { opacity: 1; transform: scaleY(1); }
+  to { opacity: 0; transform: scaleY(2.4); }
+}
+
+/* gold lines drawn on slowly, the way mailanchi is applied */
+.draw {
+  stroke-dasharray: 1;
+  stroke-dashoffset: 1;
+  animation: draw 2.2s ease-in-out both;
+}
+@keyframes draw {
+  to { stroke-dashoffset: 0; }
+}
+.pop {
+  animation: fadeIn 1.2s ease-out both;
+}

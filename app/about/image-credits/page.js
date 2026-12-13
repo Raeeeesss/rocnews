@@ -66,7 +66,7 @@ export default function ImageCreditsPage() {
             <a href="https://github.com/microsoft/fluentui-emoji/blob/main/LICENSE" target="_blank" rel="noopener noreferrer nofollow" className="link">
               MIT licence
             </a>
-            . The pookalam, kanikkonna, lanterns, tricolour drapes, diyas, rain drops, autumn leaves, snow and the other drawings were made for RocNews.
+            . The pookalam, kanikkonna, lanterns, kasavu borders, mailanchi-style corners, tricolour lines, lights, diyas, rain drops, snow and the other drawings were made for RocNews.
           </p>
         </section>
       </div>

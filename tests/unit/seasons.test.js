@@ -60,12 +60,12 @@ describe('currentTheme', () => {
     ['2027-01-26', 'republic', 'Happy Republic Day'],
     ['2027-02-20', 'winter', null],
     ['2027-04-15', 'vishu', 'Happy Vishu'],
-    ['2027-04-20', 'summer', null],
+    ['2027-04-20', null, null],
     ['2027-06-10', 'monsoon', null],
     ['2027-08-15', 'independence', 'Happy Independence Day'],
     ['2027-09-12', 'onam', 'Happy Onam'],
     ['2027-10-29', 'diwali', 'Happy Diwali'],
-    ['2027-11-20', 'autumn', null],
+    ['2027-11-20', null, null],
   ])('%s → %s', (iso, id, greeting) => {
     expect(currentTheme(at(iso))).toEqual({ id, greeting });
   });
@@ -104,7 +104,7 @@ describe('greetings and drawings', () => {
 
   it('every theme has a scene in the client', () => {
     const scene = readFileSync(new URL('../../components/site/seasonal/Scene.js', import.meta.url), 'utf8');
-    expect(THEME_IDS).toHaveLength(12);
+    expect(THEME_IDS).toHaveLength(10);
     for (const id of THEME_IDS) expect(scene).toMatch(new RegExp(`\\n  ${id}: \\{`));
   });
 

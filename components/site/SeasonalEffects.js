@@ -23,7 +23,7 @@ const Scene = dynamic(() => import('./seasonal/Scene'), { ssr: false });
 export const EFFECTS_KEY = 'rocnews:effects';
 export const EFFECTS_EVENT = 'rocnews:effects';
 const PREVIEW_KEY = 'rocnews:season-preview';
-const PREVIEW_UNTIL = Date.parse('2026-12-17T00:00:00+05:30');
+const PREVIEW_UNTIL = Date.parse('2026-12-21T00:00:00+05:30');
 const previewOpen = () => Date.now() < PREVIEW_UNTIL;
 
 let memoryOff = false; // used when the browser keeps no storage (private mode)

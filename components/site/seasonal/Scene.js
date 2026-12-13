@@ -5,10 +5,10 @@
  *  - sky:    what falls (canvas, sky.js): snow in winter and at Christmas,
  *            confetti and fireworks at New Year
  *  - settle: what sits on the page itself — snow on the RocNews letters and
- *            on headlines and pictures, icicles, lights across the top, and
- *            for the festivals one decoration each (festive.js): a pookalam,
- *            kanikkonna, lanterns, tricolour drapes, diyas, rain drops,
- *            fallen leaves on the masthead line (all placed over the real elements)
+ *            on headlines and pictures, icicles, lights across the top; for
+ *            each festival its own way of dressing the name, the masthead
+ *            line and the pictures (festive.js), all placed over the real
+ *            elements
  *  - cast:   characters at the bottom, only for winter, Christmas and New
  *            Year — the snowman, Santa, poppers and balloons
  * Festival themes never rain things down the page or put props in the corners.
@@ -19,7 +19,8 @@ import { createPortal } from 'react-dom';
 import css from './scene.module.css';
 import { pick, rnd, snowBokeh, snowClump, snowCrystal, startSky } from './sky';
 import { Beads, Frost, Icicles, Sleigh, SnowDrift, SnowMound, StarLantern, Strand, rng } from './art';
-import { AutumnLeaf, Charm, ClayDiya, Dapple, KonnaBranch, Lantern, Pookalam, RainDrops, TricolourDrape } from './festive';
+import { BulbFrame, BulbText, Charm, ClayDiya, Filigree, Flypast, KasavuFrame, KasavuRule, KonnaBranch, Lantern, POOKALAM_RINGS, Pookalam, RainDrops, StarBand, TricolourFrame, TricolourRule } from './festive';
+import { istDay, onamDay, ymd } from '@/lib/seasons';
 import { SnowCap, capDepth, measureLine } from './snowcap';
 
 const pic = (name) => `/seasonal/${name}.webp`;
@@ -31,15 +32,13 @@ const THEMES = {
   winter: { sky: 'snow', snow: true, icicles: true, cast: true },
   christmas: { sky: 'snow', snow: true, icicles: true, strand: 'lights', hang: 'stars', cast: true },
   newyear: { sky: 'confetti', fireworks: [2.2, 5], cast: true },
-  republic: { drape: true },
-  independence: { drape: true },
-  summer: { dapple: true },
-  vishu: { hang: 'konna' },
-  eid: { hang: 'eid' },
+  republic: { bulbs: true, flypast: true },
+  vishu: { hang: 'konna', pictures: 'konna' },
+  eid: { hang: 'eid', pictures: 'filigree', rule: 'stars' },
   monsoon: { drops: true, beads: true },
-  onam: { hang: 'pookalam' },
-  autumn: { leaves: true },
-  diwali: { hang: 'kandil', diyas: true },
+  independence: { rule: 'tricolour', pictures: 'tricolour' },
+  onam: { hang: 'pookalam', pictures: 'kasavu', rule: 'kasavu' },
+  diwali: { hang: 'kandil', diyas: true, pictures: 'diyas' },
 };
 
 /* ------------------------------------------------------------------ sky */
@@ -143,6 +142,29 @@ function nameOf(el) {
   return names.get(el);
 }
 
+/** How far the Onam pookalam has grown today: one more ring each day from Atham to Thiruvonam. */
+function pookalamToday() {
+  const day = istDay(new Date());
+  const onam = onamDay(ymd(day).y);
+  const n = onam == null ? 10 : 10 - (onam - day);
+  // outside Onam (a test link) it is shown finished
+  return POOKALAM_RINGS[n >= 1 && n <= 10 ? n - 1 : 9];
+}
+
+let flypast = null;
+/** The Republic Day flypast happens once a visit, on the first page opened. */
+function flypastThisVisit() {
+  if (flypast === null) {
+    try {
+      flypast = !sessionStorage.getItem('rocnews:flypast');
+      sessionStorage.setItem('rocnews:flypast', '1');
+    } catch {
+      flypast = true;
+    }
+  }
+  return flypast;
+}
+
 /** Measure the page and list what should sit on it, in page coordinates. */
 function measure(cfg) {
   const sx = window.scrollX;
@@ -230,32 +252,64 @@ function measure(cfg) {
     });
   }
 
-  if (cfg.leaves && mastRect) {
-    // a few fallen leaves lying on the line under the masthead, two small
-    // drifts near the ends; never over the news itself
-    const size = mobile ? 22 : 34;
-    [
-      [0.06, 3],
-      [0.94, 2],
-    ].forEach(([u, n], g) => {
-      const r = rng(seedFrom(`lm${g}`));
-      for (let i = 0; i < n; i += 1) {
-        const s = size * (0.8 + r() * 0.35);
-        const x = mastRect.left + mastRect.width * u + (i - (n - 1) / 2) * size * 0.62 + (r() - 0.5) * 6;
-        items.push({ t: 'leaf', k: `lm${g}-${i}`, layer: 'top', x: x + sx - s / 2, y: mastRect.bottom + sy - s * 0.78, size: s, rot: (i % 2 ? 1 : -1) * (25 + r() * 40), tint: Math.floor(r() * 3), seed: 31 + g * 7 + i });
-      }
-    });
-  }
-
   // the name in the middle of the masthead: nothing hangs over it
   const nameRect = header?.querySelector('a[aria-label="RocNews home"]')?.getBoundingClientRect();
 
-  // lights, or tricolour drapes, across the top of the page
-  if ((cfg.strand || cfg.drape) && mastRect) {
-    // smaller on phones, where the masthead is short
+  // Christmas lights across the top of the page (smaller on phones, where the masthead is short)
+  if (cfg.strand && mastRect) {
     const scale = mobile ? 0.62 : 1;
-    const avoid = nameRect ? [(nameRect.left - mastRect.left - 24) / scale, (nameRect.right - mastRect.left + 24) / scale] : null;
-    items.push({ t: cfg.drape ? 'drape' : 'strand', k: 'strand', layer: 'top', x: mastRect.left + sx, y: mastRect.top + sy, w: mastRect.width / scale, scale, avoid });
+    items.push({ t: 'strand', k: 'strand', layer: 'top', x: mastRect.left + sx, y: mastRect.top + sy, w: mastRect.width / scale, scale });
+  }
+
+  // the line under the masthead, dressed for the day
+  if (cfg.rule && mastRect) {
+    const h = { tricolour: 14, kasavu: 10, stars: 14 }[cfg.rule];
+    const mid = nameRect ? (nameRect.left + nameRect.width / 2 - mastRect.left) / mastRect.width : 0.5;
+    items.push({ t: 'rule', k: 'rule', layer: 'top', kind: cfg.rule, x: mastRect.left + sx, y: mastRect.bottom + sy - h / 2, w: mastRect.width, mid });
+  }
+
+  // Republic Day: the name outlined in lights, and one flypast over the masthead
+  if (cfg.bulbs) {
+    const word = header?.querySelector('a[aria-label="RocNews home"] > span');
+    const m = word && measureLine(word);
+    if (m) {
+      const x0 = m.left - 6;
+      const y0 = m.top - 6;
+      items.push({ t: 'bulbtext', k: 'bulbname', layer: 'top', x: x0 + sx, y: y0 + sy, w: m.right - m.left + 12, h: m.bottom - m.top + 12, size: m.size, chars: m.chars.map((c) => ({ ...c, x: c.x - x0, base: c.base - y0 })) });
+    }
+  }
+  if (cfg.flypast && !mobile && mastRect && flypastThisVisit()) items.push({ t: 'flypast', k: 'flypast', layer: 'top', x: mastRect.left + sx, y: mastRect.top + sy + 3, w: mastRect.width });
+
+  // the pictures, dressed for the day
+  if (cfg.bulbs || cfg.pictures) {
+    pictures.forEach((el) => {
+      const n = nameOf(el);
+      const r = el.getBoundingClientRect();
+      const x = r.left + sx;
+      const y = r.top + sy;
+      if (cfg.bulbs) items.push({ t: 'bulbframe', k: `bf${n}`, layer: 'main', x, y, w: r.width, h: r.height, delay: 0.6 + (n % 5) * 0.35 });
+      else if (cfg.pictures === 'tricolour') items.push({ t: 'triframe', k: `tf${n}`, layer: 'main', x, y, w: r.width, h: r.height, delay: (n % 5) * 0.2 });
+      else if (cfg.pictures === 'kasavu') items.push({ t: 'kasavu', k: `kf${n}`, layer: 'main', x, y, w: r.width, h: r.height, delay: (n % 5) * 0.25 });
+      else if (cfg.pictures === 'filigree') {
+        const size = Math.round(clamp(Math.min(r.width, r.height) * 0.34, 38, 90));
+        items.push({ t: 'filigree', k: `fa${n}`, layer: 'main', x, y, size, turn: 0, delay: (n % 4) * 0.4 });
+        items.push({ t: 'filigree', k: `fb${n}`, layer: 'main', x: x + r.width - size, y: y + r.height - size, size, turn: 180, delay: 1 + (n % 4) * 0.4 });
+      } else if (cfg.pictures === 'konna') {
+        // a sprig of konna laid on the top edge, near the right-hand corner
+        const w = Math.round(clamp(r.width * 0.4, 70, 150));
+        const h = Math.round(clamp(r.height * 0.42, 40, 88));
+        items.push({ t: 'konna', k: `kp${n}`, layer: 'main', x: x + r.width - w - 6, y: y - 4, w, h, seed: 41 + (n % 9) * 3 });
+      } else if (cfg.pictures === 'diyas') {
+        // clay lamps lined along the top edge, as along a parapet
+        const dw = mobile ? 15 : 19;
+        const dh = (dw / 62) * 64;
+        const count = Math.round(clamp(r.width / 85, 2, 7));
+        for (let i = 0; i < count; i += 1) {
+          const u = (i + 0.5) / count;
+          items.push({ t: 'diya', k: `dp${n}-${i}`, layer: 'main', x: x + r.width * u - dw / 2, y: y - dh * 0.97, w: dw, h: dh, delay: -(((n * 7 + i * 3) % 10) * 0.23).toFixed(2) });
+        }
+      }
+    });
   }
 
   // rain drops gathering under the masthead rule
@@ -296,7 +350,7 @@ function measure(cfg) {
         } else if (cfg.hang === 'pookalam') {
           const size = Math.round(clamp(Math.min(room * 0.8, zw * 0.62), 26, 92));
           const S = Math.round(size * 1.3);
-          items.push({ t: 'pookalam', k: `pk${zi}`, layer: 'top', x: at(0.5) - S / 2, y: top + (mastRect.height - S) / 2, size, seed: 21 + zi * 4 });
+          items.push({ t: 'pookalam', k: `pk${zi}`, layer: 'top', x: at(0.5) - S / 2, y: top + (mastRect.height - S) / 2, size, seed: 21 + zi * 4, grown: pookalamToday() });
         }
         if (cfg.diyas) {
           // clay lamps standing on the rule under the masthead
@@ -337,8 +391,6 @@ function SettleItem({ it }) {
       return <Frost w={it.w} h={it.h} seed={it.seed} className={css.fadeIn} style={{ ...pos, '--grow': '28s', '--delay': '2s' }} />;
     case 'beads':
       return <Beads w={it.w} seed={it.seed} runClass={css.run} className={css.fadeIn} style={{ ...pos, '--grow': '10s' }} />;
-    case 'leaf':
-      return <AutumnLeaf size={it.size} tint={it.tint} seed={it.seed} className={css.fadeIn} style={{ ...pos, transform: `rotate(${it.rot}deg)`, filter: 'drop-shadow(0 1px 1px rgba(60,30,10,0.3))', '--grow': '8s' }} />;
     case 'strand':
       return (
         <div style={{ ...pos, transform: `scale(${it.scale})`, transformOrigin: '0 0' }}>
@@ -353,10 +405,40 @@ function SettleItem({ it }) {
           </div>
         </div>
       );
-    case 'drape':
+    case 'rule':
       return (
-        <div style={{ ...pos, transform: `scale(${it.scale})`, transformOrigin: '0 0' }}>
-          <TricolourDrape w={it.w} avoid={it.avoid} />
+        <div style={pos}>
+          {it.kind === 'tricolour' && <TricolourRule w={it.w} chakraAt={it.mid} spinClass={css.spin} className={css.unfurl} />}
+          {it.kind === 'kasavu' && <KasavuRule w={it.w} className={css.unfurl} />}
+          {it.kind === 'stars' && <StarBand w={it.w} className={css.unfurl} />}
+        </div>
+      );
+    case 'bulbtext':
+      return (
+        <div style={pos}>
+          <BulbText chars={it.chars} w={it.w} h={it.h} size={it.size} onClass={css.lightOn} glowClass={css.breathe} />
+        </div>
+      );
+    case 'bulbframe':
+      return (
+        <div style={pos}>
+          <BulbFrame w={it.w} h={it.h} delay={it.delay} sweepClass={css.sweep} glowClass={css.breathe} />
+        </div>
+      );
+    case 'flypast':
+      return (
+        <div style={pos}>
+          <Flypast w={it.w} flyClass={css.jets} trailClass={css.smoke} fadeClass={css.smokeFade} />
+        </div>
+      );
+    case 'triframe':
+      return <TricolourFrame w={it.w} h={it.h} className={css.fadeIn} style={{ ...pos, '--grow': '1.6s', '--delay': `${it.delay}s` }} />;
+    case 'kasavu':
+      return <KasavuFrame w={it.w} h={it.h} className={css.fadeIn} style={{ ...pos, position: 'absolute', '--grow': '2.4s', '--delay': `${it.delay}s` }} />;
+    case 'filigree':
+      return (
+        <div style={pos}>
+          <Filigree size={it.size} turn={it.turn} delay={it.delay} drawClass={css.draw} popClass={css.pop} />
         </div>
       );
     case 'drops':
@@ -368,7 +450,7 @@ function SettleItem({ it }) {
     case 'pookalam':
       return (
         <div style={pos}>
-          <Pookalam size={it.size} seed={it.seed} />
+          <Pookalam size={it.size} seed={it.seed} grown={it.grown} />
         </div>
       );
     case 'konna':
@@ -609,7 +691,15 @@ export default function Scene({ theme, pathname }) {
   const canvasRef = useRef(null);
   const skyRef = useRef(null);
   const surfacesRef = useRef([]);
-  const narrow = useSyncExternalStore(subscribeNarrow, () => window.matchMedia(narrowQuery).matches, () => false);
+
+  // lets globals.css recolour the name for the day (Independence Day)
+  useEffect(() => {
+    if (!cfg) return undefined;
+    document.documentElement.dataset.festival = theme;
+    return () => {
+      delete document.documentElement.dataset.festival;
+    };
+  }, [cfg, theme]);
 
   useEffect(() => {
     if (!cfg?.sky) return undefined;
@@ -631,7 +721,6 @@ export default function Scene({ theme, pathname }) {
   return (
     <>
       {cfg.sky && <canvas ref={canvasRef} className={css.sky} aria-hidden="true" data-season={theme} />}
-      {cfg.dapple && <Dapple narrow={narrow} />}
       <Settle cfg={cfg} theme={theme} pathname={pathname} surfacesRef={surfacesRef} />
       {cfg.cast && <Cast theme={theme} skyRef={skyRef} />}
     </>

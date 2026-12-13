@@ -302,3 +302,19 @@ video {
     animation: none;
   }
 }
+
+/* Independence Day (seasonal/Scene.js marks the page): the name in saffron
+   and green, the line under it in the Chakra's navy, as Indian papers and
+   Google print their names on the day. */
+html[data-festival='independence'] a[aria-label='RocNews home'] > span {
+  transition: color 1.2s ease;
+}
+html[data-festival='independence'] a[aria-label='RocNews home'] > span:first-child {
+  color: #f37b16;
+}
+html[data-festival='independence'] a[aria-label='RocNews home'] > span:first-child > span {
+  color: #138808;
+}
+html[data-festival='independence'] a[aria-label='RocNews home'] > span + span {
+  color: #0a1f8f;
+}

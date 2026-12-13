@@ -1,16 +1,23 @@
 'use client';
 
 /*
- * Festival decorations that sit on the page itself, drawn for RocNews (no
- * falling particles, no props in the corners):
- *  - Onam: a flower pookalam laid petal by petal beside the masthead
- *  - Vishu: kanikkonna hanging from a branch along the top of the masthead
- *  - Eid: brass lanterns, a crescent and a star hanging in the masthead
- *  - Independence and Republic Day: tricolour cloth drapes with rosettes
- *  - Diwali: clay diyas with living flames standing on the masthead rule
- *  - Monsoon: rain drops gathering under the masthead rule and dripping
- *  - Summer: soft shadows of leaves moving in the breeze, warm light
- *  - Autumn: a few fallen maple leaves lying on the masthead rule
+ * Festival decorations, drawn for RocNews. Like the winter snow, each one
+ * dresses the page itself (the name, the line under the masthead and the
+ * pictures) the way people dress their homes for that day; nothing rains
+ * down the page and nothing stands in the corners:
+ *  - Onam: the pookalam beside the name grows a ring each day from Atham to
+ *    Thiruvonam; pictures and the masthead line get a gold kasavu border
+ *  - Vishu: kanikkonna on a branch in the masthead and a sprig on each picture
+ *  - Eid: brass lanterns, a crescent and a star; gold mailanchi-style
+ *    corners drawn onto the pictures; a band of eight-pointed stars
+ *  - Independence Day: the name in saffron and green, a tricolour line with
+ *    the Ashoka Chakra under the masthead, tricolour frames on pictures
+ *  - Republic Day: the name and the pictures outlined in small lights, as
+ *    Rashtrapati Bhavan is lit for Beating Retreat, and one flypast with
+ *    tricolour smoke
+ *  - Diwali: kandils, and clay diyas lined along the masthead line and the
+ *    top edge of every picture, as on the parapets of a house
+ *  - Monsoon: rain drops gathering under the masthead rule and on pictures
  */
 
 import { useEffect, useId, useRef } from 'react';
@@ -67,7 +74,13 @@ export function pookalamAt(r, a) {
   return edge - r < 0.035 ? 'R' : k % 2 ? 'Y' : 'O';
 }
 
-function pookalamPetals(R, seed) {
+/**
+ * How far the pookalam has grown on each of the ten days (Atham … Thiruvonam),
+ * as a share of its full radius: one more ring of flowers each day.
+ */
+export const POOKALAM_RINGS = [0.3, 0.34, 0.36, 0.56, 0.6, 0.78, 0.83, 0.9, 0.95, 1];
+
+function pookalamPetals(R, seed, upTo = 1) {
   const r = rng(seed);
   const sp = Math.max(1.1, R * 0.034);
   const out = [];
@@ -76,7 +89,7 @@ function pookalamPetals(R, seed) {
       const px = x + (r() - 0.5) * sp * 0.9;
       const py = y + (r() - 0.5) * sp * 0.9;
       const d = Math.hypot(px, py) / R;
-      if (d > 1) continue;
+      if (d > Math.min(1, upTo)) continue;
       const key = pookalamAt(d, (Math.atan2(py, px) + Math.PI / 2 + TAU) % TAU);
       if (!key) continue;
       const base = FLOWERS[key][Math.floor(r() * 3)];
@@ -110,8 +123,11 @@ function drawPetal(ctx, p) {
   }
 }
 
-/** A pookalam seen from above, laid petal by petal from the centre outwards. */
-export function Pookalam({ size, seed = 21, style }) {
+/**
+ * A pookalam seen from above, laid petal by petal from the centre outwards.
+ * grown: how far it has grown (POOKALAM_RINGS), 1 when finished.
+ */
+export function Pookalam({ size, seed = 21, grown = 1, style }) {
   const ref = useRef(null);
   const S = Math.round(size * 1.3);
   useEffect(() => {
@@ -123,7 +139,8 @@ export function Pookalam({ size, seed = 21, style }) {
     const ctx = cv.getContext('2d');
     ctx.setTransform(dpr, 0, 0, dpr, (S * dpr) / 2, (S * dpr) / 2);
     const R = size / 2;
-    const petals = pookalamPetals(R, seed);
+    const petals = pookalamPetals(R, seed, grown);
+    const done = grown >= 1;
     const finish = () => {
       // a little roundness, then a few loose petals on the paper around it
       const g = ctx.createRadialGradient(-R * 0.2, -R * 0.3, R * 0.1, 0, 0, R * 1.02);
@@ -134,6 +151,7 @@ export function Pookalam({ size, seed = 21, style }) {
       ctx.fillStyle = g;
       ctx.fillRect(-S / 2, -S / 2, S, S);
       ctx.globalCompositeOperation = 'source-over';
+      if (!done) return;
       const r = rng(seed + 7);
       const sp = Math.max(1.1, R * 0.034);
       for (let i = 0; i < 11; i += 1) {
@@ -155,7 +173,7 @@ export function Pookalam({ size, seed = 21, style }) {
     };
     raf = requestAnimationFrame(step);
     return () => cancelAnimationFrame(raf);
-  }, [size, seed, S]);
+  }, [size, seed, grown, S]);
   return <canvas ref={ref} width={S} height={S} style={{ width: S, height: S, display: 'block', filter: 'drop-shadow(0 1px 1.5px rgba(70,35,0,0.35))', ...style }} />;
 }
 
@@ -378,84 +396,6 @@ export function Charm({ what = 'crescent', size = 38, string = 20 }) {
   );
 }
 
-/* ---------------------------------------------------- tricolour drapes */
-
-const SAFFRON = '#FF9933';
-const GREEN = '#138808';
-const NAVY = '#000080';
-
-function Rosette({ x }) {
-  return (
-    <g transform={`translate(${x.toFixed(1)} 4)`}>
-      <path d="M-1.5,5 L-5,19 L-2.6,17.6 L-1.4,19.8 Z" fill={SAFFRON} />
-      <path d="M1.5,5 L5,19 L2.6,17.6 L1.4,19.8 Z" fill={GREEN} />
-      <circle r="7.5" fill={SAFFRON} />
-      {Array.from({ length: 14 }, (_, i) => {
-        const a = (i / 14) * TAU;
-        return <line key={i} x1={Math.cos(a) * 4.8} y1={Math.sin(a) * 4.8} x2={Math.cos(a) * 7.4} y2={Math.sin(a) * 7.4} stroke="#b35900" strokeOpacity="0.45" strokeWidth="0.6" />;
-      })}
-      <circle r="5" fill="#fff" stroke="#e5e5e5" strokeWidth="0.4" />
-      <circle r="3.2" fill={GREEN} />
-      <circle r="1.7" fill={NAVY} />
-    </g>
-  );
-}
-
-/** Tricolour cloth swagged along the top of the masthead, gathered with rosettes (none over the name). */
-export function TricolourDrape({ w, depth = 24, avoid = null }) {
-  const uid = useId().replace(/:/g, '');
-  if (!(w > 0 && w < 10000)) return null;
-  const folds = `tf${uid}`;
-  const segments = avoid ? [[0, avoid[0]], [avoid[1], w]].filter(([a, b]) => b - a > 50) : [[0, w]];
-  const swags = [];
-  const pins = [];
-  for (const [a, b] of segments) {
-    const n = Math.max(1, Math.round((b - a) / 120));
-    const sw = (b - a) / n;
-    for (let i = 0; i < n; i += 1) swags.push([a + i * sw, sw]);
-    for (let i = 0; i <= n; i += 1) pins.push(a + i * sw);
-  }
-  const d0 = depth * 0.2;
-  const band = (depth - d0) / 3;
-  const curve = (x0, sw, k) => {
-    const pts = [];
-    for (let i = 0; i <= 20; i += 1) {
-      const u = i / 20;
-      pts.push([x0 + u * sw, 4 + Math.max(0, Math.sin(Math.PI * u)) ** 0.85 * (d0 + k * band)]);
-    }
-    return pts;
-  };
-  const shape = (top, bottom) => `M${top.map(([x, y]) => `${x.toFixed(1)},${y.toFixed(1)}`).join(' L')} L${[...bottom].reverse().map(([x, y]) => `${x.toFixed(1)},${y.toFixed(1)}`).join(' L')} Z`;
-  return (
-    <svg width={w} height={depth + 26} aria-hidden="true" style={{ display: 'block', overflow: 'visible', filter: 'drop-shadow(0 1.5px 1.2px rgba(0,0,0,0.22))' }}>
-      <defs>
-        <linearGradient id={folds} x1="0" y1="0" x2="1" y2="0">
-          {Array.from({ length: 11 }, (_, i) => (
-            <stop key={i} offset={(i / 10).toFixed(2)} stopColor="#000" stopOpacity={i === 0 || i === 10 ? 0.26 : i % 2 ? 0.02 : 0.13} />
-          ))}
-        </linearGradient>
-      </defs>
-      {swags.map(([x0, sw]) => {
-        const c = [0, 1, 2, 3].map((k) => curve(x0, sw, k));
-        return (
-          <g key={x0}>
-            <path d={shape(c[0], c[1])} fill={SAFFRON} />
-            <path d={shape(c[1], c[2])} fill="#fff" />
-            <path d={shape(c[2], c[3])} fill={GREEN} />
-            <path d={shape(c[0], c[3])} fill={`url(#${folds})`} />
-            <path d={`M${c[1].map(([x, y]) => `${x.toFixed(1)},${y.toFixed(1)}`).join(' L')}`} stroke="#000" strokeOpacity="0.07" strokeWidth="0.6" fill="none" />
-            <path d={`M${c[2].map(([x, y]) => `${x.toFixed(1)},${y.toFixed(1)}`).join(' L')}`} stroke="#000" strokeOpacity="0.07" strokeWidth="0.6" fill="none" />
-            <path d={`M${c[3].map(([x, y]) => `${x.toFixed(1)},${y.toFixed(1)}`).join(' L')}`} stroke="#0b5c04" strokeWidth="0.9" fill="none" />
-          </g>
-        );
-      })}
-      {pins.map((x) => (
-        <Rosette key={x} x={x} />
-      ))}
-    </svg>
-  );
-}
-
 /* ---------------------------------------------------------------- diya */
 
 /** A painted clay diya with a living flame and its warm glow. */
@@ -562,192 +502,307 @@ export function RainDrops({ w, seed = 23, dripClass }) {
   );
 }
 
-/* ---------------------------------------------------------------- summer */
+/* ----------------------------------------------------- independence day */
 
-function leafSprite(size) {
-  // a soft leaf shadow: drawn off-canvas so only its blurred shadow lands
-  const c = document.createElement('canvas');
-  const pad = Math.ceil(size * 0.4) + 4;
-  c.width = size + pad * 2;
-  c.height = size + pad * 2;
-  const ctx = c.getContext('2d');
-  ctx.shadowColor = 'rgb(38,52,30)';
-  ctx.shadowBlur = size * 0.17;
-  ctx.shadowOffsetX = 2000;
-  ctx.translate(c.width / 2 - 2000, c.height / 2);
-  ctx.beginPath();
-  const l = size / 2;
-  ctx.moveTo(0, -l);
-  ctx.bezierCurveTo(l * 0.6, -l * 0.55, l * 0.55, l * 0.6, 0, l);
-  ctx.bezierCurveTo(-l * 0.55, l * 0.6, -l * 0.6, -l * 0.55, 0, -l);
-  ctx.fillStyle = '#000';
-  ctx.fill();
-  return c;
+const SAFFRON = '#FF9933';
+const GREEN = '#138808';
+const NAVY = '#0a1f8f';
+
+/** The Ashoka Chakra: a navy wheel of 24 spokes, turning very slowly. */
+function Chakra({ r, cx, cy, spinClass }) {
+  const spokes = Array.from({ length: 24 }, (_, i) => {
+    const a = (i / 24) * TAU;
+    return `M0,0 L${(Math.cos(a) * r * 0.9).toFixed(2)},${(Math.sin(a) * r * 0.9).toFixed(2)}`;
+  }).join(' ');
+  return (
+    <g transform={`translate(${cx} ${cy})`}>
+      <circle r={r + 2} fill="#fff" />
+      <g className={spinClass}>
+        <circle r={r} fill="none" stroke={NAVY} strokeWidth={(r * 0.14).toFixed(2)} />
+        <path d={spokes} stroke={NAVY} strokeWidth={(r * 0.065).toFixed(2)} />
+        <circle r={(r * 0.18).toFixed(2)} fill={NAVY} />
+      </g>
+    </g>
+  );
 }
 
-/** Shadows of leaves moving in a light breeze, with warm sunlight, in the top corner of the page. */
-export function Dapple({ narrow }) {
-  const ref = useRef(null);
-  useEffect(() => {
-    const cv = ref.current;
-    if (!cv) return undefined;
-    const W = narrow ? 300 : 640;
-    const H = narrow ? 240 : 480;
-    const dpr = Math.min(2, window.devicePixelRatio || 1);
-    cv.width = Math.round(W * dpr);
-    cv.height = Math.round(H * dpr);
-    const ctx = cv.getContext('2d');
-    ctx.scale(dpr, dpr);
-    const r = rng(41);
-    const k = narrow ? 0.6 : 1;
-    const sprites = [30, 42, 56].map((s) => leafSprite(Math.round(s * k)));
-    const reach = Math.hypot(W, H);
-    // a branch out of frame: twigs reach in from the corner, each carrying
-    // leaves close along it, so their shadows overlap into one soft canopy
-    const twigCount = narrow ? 4 : 6;
-    const twigs = Array.from({ length: twigCount }, (_, i) => ({
-      a: Math.PI * (0.55 + (i / twigCount) * 0.36 + r() * 0.05),
-      len: reach * (0.3 + r() * 0.25),
-      bend: (r() - 0.5) * 0.5,
-      amp: (5 + r() * 5) * k,
-      ph: r() * TAU,
-      fq: 0.12 + r() * 0.08,
-    }));
-    const along = (tw, u, off) => {
-      const a = tw.a + tw.bend * u;
-      const d = tw.len * u;
-      return [W + Math.cos(a) * d - Math.sin(a) * off, Math.sin(a) * d + Math.cos(a) * off, a];
-    };
-    const leaves = [];
-    for (const tw of twigs) {
-      const count = narrow ? 9 : 14;
-      for (let i = 0; i < count; i += 1) {
-        const u = 0.18 + (i / count) * 0.84;
-        const side = i % 2 ? 1 : -1;
-        const [x, y, a] = along(tw, u, side * (5 + r() * 12) * k);
-        leaves.push({
-          tw,
-          x,
-          y,
-          u,
-          rot: a + side * (0.5 + r() * 0.6),
-          sprite: sprites[Math.floor(r() * 3)],
-          flutter: (0.6 + r() * 1.6) * k,
-          ph: r() * TAU,
-          fq: 0.4 + r() * 0.5,
-          alpha: (0.13 + r() * 0.08) * (1 - u * 0.4),
-        });
-      }
-    }
-    let raf = 0;
-    let last = 0;
-    const frame = (now) => {
-      raf = requestAnimationFrame(frame);
-      if (now - last < 40) return;
-      last = now;
-      const t = now / 1000;
-      const gust = 0.55 + 0.45 * Math.sin(t * 0.23) * Math.sin(t * 0.11 + 1);
-      // how far each twig has swung, growing towards its tip
-      const swing = (tw, u) => Math.sin(t * tw.fq * TAU + tw.ph) * tw.amp * gust * u;
-      ctx.clearRect(0, 0, W, H);
-      const sun = ctx.createRadialGradient(W, 0, 0, W, 0, reach * 0.75);
-      sun.addColorStop(0, 'rgba(255,214,140,0.34)');
-      sun.addColorStop(0.5, 'rgba(255,224,170,0.12)');
-      sun.addColorStop(1, 'rgba(255,224,170,0)');
-      ctx.fillStyle = sun;
-      ctx.fillRect(0, 0, W, H);
-      // the twigs' own soft shadows
-      ctx.save();
-      ctx.strokeStyle = 'rgba(38,52,30,0.05)';
-      ctx.lineCap = 'round';
-      ctx.lineJoin = 'round';
-      ctx.lineWidth = 3 * k;
-      ctx.filter = 'blur(2px)';
-      for (const tw of twigs) {
-        ctx.beginPath();
-        for (let i = 0; i <= 8; i += 1) {
-          const [x, y] = along(tw, i / 8, 0);
-          const s = swing(tw, i / 8);
-          if (i === 0) ctx.moveTo(x, y);
-          else ctx.lineTo(x + s, y + s * 0.4);
-        }
-        ctx.stroke();
-      }
-      ctx.restore();
-      for (const l of leaves) {
-        const s = swing(l.tw, l.u);
-        const f = Math.sin(t * l.fq * TAU + l.ph) * l.flutter * gust;
-        ctx.save();
-        ctx.globalAlpha = l.alpha;
-        ctx.translate(l.x + s + f, l.y + s * 0.4);
-        ctx.rotate(l.rot + f * 0.04);
-        ctx.drawImage(l.sprite, -l.sprite.width / 2, -l.sprite.height / 2);
-        ctx.restore();
-      }
-    };
-    raf = requestAnimationFrame(frame);
-    return () => cancelAnimationFrame(raf);
-  }, [narrow]);
-  const W = narrow ? 300 : 640;
-  const H = narrow ? 240 : 480;
-  return <canvas ref={ref} aria-hidden="true" style={{ position: 'fixed', right: 0, top: 0, width: W, height: H, pointerEvents: 'none', zIndex: 46, mixBlendMode: 'multiply' }} />;
+/** The line under the masthead in saffron, white and green, the Chakra at its centre. */
+export function TricolourRule({ w, chakraAt = 0.5, spinClass, className }) {
+  if (!(w > 0 && w < 10000)) return null;
+  const band = 2;
+  const h = band * 3 + 8;
+  const y = (h - band * 3) / 2;
+  return (
+    <svg width={w} height={h} aria-hidden="true" className={className} style={{ display: 'block', overflow: 'visible' }}>
+      <rect x="0" y={y} width={w} height={band} fill={SAFFRON} />
+      <rect x="0" y={y + band} width={w} height={band} fill="#fff" />
+      <rect x="0" y={y + band * 2} width={w} height={band} fill={GREEN} />
+      <Chakra r={6.5} cx={Math.round(w * chakraAt)} cy={h / 2} spinClass={spinClass} />
+    </svg>
+  );
 }
 
-/* ---------------------------------------------------------------- autumn */
+/** A tricolour frame on a picture: saffron along the top, green along the bottom. */
+export function TricolourFrame({ w, h, className, style }) {
+  const t = Math.round(clamp(Math.min(w, h) * 0.012, 3, 4));
+  return (
+    <div
+      className={className}
+      style={{
+        ...style,
+        width: w,
+        height: h,
+        boxSizing: 'border-box',
+        borderStyle: 'solid',
+        borderWidth: t,
+        borderImage: `linear-gradient(to bottom, ${SAFFRON} 0 33.4%, #ffffff 33.4% 66.6%, ${GREEN} 66.6% 100%) 1`,
+        boxShadow: 'inset 0 0 0 0.6px rgba(0,0,0,0.14)',
+      }}
+    />
+  );
+}
 
-// rust, amber and a late red: the colours a maple turns as it falls
-const LEAF_COLOURS = [
-  ['#f2a93b', '#d9661c', '#8f3510'],
-  ['#e8892a', '#b8451a', '#6e2410'],
-  ['#d9542a', '#a32a1a', '#5e170e'],
+/* --------------------------------------------------------- republic day */
+
+const BULB = '#fff3c9';
+const BULB_GLOW = '#ffad3b';
+
+/**
+ * Letters outlined in small warm bulbs, as the buildings on Raisina Hill are
+ * for Beating Retreat. The letters come on one by one.
+ */
+export function BulbText({ chars, w, h, size, onClass, glowClass }) {
+  const uid = useId().replace(/:/g, '');
+  const bulb = clamp(size * 0.05, 1.4, 2.8);
+  const gap = (bulb * 2.9).toFixed(2);
+  const line = { fill: 'none', strokeLinecap: 'round', strokeLinejoin: 'round', strokeDasharray: `0 ${gap}` };
+  return (
+    <svg width={w} height={h} aria-hidden="true" style={{ display: 'block', overflow: 'visible' }}>
+      <defs>
+        <filter id={`bt${uid}`} x="-10%" y="-30%" width="120%" height="160%">
+          <feGaussianBlur stdDeviation={(bulb * 0.6).toFixed(2)} />
+        </filter>
+      </defs>
+      {chars.map((c, i) => (
+        <g key={`${c.ch}${i}`} className={onClass} style={{ '--delay': `${(0.4 + i * 0.2).toFixed(2)}s` }}>
+          <text x={c.x} y={c.base} style={{ font: c.font }} {...line} stroke={BULB_GLOW} strokeOpacity="0.55" strokeWidth={bulb * 2} filter={`url(#bt${uid})`} className={glowClass}>
+            {c.ch}
+          </text>
+          <text x={c.x} y={c.base} style={{ font: c.font }} {...line} stroke="rgba(70,40,0,0.3)" strokeWidth={bulb + 0.8}>
+            {c.ch}
+          </text>
+          <text x={c.x} y={c.base} style={{ font: c.font }} {...line} stroke={BULB} strokeWidth={bulb}>
+            {c.ch}
+          </text>
+        </g>
+      ))}
+    </svg>
+  );
+}
+
+/** A picture outlined in small bulbs, switching on around the frame. */
+export function BulbFrame({ w, h, sweepClass, glowClass, delay = 0 }) {
+  const uid = useId().replace(/:/g, '');
+  if (!(w > 0 && h > 0 && w < 6000 && h < 6000)) return null;
+  const inset = 5;
+  const bulb = 2.6;
+  const box = { x: inset, y: inset, width: w - inset * 2, height: h - inset * 2, fill: 'none', strokeLinecap: 'round', strokeDasharray: '0 9' };
+  return (
+    <svg width={w} height={h} aria-hidden="true" style={{ display: 'block', overflow: 'visible' }}>
+      <defs>
+        <filter id={`bf${uid}`} x="-5%" y="-5%" width="110%" height="110%">
+          <feGaussianBlur stdDeviation="2" />
+        </filter>
+        <mask id={`bm${uid}`} maskUnits="userSpaceOnUse" x="-20" y="-20" width={w + 40} height={h + 40}>
+          <rect {...box} strokeDasharray="100 100" pathLength="100" stroke="#fff" strokeWidth="16" className={sweepClass} style={{ animationDelay: `${delay}s` }} />
+        </mask>
+      </defs>
+      <g mask={`url(#bm${uid})`}>
+        <rect {...box} stroke={BULB_GLOW} strokeWidth={bulb * 2.8} filter={`url(#bf${uid})`} className={glowClass} />
+        <rect {...box} stroke="rgba(70,40,0,0.5)" strokeWidth={bulb + 1.2} />
+        <rect {...box} stroke={BULB} strokeWidth={bulb} />
+      </g>
+    </svg>
+  );
+}
+
+/** A fighter seen from below, nose to the right. */
+function Jet({ x, y }) {
+  return (
+    <g transform={`translate(${x} ${y})`}>
+      <path d="M26,7 L21,5.7 L15,5.4 L9,0.6 L6.4,0.6 L9.2,5.3 L3.6,5.6 L1.4,2.8 L0.2,2.8 L1,7 L0.2,11.2 L1.4,11.2 L3.6,8.4 L9.2,8.7 L6.4,13.4 L9,13.4 L15,8.6 L21,8.3 Z" fill="#4a535e" />
+      <ellipse cx="18.5" cy="7" rx="3.2" ry="1.1" fill="#9fb1c4" />
+    </g>
+  );
+}
+
+const SMOKE = [SAFFRON, '#f3f5f7', GREEN];
+
+/**
+ * The Republic Day flypast: three jets cross the top of the page once,
+ * leaving saffron, white and green smoke that spreads and fades.
+ */
+export function Flypast({ w, flyClass, trailClass, fadeClass }) {
+  if (!(w > 0 && w < 10000)) return null;
+  const k = 0.55; // jets drawn small, high above the name
+  const rows = [0, 6, 12];
+  return (
+    <div style={{ position: 'relative', width: w, height: 20 }}>
+      <div className={fadeClass} style={{ position: 'absolute', inset: 0 }}>
+        {rows.map((y, i) => (
+          <div
+            key={y}
+            className={trailClass}
+            style={{
+              position: 'absolute',
+              left: 0,
+              top: y + 7 * k - 1.5,
+              width: w,
+              height: 3,
+              borderRadius: 2,
+              background: `linear-gradient(to right, transparent, ${SMOKE[i]} 6%, ${SMOKE[i]})`,
+              boxShadow: i === 1 ? '0 0 0 0.5px rgba(120,130,140,0.35)' : 'none',
+              filter: 'blur(0.8px)',
+              opacity: 0.85,
+            }}
+          />
+        ))}
+      </div>
+      <svg className={flyClass} width="24" height="18" style={{ position: 'absolute', left: 0, top: 0, overflow: 'visible', '--dist': `${w + 40}px` }} aria-hidden="true">
+        <g transform={`scale(${k})`}>
+          {rows.map((y, i) => (
+            <Jet key={y} x={i === 1 ? 10 : 0} y={y / k} />
+          ))}
+        </g>
+      </svg>
+    </div>
+  );
+}
+
+/* ----------------------------------------------------------------- onam */
+
+const ZARI = [
+  ['0', '#8f6210'],
+  ['0.3', '#e2bb4f'],
+  ['0.5', '#fff0b0'],
+  ['0.7', '#cf9f2f'],
+  ['1', '#8a5c0c'],
 ];
 
-/** The outline of a five-lobed maple leaf, toothed at the edges, in a 100x100 box. */
-function mapleOutline(seed) {
-  const r = rng(seed);
-  const lobes = [
-    [0, 46 + r() * 3, 26],
-    [54, 39 + r() * 4, 24],
-    [-54, 39 + r() * 4, 24],
-    [112, 24 + r() * 3, 20],
-    [-112, 24 + r() * 3, 20],
-  ];
-  const pts = [];
-  for (let deg = -150; deg <= 150; deg += 2) {
-    let rad = 12;
-    for (const [a, len, half] of lobes) {
-      const d = Math.abs(deg - a);
-      if (d < half) rad = Math.max(rad, 12 + (len - 12) * Math.cos(((d / half) * Math.PI) / 2) ** 1.6);
-    }
-    // teeth along the edge, finer towards the sinuses
-    const tooth = 1 - Math.abs(((deg / 9) % 1 + 1) % 1 - 0.5) * 2;
-    rad *= 1 + 0.08 * tooth * Math.min(1, (rad - 12) / 10);
-    const th = (deg * Math.PI) / 180;
-    pts.push(`${(50 + Math.sin(th) * rad).toFixed(1)},${(56 - Math.cos(th) * rad).toFixed(1)}`);
-  }
-  return { d: `M50,63 L${pts.join(' L')} Z`, tips: lobes.map(([a, len]) => [50 + Math.sin((a * Math.PI) / 180) * len * 0.86, 56 - Math.cos((a * Math.PI) / 180) * len * 0.86]) };
+/** A gold kasavu border on a picture: a broad zari band and a fine line inside it. */
+export function KasavuFrame({ w, h, className, style }) {
+  const uid = useId().replace(/:/g, '');
+  if (!(w > 0 && h > 0 && w < 6000 && h < 6000)) return null;
+  const o = clamp(Math.min(w, h) * 0.03, 5, 9);
+  const band = clamp(Math.min(w, h) * 0.016, 2.4, 4.2);
+  const gap = band * 0.8;
+  return (
+    <svg width={w} height={h} aria-hidden="true" className={className} style={{ display: 'block', filter: 'drop-shadow(0 0 0.8px rgba(60,35,0,0.55))', ...style }}>
+      <defs>
+        <linearGradient id={`kz${uid}`} x1="0" y1="0" x2="1" y2="1">
+          {ZARI.map(([o2, c]) => (
+            <stop key={o2} offset={o2} stopColor={c} />
+          ))}
+        </linearGradient>
+      </defs>
+      <rect x={o} y={o} width={w - o * 2} height={h - o * 2} fill="none" stroke={`url(#kz${uid})`} strokeWidth={band} />
+      <rect x={o + band / 2 + gap} y={o + band / 2 + gap} width={w - (o + band / 2 + gap) * 2} height={h - (o + band / 2 + gap) * 2} fill="none" stroke={`url(#kz${uid})`} strokeWidth="0.9" />
+    </svg>
+  );
 }
 
-/** A fallen maple leaf, drawn: coloured from its heart out, with veins and a stem. */
-export function AutumnLeaf({ size = 30, tint = 0, seed = 1, style, className }) {
+/** The masthead line as the edge of a kasavu mundu: cream cloth, a gold band, a fine gold line. */
+export function KasavuRule({ w, className }) {
   const uid = useId().replace(/:/g, '');
-  const fill = `al${uid}`;
-  const [light, mid, dark] = LEAF_COLOURS[tint % LEAF_COLOURS.length];
-  const { d, tips } = mapleOutline(seed);
+  if (!(w > 0 && w < 10000)) return null;
   return (
-    <svg width={size} height={size} viewBox="0 0 100 100" className={className} style={style} aria-hidden="true">
+    <svg width={w} height="10" aria-hidden="true" className={className} style={{ display: 'block' }}>
       <defs>
-        <radialGradient id={fill} cx="0.5" cy="0.55" r="0.55">
-          <stop offset="0" stopColor={light} />
-          <stop offset="0.6" stopColor={mid} />
-          <stop offset="1" stopColor={dark} />
-        </radialGradient>
+        <linearGradient id={`kr${uid}`} x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0" stopColor="#a9781a" />
+          <stop offset="0.45" stopColor="#f3d77e" />
+          <stop offset="1" stopColor="#a9781a" />
+        </linearGradient>
       </defs>
-      <path d="M50,60 Q51,78 47,94" stroke={dark} strokeWidth="2.2" fill="none" strokeLinecap="round" />
-      <path d={d} fill={`url(#${fill})`} stroke={dark} strokeOpacity="0.55" strokeWidth="0.8" strokeLinejoin="round" />
-      {tips.map(([x, y], i) => (
-        <path key={i} d={`M50,58 Q${((50 + x) / 2 + (i % 2 ? 1.5 : -1.5)).toFixed(1)},${((58 + y) / 2).toFixed(1)} ${x.toFixed(1)},${y.toFixed(1)}`} stroke={light} strokeOpacity="0.6" strokeWidth={i === 0 ? 1.3 : 1} fill="none" strokeLinecap="round" />
+      <rect x="0" y="0" width={w} height="10" fill="#f6eedb" />
+      <rect x="0" y="2" width={w} height="3.6" fill={`url(#kr${uid})`} />
+      <rect x="0" y="7.2" width={w} height="0.9" fill="#b98b25" />
+    </svg>
+  );
+}
+
+/* ------------------------------------------------------------------ eid */
+
+/** An eight-pointed star (Rub el Hizb), as a polygon centred on 0,0. */
+function star8(R, r) {
+  return Array.from({ length: 16 }, (_, i) => {
+    const a = (i / 16) * TAU - Math.PI / 2;
+    const d = i % 2 ? r : R;
+    return `${(Math.cos(a) * d).toFixed(2)},${(Math.sin(a) * d).toFixed(2)}`;
+  }).join(' ');
+}
+
+const almond = 'M0,0 Q3,-2.3 6.4,0 Q3,2.3 0,0 Z';
+
+/**
+ * A gold corner drawn onto a picture the way mailanchi is drawn on a hand:
+ * curling vines, leaves and dots, with an eight-pointed star in the corner.
+ */
+export function Filigree({ size, turn = 0, drawClass, popClass, delay = 0 }) {
+  const ink = '#e0b649';
+  const under = 'rgba(45,25,0,0.55)';
+  const vines = ['M4,44 L4,11 Q4,4 11,4 L44,4', 'M9,9 C19,11 26,18 25,28 C24.5,34 18,35 16.5,30.5 C15.5,27 19,25 21,27.5', 'M9,9 C11,19 18,26 28,25 C34,24.5 35,18 30.5,16.5 C27,15.5 25,19 27.5,21'];
+  const leaves = [
+    [15, 11.5, 18],
+    [11.5, 15, 72],
+    [27, 21, 60],
+    [21, 27, 30],
+  ];
+  const dots = [
+    [36, 8.5],
+    [41, 8.5],
+    [46, 8.5],
+    [8.5, 36],
+    [8.5, 41],
+    [8.5, 46],
+  ];
+  return (
+    <svg width={size} height={size} viewBox="0 0 60 60" aria-hidden="true" style={{ display: 'block', overflow: 'visible', transform: `rotate(${turn}deg)` }}>
+      {vines.map((d, i) => (
+        <g key={i}>
+          <path d={d} fill="none" stroke={under} strokeWidth="3" strokeLinecap="round" pathLength="1" className={drawClass} style={{ animationDelay: `${delay + i * 0.5}s` }} />
+          <path d={d} fill="none" stroke={ink} strokeWidth="1.5" strokeLinecap="round" pathLength="1" className={drawClass} style={{ animationDelay: `${delay + i * 0.5}s` }} />
+        </g>
       ))}
+      <g className={popClass} style={{ animationDelay: `${delay + 1.8}s` }}>
+        {leaves.map(([x, y, a]) => (
+          <path key={`${x}${y}`} d={almond} transform={`translate(${x} ${y}) rotate(${a})`} fill={ink} stroke={under} strokeWidth="0.6" />
+        ))}
+        {dots.map(([x, y]) => (
+          <circle key={`${x}${y}`} cx={x} cy={y} r="1.15" fill={ink} stroke={under} strokeWidth="0.5" />
+        ))}
+        <polygon points={star8(4.6, 2.3)} transform="translate(9 9)" fill={ink} stroke={under} strokeWidth="0.6" />
+      </g>
+    </svg>
+  );
+}
+
+/** The masthead line as a band of gold eight-pointed stars. */
+export function StarBand({ w, className }) {
+  const uid = useId().replace(/:/g, '');
+  if (!(w > 0 && w < 10000)) return null;
+  return (
+    <svg width={w} height="14" aria-hidden="true" className={className} style={{ display: 'block' }}>
+      <defs>
+        <pattern id={`sb${uid}`} x="0" y="0" width="18" height="14" patternUnits="userSpaceOnUse">
+          <polygon points={star8(4.8, 2.4)} transform="translate(9 7)" fill="#cfa33e" stroke="#7a5814" strokeWidth="0.5" />
+          <rect x="-1.2" y="5.8" width="2.4" height="2.4" transform="rotate(45 0 7)" fill="#1d6b47" />
+          <rect x="16.8" y="5.8" width="2.4" height="2.4" transform="rotate(45 18 7)" fill="#1d6b47" />
+        </pattern>
+      </defs>
+      <rect x="0" y="0.6" width={w} height="0.8" fill="#b88d2c" />
+      <rect x="0" y="12.6" width={w} height="0.8" fill="#b88d2c" />
+      <rect x="0" y="0" width={w} height="14" fill={`url(#sb${uid})`} />
     </svg>
   );
 }
