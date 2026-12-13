@@ -14,6 +14,7 @@ import {
   safeNext,
   signOutCurrent,
   supabaseConfigured,
+  supabaseLinkClient,
   supabaseServer,
 } from '@/lib/auth';
 import { passwordProblem } from '@/lib/auth/password';
@@ -135,8 +136,8 @@ export async function forgotPasswordAction(_prev, formData) {
   }
   if (!supabaseConfigured()) return notConfigured();
   if (!(await rateLimit(`reset:${await clientIp()}`, { windowSeconds: 3600, max: 5 }))) return TOO_MANY;
-  const supabase = await supabaseServer();
-  const { error } = await supabase.auth.resetPasswordForEmail(parsed.data.email, { redirectTo: authCallbackUrl('/account/password') });
+  // A link that works on any device (see supabaseLinkClient); it lands on /auth/finish.
+  const { error } = await supabaseLinkClient().auth.resetPasswordForEmail(parsed.data.email, { redirectTo: authCallbackUrl('/account/password') });
   // Supabase could not send the email (its mail settings): recorded for the owner, not shown (see below).
   if (error) log.error('auth.reset_email_failed', { status: error.status, code: error.code, error: error.message });
   // Same response whether or not the address exists (no account enumeration).

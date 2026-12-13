@@ -9,6 +9,7 @@ import { readingAccess } from '@/lib/billing/access';
 import { unreadNotificationCount } from '@/lib/data/user';
 import { paywallEnabled, signInRequired, siteUrl } from '@/lib/env';
 import { currentTheme } from '@/lib/seasons';
+import AuthLinkCatcher from '@/components/auth/AuthLinkCatcher';
 import './globals.css';
 
 // Pages are session-aware and read live data: render per request (no build-time DB access).
@@ -58,6 +59,7 @@ export default async function RootLayout({ children }) {
           {children}
         </main>
         <Footer compact={visitor} />
+        <AuthLinkCatcher />
         {!visitor && <MobileTabBar unread={unread} />}
         <ServiceWorker />
         <SeasonalEffects theme={season.id} />
