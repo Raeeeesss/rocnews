@@ -94,20 +94,21 @@ export default async function OpportunitiesPage({ searchParams }) {
               <Link href={qs({ kerala: kerala ? '' : '1' })} aria-pressed={kerala ? 'true' : 'false'} className="chip">
                 <span aria-hidden>{kerala ? '☑' : '☐'}</span> Kerala-specific
               </Link>
-              <form action="/opportunities" className="flex items-center gap-2">
+              {/* On phones the two lists share one row and fit the screen. */}
+              <form action="/opportunities" className="grid w-full grid-cols-[minmax(0,1fr)_minmax(0,1fr)_auto] items-center gap-2 sm:flex sm:w-auto">
                 {status && <input type="hidden" name="status" value={status} />}
                 {india && <input type="hidden" name="india" value="1" />}
                 {kerala && <input type="hidden" name="kerala" value="1" />}
                 {q && <input type="hidden" name="q" value={q} />}
                 <label htmlFor="type" className="sr-only">Type</label>
-                <select id="type" name="type" defaultValue={type || ''} className="!py-1 text-[13px]">
+                <select id="type" name="type" defaultValue={type || ''} className="w-full min-w-0 !py-1 sm:w-auto sm:text-[13px]">
                   <option value="">All types</option>
                   {Object.entries(TYPE_LABELS).map(([k, l]) => (
                     <option key={k} value={k}>{l}</option>
                   ))}
                 </select>
                 <label htmlFor="sort" className="sr-only">Sort</label>
-                <select id="sort" name="sort" defaultValue={sort} className="!py-1 text-[13px]">
+                <select id="sort" name="sort" defaultValue={sort} className="w-full min-w-0 !py-1 sm:w-auto sm:text-[13px]">
                   {SORTS.map(([k, l]) => (
                     <option key={k} value={k}>Sort: {l}</option>
                   ))}

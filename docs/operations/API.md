@@ -38,9 +38,6 @@ Saves (or removes) this browser's push subscription. Same-origin only (`403` oth
 `503` when VAPID keys are not set; rate limit 30 per 10 minutes per user. Body `{ "endpoint": "https://…", "keys": { "p256dh": "…", "auth": "…" } }`
 (base64url keys; HTTPS endpoint only). Saving removes the reader's other endpoints, so only the active device gets alerts.
 
-### `POST /api/push/test`
-Sends a test alert to the reader's own device. Same-origin only; rate limit 5 per 10 minutes. `502` if the device cannot be reached.
-
 ### `POST /api/billing/webhook`
 Called by Dodo Payments, not by browsers. Verifies the Standard Webhooks signature (`webhook-id`, `webhook-timestamp`, `webhook-signature`; ±5 minutes)
 with `DODO_PAYMENTS_WEBHOOK_KEY`. `401` for a missing or bad signature, `413` above 512 KB, `503` when billing is not configured,

@@ -146,15 +146,6 @@ export default function PushToggle() {
     }
   }
 
-  async function test() {
-    setBusy(true);
-    setMsg(null);
-    const res = await fetch('/api/push/test', { method: 'POST' }).catch(() => null);
-    const data = res ? await res.json().catch(() => ({})) : {};
-    setMsg(res?.ok ? { ok: 'Test alert sent. It should appear in a few seconds.' } : { error: data.error || 'Could not send a test alert.' });
-    setBusy(false);
-  }
-
   if (base === 'loading' || (base === 'ready' && subscribed === null)) {
     return <div className="h-10 w-56 animate-pulse bg-paper-2" aria-hidden />;
   }
@@ -173,9 +164,6 @@ export default function PushToggle() {
           <span className="inline-flex items-center gap-1.5 pr-2 text-[13px] font-bold uppercase tracking-[0.05em] text-green">
             <Icon name="check" size={15} /> On for this device
           </span>
-          <button type="button" onClick={test} disabled={busy} className="btn-secondary h-9">
-            Send a test
-          </button>
           <button type="button" onClick={disable} disabled={busy} className="btn-ghost h-9">
             Turn off
           </button>

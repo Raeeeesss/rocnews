@@ -109,7 +109,8 @@ are covered by automated tests with locally signed events.
    alerts on again).
 2. Readers turn alerts on per device at Preferences → "Alerts on this device"
    (Android/desktop Chrome, Edge, Firefox, Safari; iPhone/iPad only after "Add to
-   Home Screen"). A "Send a test" button confirms delivery.
+   Home Screen"). The owner confirmed delivery on a phone on 2026-12-14, so readers get no
+   "Send a test" button.
 3. What gets pushed (Preferences → Push alerts):
    - **Act-now only** (default): free credits, early access, betas, deadlines,
      breaking news, followed companies/topics and keyword matches.

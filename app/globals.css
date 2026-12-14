@@ -121,6 +121,15 @@ video {
 .dot {
   border-radius: 9999px !important;
 }
+/* Phone browsers zoom the page in when a box with text under 16 px is tapped:
+   keep every box at 16 px on phones and tablets. */
+@media (max-width: 1023.98px) {
+  input:not([type='checkbox']):not([type='radio']),
+  select,
+  textarea {
+    font-size: 16px !important;
+  }
+}
 
 @layer components {
   /* Page width: fills the screen up to 1840 px (a 1920 px monitor), so wide
