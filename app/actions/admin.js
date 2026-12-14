@@ -1,7 +1,6 @@
 'use server';
 
 import { revalidatePath } from 'next/cache';
-import { refreshNews } from '@/lib/data/cache';
 import { redirect } from 'next/navigation';
 import { z } from 'zod';
 import { getCurrentUser, isStaff } from '@/lib/auth';
@@ -65,7 +64,6 @@ export async function fetchSourceNow(sourceId) {
   const [s] = await sql`select slug from sources where id = ${sourceId}`;
   if (!s) return { ok: false, error: 'Source not found.' };
   const res = await runJob('ingest', { trigger: `admin:${user.id}`, params: { slugs: [s.slug] } });
-  refreshNews();
   await audit(sql, user, 'source.fetch_now', 'source', sourceId, { status: res.status });
   revalidatePath('/admin/sources');
   const per = res.stats?.per_source?.[0];
@@ -94,7 +92,6 @@ export async function setStoryStatus(storyId, status) {
   await audit(sql, user, 'story.status', 'story', storyId, { status });
   revalidatePath(`/story/${s.slug}`);
   revalidatePath('/admin/editorial');
-  refreshNews();
   return { ok: true };
 }
 
@@ -128,7 +125,6 @@ export async function editStory(storyId, _prev, formData) {
   if (!s) return { ok: false, error: 'Story not found.' };
   await audit(sql, user, correction ? 'story.corrected' : 'story.edited', 'story', storyId, { correction });
   revalidatePath(`/story/${s.slug}`);
-  refreshNews();
   return { ok: true, message: correction ? 'Correction published and logged.' : 'Story updated.' };
 }
 
@@ -167,7 +163,6 @@ export async function setStoryImage(storyId, _prev, formData) {
   }
   await audit(sql, user, `story.image_${intent}`, 'story', storyId, { previous: story.image_url || null });
   revalidatePath(`/story/${story.slug}`);
-  refreshNews();
   revalidatePath(`/admin/editorial/${storyId}`);
   revalidatePath('/');
   return { ok: true, message };
@@ -195,7 +190,6 @@ export async function mergeStory(storyId, _prev, formData) {
   });
   await audit(sql, user, 'story.merged', 'story', storyId, { into: target.id });
   revalidatePath('/admin/editorial');
-  refreshNews();
   return { ok: true, message: `Merged into ${target.slug}.` };
 }
 
@@ -401,7 +395,6 @@ export async function runJobNow(name) {
   if (!JOBS[name]) return { ok: false, error: 'Unknown job.' };
   const sql = getSql();
   const res = await runJob(name, { trigger: `admin:${actor.id}` });
-  refreshNews();
   await audit(sql, actor, 'job.run', 'job', name, { status: res.status });
   revalidatePath('/admin/jobs');
   return res.status === 'succeeded' ? { ok: true, message: `${name} finished in ${res.ms} ms.` } : { ok: false, error: `${name}: ${res.error || res.reason || res.status}` };

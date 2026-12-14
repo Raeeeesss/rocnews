@@ -1,4 +1,3 @@
-import { Suspense } from 'react';
 import { Merriweather, Playfair_Display, Roboto } from 'next/font/google';
 import Header from '@/components/site/Header';
 import Footer from '@/components/site/Footer';
@@ -7,7 +6,6 @@ import ServiceWorker from '@/components/pwa/ServiceWorker';
 import InstallNudge from '@/components/pwa/InstallNudge';
 import AppAlertsPrompt from '@/components/pwa/AppAlertsPrompt';
 import SeasonalEffects from '@/components/site/SeasonalEffects';
-import NavProgress from '@/components/site/NavProgress';
 import { getCurrentUser, isStaff } from '@/lib/auth';
 import { readingAccess } from '@/lib/billing/access';
 import { unreadNotificationCount } from '@/lib/data/user';
@@ -58,9 +56,6 @@ export default async function RootLayout({ children }) {
   return (
     <html lang="en" className={`${merriweather.variable} ${playfair.variable} ${roboto.variable}`}>
       <body className="min-h-dvh bg-paper font-sans">
-        <Suspense fallback={null}>
-          <NavProgress />
-        </Suspense>
         <Header user={user} staff={isStaff(user)} unread={unread} subscribed={access.ok} visitor={visitor} paywall={paywallEnabled()} greeting={season.greeting} />
         <main id="main" className="min-h-[60vh]">
           {children}
