@@ -5,7 +5,7 @@ export const dynamic = 'force-dynamic';
 
 const PUBLIC = ['', '/pricing', '/about', '/about/image-credits', '/methodology', '/sources', '/corrections', '/contact', '/privacy', '/terms', '/refunds'];
 const STATIC = [...PUBLIC, '/latest', '/ai', '/developers', '/apps', '/devices', '/security', '/startups', '/tools', '/research', '/industry',
-  '/india', '/opportunities', '/brief', '/ask', '/topics'];
+  '/markets', '/world', '/india', '/opportunities', '/brief', '/ask', '/topics'];
 
 /**
  * Only indexable pages. When reading needs an account (the default), news

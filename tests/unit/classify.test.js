@@ -20,7 +20,7 @@ describe('classify', () => {
   });
 
   it('matches brand names case-sensitively, so ordinary words stay where they are', () => {
-    expect(classify({ title: 'Earnings show a strong signal for chip demand' }, src()).category).toBe('industry');
+    expect(classify({ title: 'Survey shows a strong signal for chip demand' }, src()).category).toBe('industry');
     expect(classify({ title: 'Signal app adds usernames' }, src()).category).toBe('apps');
   });
 
@@ -57,6 +57,11 @@ describe('classify', () => {
       'Delhi protest: Pensioners, govt employees from 28 states gather at Ramlila Maidan',
       'Textile, apparel sector welcome zero duty access to Canada',
       'My favorite albums of 2026',
+      'LPG cylinder price cut by ₹50 from today',
+      'Petrol and diesel prices unchanged in Delhi',
+      'Gold price today: rates rise in Kerala',
+      'Marriott invests ₹50 crore in travel startup',
+      'IPL auction: full list of players sold',
     ]) {
       expect(classify({ title }, bbc).skip).toBe('off_topic');
     }
@@ -64,12 +69,33 @@ describe('classify', () => {
       'Cloudflare to stop its 1.1.1.1 DNS service in Belgium on January 2',
       'TechCrunch Mobility: Rivian’s big autonomy bet is starting to pay off',
       'Guardrails will build confidence around AI agents: Salesforce South Asia CEO',
-      'Marriott invests ₹50 crore in travel startup',
+      'Nvidia shares hit a record as AI chip demand grows',
+      'Kindle e-readers get a new colour screen',
     ]) {
       expect(classify({ title }, bbc).skip).toBeUndefined();
     }
     // A dedicated tech outlet is not checked.
     expect(classify({ title: 'My favorite albums of 2026' }, src({ slug: 'techcrunch' })).skip).toBeUndefined();
+  });
+
+  it('puts stocks, earnings and crypto under Markets', () => {
+    for (const title of [
+      'Nvidia shares hit a record after earnings beat estimates',
+      'Bitcoin falls below $80,000 as crypto traders sell',
+      'Chip designer files for Nasdaq IPO',
+      'Infosys Q3 results: profit rises 8%',
+    ]) {
+      expect(classify({ title }, src()).category).toBe('markets');
+    }
+    expect(classify({ title: 'Wall Street Journal launches an AI search tool' }, src()).category).not.toBe('markets');
+    expect(classify({ title: 'Company announces beta results in earnings call' }, src()).maturity).toBeNull();
+  });
+
+  it('tags news about countries beyond the US, UK and India as World', () => {
+    expect(classify({ title: 'Japan passes a law on AI chips' }, src()).regions).toContain('world');
+    expect(classify({ title: 'Kenya startup launches a payments app' }, src()).regions).toContain('world');
+    expect(classify({ title: 'Seoul start-up wins chip deal' }, src({ country: 'KR' })).regions).toContain('world');
+    expect(classify({ title: 'Apple ships iOS 26.2' }, src({ country: 'US' })).regions).not.toContain('world');
   });
 
   it('section feeds carry their region; Kerala folds into India', () => {

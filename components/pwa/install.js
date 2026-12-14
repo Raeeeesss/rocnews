@@ -69,7 +69,7 @@ export function usePlatform() {
 
 const STEPS = {
   'ios-safari': [
-    <>Tap the Share button <Icon name="share-ios" size={16} className="inline align-[-3px]" /> in the bar at the bottom.</>,
+    <>Tap the Share button <Icon name="share-ios" size={16} className="inline align-[-3px]" /> in the bar at the bottom. On iOS 26, tap <b>···</b> first, then <b>Share</b>.</>,
     <>Scroll down and tap <b>Add to Home Screen</b>.</>,
     <>Tap <b>Add</b>, then open RocNews from your Home Screen.</>,
   ],

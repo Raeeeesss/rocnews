@@ -1,6 +1,6 @@
 import { NextResponse } from 'next/server';
 import { z } from 'zod';
-import { readerAccessForApi } from '@/lib/access';
+import { getSession } from '@/lib/auth';
 import { currentDeviceId, deviceBindingEnabled } from '@/lib/auth/devices';
 import { getSql } from '@/lib/db';
 import { pushConfigured } from '@/lib/env';
@@ -17,16 +17,25 @@ const Body = z.object({
   }),
 });
 
+async function usableUser() {
+  const session = await getSession();
+  if (!session.user) return { ok: false, error: 'Sign in to turn on alerts.' };
+  if (session.device !== 'ok' && session.device !== 'exempt') return { ok: false, error: 'This account is active on another device.' };
+  return { ok: true, user: session.user };
+}
+
 async function guard(request) {
   if (!isSameOrigin(request)) return { res: NextResponse.json({ error: 'Forbidden.' }, { status: 403 }) };
   if (!pushConfigured()) return { res: NextResponse.json({ error: 'Push alerts are not switched on yet.' }, { status: 503 }) };
-  const reader = await readerAccessForApi();
-  if (!reader.ok) return { res: NextResponse.json({ error: reader.error }, { status: reader.status }) };
-  if (!reader.user) return { res: NextResponse.json({ error: 'Sign in to turn on alerts.' }, { status: 401 }) };
-  if (!(await rateLimit(`push:${reader.user.id}`, { windowSeconds: 600, max: 30 }))) {
+  // Any signed-in reader on their active device may turn alerts on, also during the
+  // set-up right after sign-up, before paying: the alert job only sends to readers
+  // with access (lib/push/alerts.js).
+  const user = await usableUser();
+  if (!user.ok) return { res: NextResponse.json({ error: user.error }, { status: 401 }) };
+  if (!(await rateLimit(`push:${user.user.id}`, { windowSeconds: 600, max: 30 }))) {
     return { res: NextResponse.json({ error: 'Too many requests. Try again in a few minutes.' }, { status: 429 }) };
   }
-  return { user: reader.user };
+  return { user: user.user };
 }
 
 /** Saves this browser's push subscription for the reader's active device. */
@@ -62,8 +71,8 @@ export async function POST(request) {
 /** Removes this browser's push subscription. */
 export async function DELETE(request) {
   if (!isSameOrigin(request)) return NextResponse.json({ error: 'Forbidden.' }, { status: 403 });
-  const reader = await readerAccessForApi();
-  if (!reader.user) return NextResponse.json({ ok: true });
+  const reader = await usableUser();
+  if (!reader.ok) return NextResponse.json({ ok: true });
   let endpoint = '';
   try {
     endpoint = String((await request.json())?.endpoint || '');

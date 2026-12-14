@@ -67,7 +67,7 @@ export default async function HomePage() {
   const actNow = fresh(sections.actionable, 4);
   const launches = fresh(sections.launches, 4);
   const blocks = {};
-  for (const k of ['ai', 'apps', 'developers', 'security', 'startups', 'india', 'industry']) blocks[k] = fresh(sections[k], 4);
+  for (const k of ['ai', 'world', 'markets', 'apps', 'security', 'developers', 'startups', 'industry', 'india']) blocks[k] = fresh(sections[k], 4);
   const latest = sections.latest.slice(0, 8);
   const all = [...Object.values(sections).flat(), ...breaking, ...forYou];
   // The live bar counts stories RocNews adds after this moment.
@@ -219,25 +219,26 @@ export default async function HomePage() {
 
           <div className="mt-10 grid gap-x-8 gap-y-10 md:grid-cols-2 lg:grid-cols-3">
             <FeedBlock title="AI" href="/ai" stories={blocks.ai} saved={saved} />
+            <FeedBlock title="World" href="/world" stories={blocks.world} saved={saved} />
+            <FeedBlock title="Markets" href="/markets" stories={blocks.markets} saved={saved} />
             <FeedBlock title="Apps & devices" href="/apps" stories={blocks.apps} saved={saved} />
-            <FeedBlock title="Developers" href="/developers" stories={blocks.developers} saved={saved} />
             <FeedBlock title="Security" href="/security" stories={blocks.security} saved={saved} />
-            <FeedBlock title="Startups" href="/startups" stories={blocks.startups} saved={saved} />
-            <FeedBlock title="Industry" href="/industry" stories={blocks.industry} saved={saved} />
+            <FeedBlock title="Developers" href="/developers" stories={blocks.developers} saved={saved} />
           </div>
 
-          {(more.length > 0 || blocks.india.length > 0) && (
-            <div className="mt-10 grid gap-x-8 gap-y-10 lg:grid-cols-3">
-              {more.length > 0 && (
-                <section className="lg:col-span-2">
-                  <SectionHeader title="More stories" href="/latest" />
-                  {more.map((s) => (
-                    <StoryCard key={s.id} story={s} variant="row" saved={saved('story', s.id)} />
-                  ))}
-                </section>
-              )}
-              <FeedBlock title="India tech" href="/india" stories={blocks.india} saved={saved} />
-            </div>
+          <div className="mt-10 grid gap-x-8 gap-y-10 md:grid-cols-2 lg:grid-cols-3">
+            <FeedBlock title="Startups" href="/startups" stories={blocks.startups} saved={saved} />
+            <FeedBlock title="Industry" href="/industry" stories={blocks.industry} saved={saved} />
+            <FeedBlock title="India tech" href="/india" stories={blocks.india} saved={saved} />
+          </div>
+
+          {more.length > 0 && (
+            <section className="mt-10">
+              <SectionHeader title="More stories" href="/latest" />
+              {more.map((s) => (
+                <StoryCard key={s.id} story={s} variant="row" saved={saved('story', s.id)} />
+              ))}
+            </section>
           )}
 
           <div className="mt-10 grid gap-x-8 gap-y-10 md:grid-cols-2 lg:grid-cols-3">

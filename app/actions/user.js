@@ -163,7 +163,7 @@ export async function savePreferences(_prev, formData) {
     email_digest: formData.get('email_digest') === 'on',
     deadline_reminder_days: reminder.length ? [...new Set(reminder)].sort((a, b) => b - a) : [7, 1],
     notify: Object.fromEntries(NOTIFY_KEYS.map((k) => [k, formData.get(`notify_${k}`) === 'on'])),
-    alert_level: ALERT_LEVELS.includes(String(formData.get('alert_level'))) ? String(formData.get('alert_level')) : 'actionable',
+    alert_level: ALERT_LEVELS.includes(String(formData.get('alert_level'))) ? String(formData.get('alert_level')) : 'everything',
     alert_categories: pick('alert_categories', INTERESTS),
     alert_keywords: parseKeywords(formData.get('alert_keywords')),
   };

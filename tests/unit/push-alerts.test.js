@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { IMPORTANT_MIN, composePush, pushCategories, storyQualifies } from '../../lib/push/alerts.js';
+import { IMPORTANT_MIN, MAX_SEPARATE, planPushes, pushCategories, storyQualifies } from '../../lib/push/alerts.js';
 import { validPushEndpoint } from '../../lib/push/webpush.js';
 import { matchKeyword } from '../../lib/notifications/index.js';
 import { ALERT_LEVELS, parseKeywords } from '../../lib/personalization/options.js';
@@ -55,9 +55,11 @@ describe('alert levels', () => {
   });
 });
 
-describe('composePush', () => {
-  it('leads with the most explicit alert and counts the rest once', () => {
-    const p = composePush(
+describe('planPushes', () => {
+  const story = (n, extra = {}) => ({ kind: 'story', title: `Story ${n}`, body: 'AI · The Verge', url: `/story/s${n}`, importance: 50, ...extra });
+
+  it('sends each story as its own notification, the most explicit alert first', () => {
+    const p = planPushes(
       [
         { kind: 'story', title: 'Minor story', body: 'AI', url: '/story/minor', importance: 50 },
         { kind: 'keyword', title: 'Claude gets a new free tier', body: 'Matches “Claude”', url: '/story/claude' },
@@ -65,19 +67,28 @@ describe('composePush', () => {
       ],
       1,
     );
-    expect(p).toMatchObject({ title: 'Claude gets a new free tier', url: '/story/claude', tag: 'rocnews-alerts', count: 2, urgent: true });
-    expect(p.body).toBe('Matches “Claude” · +1 more on RocNews');
+    expect(p).toHaveLength(2);
+    expect(p[0]).toMatchObject({ title: 'Claude gets a new free tier', url: '/story/claude', urgent: true, count: 1, ts: 1 });
+    expect(p[1]).toMatchObject({ title: 'Minor story', url: '/story/minor', urgent: false, count: 1 });
+    expect(p[0].tag).not.toBe(p[1].tag);
   });
-  it('a single story is not urgent and links to itself', () => {
-    const p = composePush([{ kind: 'story', title: 'T', body: 'Apps · The Verge', url: '/story/t' }]);
-    expect(p).toMatchObject({ body: 'Apps · The Verge', url: '/story/t', urgent: false, count: 1 });
+  it('folds a busy hour into one last summary', () => {
+    const p = planPushes(Array.from({ length: MAX_SEPARATE + 4 }, (_, i) => story(i)));
+    expect(p).toHaveLength(MAX_SEPARATE + 1);
+    expect(p.at(-1)).toMatchObject({ title: '4 more new stories on RocNews', url: '/latest', count: 4 });
+    // One item over the limit is sent on its own, not as a summary of one.
+    expect(planPushes(Array.from({ length: MAX_SEPARATE + 1 }, (_, i) => story(i)))).toHaveLength(MAX_SEPARATE + 1);
   });
-  it('never links off-site and returns null for nothing', () => {
-    expect(composePush([{ kind: 'system', title: 'x', url: 'https://evil.example' }]).url).toBe('/notifications');
-    expect(composePush([])).toBeNull();
+  it('orders stories by importance', () => {
+    const p = planPushes([story(1, { importance: 20 }), story(2, { importance: 90 })]);
+    expect(p.map((x) => x.url)).toEqual(['/story/s2', '/story/s1']);
+  });
+  it('never links off-site and returns nothing for nothing', () => {
+    expect(planPushes([{ kind: 'system', title: 'x', url: 'https://evil.example' }])[0].url).toBe('/notifications');
+    expect(planPushes([])).toEqual([]);
   });
   it('clips long titles', () => {
-    expect(composePush([{ kind: 'story', title: 'x'.repeat(300), url: '/s' }]).title.length).toBeLessThanOrEqual(120);
+    expect(planPushes([{ kind: 'story', title: 'x'.repeat(300), url: '/s' }])[0].title.length).toBeLessThanOrEqual(120);
   });
 });
 

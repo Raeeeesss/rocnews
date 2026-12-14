@@ -91,7 +91,7 @@ export default function PreferencesForm({ prefs, emailAvailable }) {
         <div className="grid gap-2 sm:grid-cols-2">
           {ALERT_LEVEL_OPTIONS.map(([k, label, help]) => (
             <label key={k} className="card flex cursor-pointer gap-3 p-3 font-normal has-[:checked]:border-green has-[:checked]:ring-2 has-[:checked]:ring-green/20">
-              <input type="radio" name="alert_level" value={k} defaultChecked={(p.alert_level || 'actionable') === k} className="mt-1" />
+              <input type="radio" name="alert_level" value={k} defaultChecked={(p.alert_level || 'everything') === k} className="mt-1" />
               <span>
                 <span className="block text-[14px] font-bold">{label}</span>
                 <span className="block text-[12.5px] text-muted">{help}</span>

@@ -19,8 +19,11 @@ export function isStandalone() {
   return window.matchMedia('(display-mode: standalone)').matches || navigator.standalone === true;
 }
 
-/** What this browser can do, before asking anything: computed on the client only. */
-function support() {
+/**
+ * What this browser can do, before asking anything: computed on the client only.
+ * 'ready' | 'denied' | 'unsupported' | 'ios-install' | 'unconfigured'
+ */
+export function pushSupport() {
   if (!KEY) return 'unconfigured';
   if (!('serviceWorker' in navigator) || !('PushManager' in window) || !('Notification' in window)) {
     return isIos() && !isStandalone() ? 'ios-install' : 'unsupported';
@@ -71,16 +74,45 @@ async function pushServiceHelp() {
   return 'This browser’s notification service didn’t answer. Check that you are online, turn off any VPN or ad blocker for a moment, and try again. If it still fails, use Chrome, Edge or Firefox, or the RocNews app on your phone.';
 }
 
-const HELP = {
+export const PUSH_HELP = {
   unconfigured: 'Push alerts are being set up and will be available soon. Alerts still appear in Notifications.',
   unsupported: 'This browser can’t receive push notifications. Chrome, Edge, Firefox and Safari can.',
   'ios-install': 'On iPhone and iPad, alerts work once RocNews is on your Home Screen: tap Share, then “Add to Home Screen”, then open RocNews from there.',
   denied: 'Notifications are blocked for RocNews in this browser. Allow them in the browser’s site settings, then reload this page.',
 };
 
+/**
+ * Asks for permission, subscribes with the browser's push service and saves the
+ * subscription for this reader's device.
+ * @returns {Promise<{ok:true} | {ok:false, kind:'denied'|'dismissed'|'service'|'server', error:string}>}
+ */
+export async function turnOnPush() {
+  const permission = await Notification.requestPermission();
+  if (permission !== 'granted') {
+    return permission === 'denied'
+      ? { ok: false, kind: 'denied', error: PUSH_HELP.denied }
+      : { ok: false, kind: 'dismissed', error: 'Tap “Allow” when your phone or browser asks, to get alerts.' };
+  }
+  const reg = await registration();
+  let sub;
+  try {
+    sub = (await reg.pushManager.getSubscription()) || (await subscribe(reg));
+  } catch (err) {
+    if (err?.name === 'AbortError' || /push service/i.test(err?.message || '')) return { ok: false, kind: 'service', error: await pushServiceHelp() };
+    return { ok: false, kind: 'service', error: err?.message || 'Could not turn on alerts.' };
+  }
+  const res = await fetch('/api/push/subscribe', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(sub.toJSON()) });
+  if (!res.ok) {
+    const data = await res.json().catch(() => ({}));
+    await sub.unsubscribe().catch(() => {});
+    return { ok: false, kind: 'server', error: data.error || 'Could not turn on alerts. Please try again.' };
+  }
+  return { ok: true };
+}
+
 /** Turns push alerts on or off for this browser (this reader’s one device). */
 export default function PushToggle() {
-  const base = useSyncExternalStore(noop, support, () => 'loading');
+  const base = useSyncExternalStore(noop, pushSupport, () => 'loading');
   const [subscribed, setSubscribed] = useState(null);
   const [busy, setBusy] = useState(false);
   const [msg, setMsg] = useState(null);
@@ -100,24 +132,10 @@ export default function PushToggle() {
     setBusy(true);
     setMsg(null);
     try {
-      const permission = await Notification.requestPermission();
-      if (permission !== 'granted') {
-        setMsg({ error: permission === 'denied' ? HELP.denied : 'Allow notifications when your browser asks, to get alerts.' });
-        return;
-      }
-      const reg = await registration();
-      let sub;
-      try {
-        sub = (await reg.pushManager.getSubscription()) || (await subscribe(reg));
-      } catch (err) {
-        if (err?.name === 'AbortError' || /push service/i.test(err?.message || '')) throw new Error(await pushServiceHelp());
-        throw err;
-      }
-      const res = await fetch('/api/push/subscribe', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(sub.toJSON()) });
+      const res = await turnOnPush();
       if (!res.ok) {
-        const data = await res.json().catch(() => ({}));
-        await sub.unsubscribe().catch(() => {});
-        throw new Error(data.error || 'Could not turn on alerts. Please try again.');
+        setMsg({ error: res.error });
+        return;
       }
       setSubscribed(true);
       setMsg({ ok: 'Alerts are on for this device.' });
@@ -153,7 +171,7 @@ export default function PushToggle() {
     return (
       <p className="flex items-start gap-2 text-[13.5px] leading-relaxed text-muted">
         <Icon name="info" size={16} className="mt-0.5 shrink-0" />
-        {HELP[base]}
+        {PUSH_HELP[base]}
       </p>
     );
   }

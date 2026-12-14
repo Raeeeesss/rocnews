@@ -35,7 +35,7 @@ export default async function ForYouPage() {
       <div className="container-page py-6">
         {!hasPrefs && (
           <div className="mb-6">
-            <EmptyState title="Your feed is not personalised yet" action={<Link href="/onboarding" className="btn-primary">Choose interests</Link>}>
+            <EmptyState title="Your feed is not personalised yet" action={<Link href="/preferences" className="btn-primary">Choose interests</Link>}>
               Right now you are seeing the most important stories overall.
             </EmptyState>
           </div>

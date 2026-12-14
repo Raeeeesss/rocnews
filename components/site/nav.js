@@ -5,6 +5,7 @@ import { CATEGORY_SECTIONS } from '@/lib/sections';
 export const TOP_NAV = [
   { href: '/', label: 'Home' },
   { href: '/latest', label: 'Latest' },
+  { href: '/world', label: 'World' },
   ...Object.entries(CATEGORY_SECTIONS).map(([slug, s]) => ({ href: `/${slug}`, label: s.short })),
   { href: '/india', label: 'India' },
   { href: '/opportunities', label: 'Act now' },
@@ -19,6 +20,7 @@ export const MAIN_NAV = [
 
 export const SECTION_NAV = [
   ...Object.entries(CATEGORY_SECTIONS).map(([slug, s]) => ({ href: `/${slug}`, label: s.title, icon: slug })),
+  { href: '/world', label: 'World', icon: 'world' },
   { href: '/india', label: 'India Tech', icon: 'india' },
 ];
 

@@ -216,6 +216,46 @@ describe.skipIf(!hasTestDb)('billing, devices and push (integration)', () => {
     });
   });
 
+  describe('set-up before reading', () => {
+    let setupState, SETUP_SINCE;
+    beforeAll(async () => {
+      ({ setupState, SETUP_SINCE } = await import('../../lib/setup.js'));
+    });
+
+    // Sets when the reader last saved choices (the table's trigger would stamp the current time).
+    const savedAt = (id, at) => sql.begin(async (tx) => {
+      await tx`set local session_replication_role = replica`;
+      await tx`update user_preferences set updated_at = ${at}::timestamptz where user_id = ${id}`;
+    });
+    const before = () => new Date(Date.parse(SETUP_SINCE) - 86_400_000).toISOString();
+    const after = () => new Date(Date.parse(SETUP_SINCE) + 60_000).toISOString();
+
+    it('asks for choices, then notifications, until both are done', async () => {
+      jar.clear();
+      const id = await newUser();
+      expect(await setupState({ id, onboarded: false })).toEqual({ choose: true, alerts: true, done: false });
+
+      // Choices saved before the set-up existed are asked again once.
+      await savedAt(id, before());
+      expect((await setupState({ id, onboarded: true })).choose).toBe(true);
+
+      await savedAt(id, after());
+      expect(await setupState({ id, onboarded: true })).toEqual({ choose: false, alerts: true, done: false });
+
+      await sql`insert into push_subscriptions (user_id, endpoint, p256dh, auth) values (${id}, ${`https://push.example/setup-${id}`}, 'k', 'a')`;
+      expect((await setupState({ id, onboarded: true })).done).toBe(true);
+    });
+
+    it('a browser that cannot show notifications can finish without them', async () => {
+      jar.clear();
+      const id = await newUser();
+      await savedAt(id, after());
+      jar.set('rn_setup_nopush', '1');
+      expect(await setupState({ id, onboarded: true })).toEqual({ choose: false, alerts: false, done: true });
+      jar.clear();
+    });
+  });
+
   describe('alerts and push', () => {
     let runStoryNotifications, runPushAlerts;
     beforeAll(async () => {
@@ -234,7 +274,7 @@ describe.skipIf(!hasTestDb)('billing, devices and push (integration)', () => {
         values (${u}, 'manual', ${`sub_${u}`}, 'active', now() + interval '30 days')`;
     };
 
-    it('creates keyword and act-now alerts only for paying readers, then pushes them grouped', async () => {
+    it('creates keyword and act-now alerts only for paying readers, then pushes each one', async () => {
       const payer = await newUser();
       const free = await newUser();
       await subscribe(payer);
@@ -257,9 +297,10 @@ describe.skipIf(!hasTestDb)('billing, devices and push (integration)', () => {
       sent.length = 0;
       await runPushAlerts();
       const mineSent = sent.filter((s) => s.endpoint.endsWith(payer));
-      expect(mineSent).toHaveLength(1);
-      expect(mineSent[0].payload.title).toBe(`Zorblax${tag} ships a new API`);
-      expect(mineSent[0].payload.body).toMatch(/\+1 more on RocNews$/);
+      // Each alert is its own notification; the most important is sent last, so it shows on top.
+      expect(mineSent).toHaveLength(2);
+      expect(mineSent.map((m) => m.payload.title).sort()).toEqual([`Free credits for builders ${tag}`, `Zorblax${tag} ships a new API`]);
+      expect(mineSent.every((m) => m.payload.count === 1)).toBe(true);
       const [{ n: unpushed }] = await sql`select count(*)::int as n from notifications where user_id = ${payer} and pushed_at is null`;
       expect(unpushed).toBe(0);
 

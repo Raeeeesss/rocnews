@@ -1,20 +1,17 @@
 import { expect, test } from '@playwright/test';
-import { signIn, signUp } from './helpers.js';
+import { finishSetup, signIn, signUp } from './helpers.js';
 
 const email = `e2e-${Date.now()}@example.test`;
 const password = 'correct-horse-battery-9';
 
 test.describe.serial('signed-in reader', () => {
-  test('sign up → onboarding preset → For You', async ({ page }) => {
-    await page.goto('/signup');
-    await page.getByLabel('Name (optional)').fill('E2E Reader');
-    await page.getByLabel('Email').fill(email);
-    await page.getByLabel(/^Password/).fill(password);
-    await page.getByRole('button', { name: 'Create account' }).click();
+  test('sign up → set-up → For You', async ({ page }) => {
+    await signUp(page, email, password, 'E2E Reader');
+    // News pages wait until the set-up is done.
+    await page.goto('/latest');
     await expect(page).toHaveURL(/\/onboarding/);
-    await page.getByRole('button', { name: /^Founder/ }).click();
-    await expect(page.getByText(/Founder preset applied/)).toBeVisible();
-    await page.getByRole('link', { name: 'Go to my feed' }).click();
+    await finishSetup(page);
+    await page.goto('/for-you');
     await expect(page.getByRole('heading', { name: 'For You', level: 1 })).toBeVisible();
     await expect(page.getByText(/Why you’re seeing this/).first()).toBeVisible();
   });
@@ -65,6 +62,7 @@ test.describe.serial('signed-in reader', () => {
     const other = await browser.newContext();
     const p2 = await other.newPage();
     await signUp(p2, `e2e-other-${Date.now()}@example.test`, password);
+    await finishSetup(p2);
     const res = await p2.goto(url);
     expect(res.status()).toBe(404);
     await other.close();

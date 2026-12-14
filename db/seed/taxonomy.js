@@ -9,6 +9,7 @@ export const CATEGORIES = [
   { slug: 'tools', name: 'Launches & Tools', description: 'New products, developer tools and open-source projects.', sort: 70 },
   { slug: 'research', name: 'Research', description: 'AI and computer-science papers and lab results.', sort: 80 },
   { slug: 'industry', name: 'Tech Industry', description: 'Big Tech business, deals, layoffs, regulation and policy.', sort: 90 },
+  { slug: 'markets', name: 'Markets', description: 'Tech stocks, earnings, listings and crypto: what traders need to know.', sort: 95 },
 ];
 
 /**
