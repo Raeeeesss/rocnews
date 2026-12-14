@@ -145,8 +145,18 @@ export function startSky(canvasEl, spec, { getSurfaces } = {}) {
   let gustEnd = 0;
   let nextGust = rnd(6, 14);
   let nextFirework = spec.fireworks ? rnd(1.2, 3) : Infinity;
+  // Phones and tablets: a quarter of the pixels, about half the flakes, 24 frames a
+  // second, and the sky holds still while the reader touches or scrolls (it carries on
+  // a moment after). Measured on a phone-speed test, the full scene took the page from
+  // 18 to 7 frames a second; scrolling and taps must stay smooth.
+  const lite = window.matchMedia('(pointer: coarse)').matches || window.innerWidth < 768;
+  const minFrameMs = lite ? 40 : 0;
+  let stillUntil = 0;
+  const holdStill = () => {
+    stillUntil = performance.now() + 700;
+  };
 
-  const target = () => Math.round(Math.min(spec.max, Math.max(spec.min, (w * h) / spec.density)));
+  const target = () => Math.round(Math.min(spec.max, Math.max(spec.min, (w * h) / spec.density)) * (lite ? 0.55 : 1));
 
   const spawn = (anywhere) => {
     const z = Math.pow(Math.random(), spec.depthBias ?? 1.6);
@@ -167,7 +177,7 @@ export function startSky(canvasEl, spec, { getSurfaces } = {}) {
   const sortByDepth = () => particles.sort((a, b) => a.z - b.z);
 
   const resize = () => {
-    dpr = Math.min(window.devicePixelRatio || 1, 2);
+    dpr = lite ? 1 : Math.min(window.devicePixelRatio || 1, 2);
     w = window.innerWidth;
     h = window.innerHeight;
     canvasEl.width = Math.round(w * dpr);
@@ -243,6 +253,16 @@ export function startSky(canvasEl, spec, { getSurfaces } = {}) {
   }
 
   const tick = (now) => {
+    // While the next page opens (components/site/NavProgress.js) the sky waits.
+    if (document.documentElement.dataset.navigating || now < stillUntil) {
+      last = 0;
+      frame = requestAnimationFrame(tick);
+      return;
+    }
+    if (minFrameMs && last && now - last < minFrameMs) {
+      frame = requestAnimationFrame(tick);
+      return;
+    }
     const dt = Math.min(0.05, last ? (now - last) / 1000 : 0.016);
     last = now;
     t += dt;
@@ -440,6 +460,11 @@ export function startSky(canvasEl, spec, { getSurfaces } = {}) {
   resize();
   window.addEventListener('resize', resize);
   document.addEventListener('visibilitychange', onVisibility);
+  if (lite) {
+    window.addEventListener('touchstart', holdStill, { passive: true });
+    window.addEventListener('touchmove', holdStill, { passive: true });
+    window.addEventListener('scroll', holdStill, { passive: true });
+  }
   if (!document.hidden) start();
 
   return {
@@ -448,6 +473,9 @@ export function startSky(canvasEl, spec, { getSurfaces } = {}) {
       stop();
       window.removeEventListener('resize', resize);
       document.removeEventListener('visibilitychange', onVisibility);
+      window.removeEventListener('touchstart', holdStill);
+      window.removeEventListener('touchmove', holdStill);
+      window.removeEventListener('scroll', holdStill);
       ctx.clearRect(0, 0, w, h);
     },
   };

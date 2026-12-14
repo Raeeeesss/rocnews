@@ -187,6 +187,12 @@
 .lp-marquee:hover .lp-track {
   animation-play-state: paused;
 }
+/* Sections out of sight stand still (PauseOffscreen.js): a phone otherwise keeps
+   running every loop on the page at once. */
+.lp [data-offscreen],
+.lp [data-offscreen] * {
+  animation-play-state: paused !important;
+}
 @keyframes lp-marquee {
   to {
     transform: translateX(-50%);
