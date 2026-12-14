@@ -1,7 +1,7 @@
 /* RocNews service worker: installable app, push alerts, offline page.
  * News pages are personal and paywalled, so they are never cached; only
  * hashed static assets (cache-first) and the offline page are stored. */
-const VERSION = 'rocnews-v2';
+const VERSION = 'rocnews-v3';
 const STATIC = `${VERSION}-static`;
 const OFFLINE_URL = '/offline';
 // In local development chunk names are reused across rebuilds: never cache them there.
