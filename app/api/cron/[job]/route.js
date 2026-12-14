@@ -1,6 +1,7 @@
 import { timingSafeEqual } from 'node:crypto';
 import { after, NextResponse } from 'next/server';
 import { JOBS, runDueJobs, runJob } from '@/lib/jobs/registry';
+import { refreshNews } from '@/lib/data/cache';
 import { log } from '@/lib/log';
 
 // Long-running background work; Vercel Hobby caps functions at 60s, Pro at 300s+.
@@ -33,15 +34,19 @@ async function handle(request, { params }) {
       } catch (err) {
         log.error('cron.background_failed', { error: err });
       }
+      // New and updated stories reach every reader's next page at once.
+      refreshNews();
     });
     return NextResponse.json({ ok: true, started: true }, { status: 202 });
   }
   if (job === 'tick') {
     const results = await runDueJobs({ trigger: 'cron', budgetMs: 240_000 });
+    refreshNews();
     return NextResponse.json({ ok: !results.some((r) => r.status === 'failed'), results: results.map(({ stats, ...r }) => ({ ...r, summary: stats ? Object.fromEntries(Object.entries(stats).filter(([k]) => k !== 'per_source')) : undefined })) });
   }
   if (!JOBS[job]) return NextResponse.json({ error: 'Unknown job' }, { status: 404 });
   const res = await runJob(job, { trigger: 'cron' });
+  refreshNews();
   if (res.stats?.per_source) delete res.stats.per_source;
   return NextResponse.json(res, { status: res.status === 'failed' ? 500 : 200 });
 }

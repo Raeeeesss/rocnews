@@ -230,10 +230,12 @@ video {
 }
 
 /* ── Motion ─────────────────────────────────────────────────────────────── */
+/* A ring that grows and fades (transform and opacity only: the phone's GPU does it,
+   not the page, which a box-shadow pulse would repaint every frame). */
 @keyframes pulse-dot {
-  0% { box-shadow: 0 0 0 0 color-mix(in srgb, var(--color-red) 55%, transparent); }
-  70% { box-shadow: 0 0 0 7px transparent; }
-  100% { box-shadow: 0 0 0 0 transparent; }
+  0% { transform: scale(1); opacity: 0.55; }
+  70% { transform: scale(2.75); opacity: 0; }
+  100% { transform: scale(2.75); opacity: 0; }
 }
 @keyframes rise {
   from { opacity: 0; transform: translateY(4px); }
@@ -284,9 +286,42 @@ video {
   transform: translateY(-2px);
 }
 .live-dot {
-  @apply inline-block h-2 w-2 bg-red;
+  @apply relative inline-block h-2 w-2 bg-red;
   border-radius: 9999px !important;
+}
+.live-dot::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: 9999px;
+  background: var(--color-red);
+  opacity: 0;
   animation: var(--animate-pulse-dot);
+}
+
+/* Tap feedback (components/site/NavProgress.js): the bar creeps towards the end
+   while the next page is on its way, and the page dims a little after a moment. */
+.nav-progress {
+  width: 0;
+  animation: nav-progress 8s cubic-bezier(0.1, 0.7, 0.2, 1) forwards;
+  transform-origin: left center;
+}
+.nav-progress-done {
+  width: 100%;
+  animation: nav-progress-done 350ms ease-out forwards;
+}
+@keyframes nav-progress {
+  0% { width: 0; }
+  10% { width: 45%; }
+  100% { width: 92%; }
+}
+@keyframes nav-progress-done {
+  0% { opacity: 1; }
+  100% { opacity: 0; }
+}
+html[data-navigating] main {
+  opacity: 0.55;
+  transition: opacity 150ms ease 120ms;
 }
 .rise {
   animation: var(--animate-rise);
@@ -307,7 +342,7 @@ video {
     transition-duration: 0.01ms !important;
     scroll-behavior: auto !important;
   }
-  .live-dot {
+  .live-dot::after {
     animation: none;
   }
 }

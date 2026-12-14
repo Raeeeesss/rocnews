@@ -502,20 +502,30 @@ function Settle({ cfg, theme, pathname, surfacesRef }) {
       sig = m.sig;
       setState({ ...m, header: document.querySelector('header') });
     };
+    // Phones: measuring takes a moment, so it waits until the reader has stopped
+    // scrolling for a while and no finger is on the screen (scrolling stays smooth).
+    const coarse = window.matchMedia('(pointer: coarse)').matches || window.innerWidth < 768;
+    let touchedAt = 0;
+    const onTouch = () => {
+      touchedAt = performance.now();
+    };
     const schedule = (wait = 160) => {
       clearTimeout(timer);
       timer = setTimeout(() => {
+        if (coarse && performance.now() - touchedAt < 900) return schedule(600);
         cancelAnimationFrame(raf);
         raf = requestAnimationFrame(run);
       }, wait);
     };
     const soon = () => schedule();
-    const onScroll = () => schedule(350);
+    const onScroll = () => schedule(coarse ? 1500 : 350);
     schedule();
     document.fonts?.ready?.then(soon);
     const later = [900, 2500, 6000].map((ms) => setTimeout(soon, ms));
     window.addEventListener('resize', soon);
     window.addEventListener('scroll', onScroll, { passive: true });
+    window.addEventListener('touchstart', onTouch, { passive: true });
+    window.addEventListener('touchmove', onTouch, { passive: true });
     const ro = typeof ResizeObserver === 'function' ? new ResizeObserver(soon) : null;
     const main = document.querySelector('main');
     if (ro && main) ro.observe(main);
@@ -525,6 +535,8 @@ function Settle({ cfg, theme, pathname, surfacesRef }) {
       later.forEach(clearTimeout);
       window.removeEventListener('resize', soon);
       window.removeEventListener('scroll', onScroll);
+      window.removeEventListener('touchstart', onTouch);
+      window.removeEventListener('touchmove', onTouch);
       ro?.disconnect();
       surfacesRef.current = [];
     };

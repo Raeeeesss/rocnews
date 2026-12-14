@@ -11,6 +11,7 @@ import { FAQ } from './Faq';
 import CoverageIndex from './CoverageIndex';
 import FrontHero from '@/components/news/FrontHero';
 import ProductTour from './ProductTour';
+import PauseOffscreen from './PauseOffscreen';
 import { FEATURE_GROUPS, FeatureDemo } from './FeatureDemos';
 import './landing.css';
 
@@ -93,6 +94,7 @@ export default function Landing({ stats, publishers = [], openProgrammes = 0, pl
 
   return (
     <div className="lp">
+      <PauseOffscreen />
       {/* ── Front page: today's real top stories, set like The Hindu and The Indian Express ── */}
       <section className="container-page pt-4 sm:pt-5" aria-labelledby="lp-title">
         <LiveUpdates key={renderedAt} since={renderedAt} />
