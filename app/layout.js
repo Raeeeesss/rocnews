@@ -4,6 +4,7 @@ import Footer from '@/components/site/Footer';
 import MobileTabBar from '@/components/site/MobileTabBar';
 import ServiceWorker from '@/components/pwa/ServiceWorker';
 import InstallNudge from '@/components/pwa/InstallNudge';
+import AppAlertsPrompt from '@/components/pwa/AppAlertsPrompt';
 import SeasonalEffects from '@/components/site/SeasonalEffects';
 import { getCurrentUser, isStaff } from '@/lib/auth';
 import { readingAccess } from '@/lib/billing/access';
@@ -64,6 +65,8 @@ export default async function RootLayout({ children }) {
         {!visitor && <MobileTabBar unread={unread} />}
         {/* Readers only: alerts are for signed-in readers, and visitors meet Subscribe first. */}
         {user && !visitor && <InstallNudge />}
+        {/* Opened from the Home Screen: notifications first, signed in or not. */}
+        <AppAlertsPrompt signedIn={Boolean(user)} />
         <ServiceWorker />
         <SeasonalEffects theme={season.id} />
       </body>

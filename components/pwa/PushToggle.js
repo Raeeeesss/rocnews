@@ -37,7 +37,8 @@ async function registration() {
   return navigator.serviceWorker.ready;
 }
 
-async function currentSubscription() {
+/** This browser's push subscription, if it has one. */
+export async function currentSubscription() {
   const reg = await navigator.serviceWorker.getRegistration('/');
   return reg ? reg.pushManager.getSubscription() : null;
 }
@@ -82,35 +83,57 @@ export const PUSH_HELP = {
 };
 
 /**
- * Asks for permission, subscribes with the browser's push service and saves the
- * subscription for this reader's device.
- * @returns {Promise<{ok:true} | {ok:false, kind:'denied'|'dismissed'|'service'|'server', error:string}>}
+ * Asks for permission (only if not given yet) and subscribes this browser with
+ * its push service. Nothing is saved on RocNews yet: see saveSubscription.
+ * @returns {Promise<{ok:true, sub:PushSubscription} | {ok:false, kind:'denied'|'dismissed'|'service', error:string}>}
  */
-export async function turnOnPush() {
-  const permission = await Notification.requestPermission();
+export async function subscribeThisBrowser() {
+  const permission = Notification.permission === 'granted' ? 'granted' : await Notification.requestPermission();
   if (permission !== 'granted') {
     return permission === 'denied'
       ? { ok: false, kind: 'denied', error: PUSH_HELP.denied }
       : { ok: false, kind: 'dismissed', error: 'Tap “Allow” when your phone or browser asks, to get alerts.' };
   }
   const reg = await registration();
-  let sub;
   try {
-    sub = (await reg.pushManager.getSubscription()) || (await subscribe(reg));
+    return { ok: true, sub: (await reg.pushManager.getSubscription()) || (await subscribe(reg)) };
   } catch (err) {
     if (err?.name === 'AbortError' || /push service/i.test(err?.message || '')) return { ok: false, kind: 'service', error: await pushServiceHelp() };
     return { ok: false, kind: 'service', error: err?.message || 'Could not turn on alerts.' };
   }
-  const res = await fetch('/api/push/subscribe', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(sub.toJSON()) });
-  if (!res.ok) {
-    const data = await res.json().catch(() => ({}));
-    await sub.unsubscribe().catch(() => {});
-    return { ok: false, kind: 'server', error: data.error || 'Could not turn on alerts. Please try again.' };
-  }
-  return { ok: true };
 }
 
-/** Turns push alerts on or off for this browser (this reader’s one device). */
+/**
+ * Saves this browser's subscription for the signed-in reader's device.
+ * kind 'signin': not signed in here, or this is not the account's active device.
+ * @returns {Promise<{ok:true} | {ok:false, kind:'signin'|'server', error:string}>}
+ */
+export async function saveSubscription(sub) {
+  const res = await fetch('/api/push/subscribe', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(sub.toJSON()) });
+  if (res.ok) return { ok: true };
+  const data = await res.json().catch(() => ({}));
+  return {
+    ok: false,
+    kind: res.status === 401 || res.status === 409 ? 'signin' : 'server',
+    error: data.error || 'Could not turn on alerts. Please try again.',
+  };
+}
+
+/**
+ * Asks for permission, subscribes with the browser's push service and saves the
+ * subscription for this reader's device.
+ * @returns {Promise<{ok:true} | {ok:false, kind:'denied'|'dismissed'|'service'|'server', error:string}>}
+ */
+export async function turnOnPush() {
+  const s = await subscribeThisBrowser();
+  if (!s.ok) return s;
+  const saved = await saveSubscription(s.sub);
+  if (saved.ok) return saved;
+  await s.sub.unsubscribe().catch(() => {});
+  return { ok: false, kind: 'server', error: saved.error };
+}
+
+/** Shows whether push alerts are on for this browser (this reader’s one device) and turns them on. */
 export default function PushToggle() {
   const base = useSyncExternalStore(noop, pushSupport, () => 'loading');
   const [subscribed, setSubscribed] = useState(null);
@@ -146,24 +169,6 @@ export default function PushToggle() {
     }
   }
 
-  async function disable() {
-    setBusy(true);
-    setMsg(null);
-    try {
-      const sub = await currentSubscription();
-      if (sub) {
-        await fetch('/api/push/subscribe', { method: 'DELETE', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ endpoint: sub.endpoint }) });
-        await sub.unsubscribe();
-      }
-      setSubscribed(false);
-      setMsg({ ok: 'Alerts are off for this device.' });
-    } catch {
-      setMsg({ error: 'Could not turn alerts off. Please try again.' });
-    } finally {
-      setBusy(false);
-    }
-  }
-
   if (base === 'loading' || (base === 'ready' && subscribed === null)) {
     return <div className="h-10 w-56 animate-pulse bg-paper-2" aria-hidden />;
   }
@@ -178,13 +183,11 @@ export default function PushToggle() {
   return (
     <div className="space-y-2.5">
       {subscribed ? (
-        <div className="flex flex-wrap items-center gap-2">
-          <span className="inline-flex items-center gap-1.5 pr-2 text-[13px] font-bold uppercase tracking-[0.05em] text-green">
+        <div className="space-y-1">
+          <span className="inline-flex items-center gap-1.5 text-[13px] font-bold uppercase tracking-[0.05em] text-green">
             <Icon name="check" size={15} /> On for this device
           </span>
-          <button type="button" onClick={disable} disabled={busy} className="btn-ghost h-9">
-            Turn off
-          </button>
+          <p className="text-[13px] text-muted">Notifications stay on for every reader. To get fewer, choose “Important” or “Act-now only” under Push alerts below.</p>
         </div>
       ) : (
         <button type="button" onClick={enable} disabled={busy} className="btn-primary">

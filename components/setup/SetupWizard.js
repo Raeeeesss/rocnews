@@ -1,11 +1,11 @@
 'use client';
 
-import { useActionState, useEffect, useState, useSyncExternalStore } from 'react';
+import { useActionState, useEffect, useEffectEvent, useState, useSyncExternalStore } from 'react';
 import { useRouter } from 'next/navigation';
 import Image from 'next/image';
 import { finishWithoutPush, saveSetupChoices } from '@/app/actions/setup';
 import { InstallSteps, promptInstall, useCanPrompt, usePlatform } from '@/components/pwa/install';
-import { PUSH_HELP, pushSupport, turnOnPush } from '@/components/pwa/PushToggle';
+import { PUSH_HELP, currentSubscription, pushSupport, turnOnPush } from '@/components/pwa/PushToggle';
 import { FormMessage, SubmitButton } from '@/components/ui/Forms';
 import Icon from '@/components/ui/Icon';
 
@@ -130,7 +130,7 @@ function HomeScreenStep({ platform, phone, onSkip }) {
 
       {phone && ios && !added && (
         <p className="text-[14px] text-ink-2">
-          On iPhone, the Home Screen app keeps its own sign-in: open it and <b>sign in again with the same email</b>. Setup finishes there.
+          Then open RocNews from your Home Screen. It asks you to <b>turn on notifications</b> straight away; tap Allow, then <b>sign in with the same email</b>. Setup finishes there.
         </p>
       )}
       {phone && !added && <p className="text-[13.5px] text-muted">Already added it? Close this page and open RocNews from your Home Screen.</p>}
@@ -176,6 +176,16 @@ function AlertsStep({ platform, next }) {
       setBusy(false);
     }
   }
+
+  // Allowed already (the Home Screen app asks the moment it opens): save it without another tap.
+  const autoEnable = useEffectEvent(() => {
+    currentSubscription()
+      .then((sub) => sub && Notification.permission === 'granted' && enable())
+      .catch(() => {});
+  });
+  useEffect(() => {
+    if (support === 'ready') autoEnable();
+  }, [support]);
 
   async function skip() {
     setBusy(true);
