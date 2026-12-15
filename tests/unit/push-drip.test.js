@@ -40,6 +40,14 @@ describe('pickStories: new stories reach the phone one by one', () => {
     expect(pickStories(rows.slice(0, CATCH_UP_EVERY), 'everything').stories).toHaveLength(1);
   });
 
+  it('after a long gap (hourly timer, or a stop) everything waiting goes at once', () => {
+    const rows = [row(1), row(2), row(3)];
+    const r = pickStories(rows, 'everything', { all: true });
+    expect(r.stories.map((s) => s.id)).toEqual(['s1', 's2', 's3']);
+    expect(r.cursor).toEqual(at(3));
+    expect(r.held).toBe(0);
+  });
+
   it('nothing new: no stories and no cursor', () => {
     expect(pickStories([], 'everything')).toEqual({ stories: [], cursor: null, held: 0 });
   });

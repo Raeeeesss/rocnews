@@ -124,7 +124,7 @@ are covered by automated tests with locally signed events.
    reader per minute, so stories that arrive together still reach the phone one by
    one; when more are waiting, one extra goes out for every four waiting (a busy hour
    never falls behind). Alerts (keyword, act-now, breaking…) go out at once. A run
-   with more than seven folds the rest into "N more new stories". Minutes with
+   with more than seven folds the rest into "N more new stories". If push last ran more than five minutes before (an hourly timer, or the timer was stopped), everything waiting goes out at once. Minutes with
    nothing new cost two small queries. Dead endpoints (404/410) are removed
    automatically.
 
