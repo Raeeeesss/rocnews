@@ -30,7 +30,7 @@ flowchart LR
     Ops[("Ops: job_runs, job_locks, health,<br/>audit_logs, rate_limits")]
   end
 
-  Scheduler["Supabase pg_cron or Vercel Pro (5 min)<br/>GitHub Actions (15 min)<br/>Vercel Cron (daily fallback)"] --> Cron
+  Scheduler["Supabase pg_cron (every minute)<br/>GitHub Actions (hourly backup)<br/>Vercel Cron (daily fallback)"] --> Cron
   Cron --> Jobs --> Ingest
   RSS & APIs --> Ingest
   Opp --> Jobs
@@ -83,10 +83,11 @@ Each job takes a row lock in `job_locks` (`locked_until`), so overlapping trigge
 
 | Job | Interval | What it does |
 |---|---|---|
-| `ingest` | 5 min | Fetch due sources, create/cluster stories, discoveries, opportunity candidates (keeps each feed item's picture) |
+| `ingest` | 1 min | Fetch due sources (each about hourly on Hobby, `MIN_FETCH_MINUTES`; fetch times spread through the hour; unchanged feeds not parsed), create/cluster stories, discoveries, opportunity candidates (keeps each feed item's picture) |
 | `images` | 10 min | For recent stories without a picture, read the best source's article page (robots.txt honoured, first 400 KB) and store its og:image/twitter:image; retire generic banners |
-| `notifications` | 5 min | Keyword, act-now, followed-entity, launch and breaking notifications |
-| `push` | 5 min | Send at most one grouped push per reader per run (skipped without VAPID keys) |
+| `notifications` | 1 min | Keyword, act-now, followed-entity, launch and breaking notifications |
+| `push` | 1 min | Each new story is its own push, one per reader per minute (catch-up when many wait); alerts at once; quiet minutes skipped (no VAPID keys: skipped) |
+| `recheck` | 60 min | One-off re-checks of older stories (technology check, World tag); stop by themselves |
 | `enrich` | 30 min | AI synthesis for top stories (skipped without `GEMINI_API_KEY` or `ANTHROPIC_API_KEY`) |
 | `opportunity_status` | 60 min | Record status transitions (computed status vs last recorded) |
 | `daily_brief` | 120 min | Build today's brief once per edition |
@@ -95,8 +96,8 @@ Each job takes a row lock in `job_locks` (`locked_until`), so overlapping trigge
 | `opportunity_monitor` | 12 h | Fetch official pages, diff hashes, flag changes for review |
 | `maintenance` | 24 h | Retention clean-up (see DATABASE.md) |
 
-Intervals are the minimum gap between runs; a job only runs as often as `tick` is called. Triggers: Supabase pg_cron every 5 minutes
-(SQL in `docs/operations/BILLING-AND-ALERTS.md`) or Vercel Pro cron, GitHub Actions every 15 minutes (`.github/workflows/jobs.yml`),
+Intervals are the minimum gap between runs; a job only runs as often as `tick` is called. Triggers: Supabase pg_cron every minute
+(SQL in `docs/operations/BILLING-AND-ALERTS.md` §5), GitHub Actions hourly as a backup (`.github/workflows/jobs.yml`),
 plus Vercel Cron daily as a fallback (Vercel Hobby only allows daily crons). On a server that stays running (your own computer, a VPS,
 Docker), `RUN_SCHEDULER=true` starts a built-in timer (`instrumentation.js` → `lib/jobs/scheduler.js`) that runs the same due-jobs check
 every minute; it refuses to start on Vercel, whose functions sleep between requests. The CLI `npm run jobs:run -- tick` runs jobs once by hand.

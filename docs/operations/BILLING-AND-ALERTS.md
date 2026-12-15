@@ -116,12 +116,16 @@ are covered by automated tests with locally signed events.
      breaking news, followed companies/topics and keyword matches.
    - **Important**: the above plus top stories (importance ≥ 57, roughly the top
      tenth, or breaking, or 3+ publishers) in the chosen categories.
-   - **Everything**: every new story in the chosen categories, grouped so a reader
-     gets at most one push every 10 minutes.
+   - **Everything**: every new story in the chosen categories, each as its own
+     notification, one at a time (see 4).
    - **Off**.
-4. Jobs: `notifications` creates the alerts, `push` sends them (both every 5
-   minutes via `/api/cron/tick`). Each reader gets at most one push per run; extra
-   items are counted ("+3 more on RocNews"). Dead endpoints (404/410) are removed
+4. Jobs: `notifications` creates the alerts, `push` sends them (both every minute
+   via `/api/cron/tick`). Each story is its own notification, oldest first, one per
+   reader per minute, so stories that arrive together still reach the phone one by
+   one; when more are waiting, one extra goes out for every four waiting (a busy hour
+   never falls behind). Alerts (keyword, act-now, breaking…) go out at once. A run
+   with more than seven folds the rest into "N more new stories". Minutes with
+   nothing new cost two small queries. Dead endpoints (404/410) are removed
    automatically.
 
 ## 5. Getting stories in near real time
@@ -140,13 +144,22 @@ create extension if not exists pg_net with schema extensions;
 select vault.create_secret('<CRON_SECRET value>', 'rocnews_cron_secret')
 where not exists (select 1 from vault.secrets where name = 'rocnews_cron_secret');
 
-select cron.schedule('rocnews-news', '7 * * * *', $$
+select cron.schedule('rocnews-news', '* * * * *', $$
   select net.http_get(
     url := 'https://www.rocnews.org/api/cron/tick?background=1',
     headers := jsonb_build_object('Authorization', 'Bearer ' ||
       (select decrypted_secret from vault.decrypted_secrets where name = 'rocnews_cron_secret')),
     timeout_milliseconds := 10000);
 $$);
+
+-- The timer runs 1,440 times a day: keep its own history short.
+select cron.schedule('rocnews-cron-cleanup', '17 3 * * *', $$
+  delete from cron.job_run_details where end_time < now() - interval '2 days';
+$$);
+
+-- Once, when moving from the hourly timer: spread the sources over the hour.
+update public.sources set next_fetch_at = now() + random() * make_interval(mins => greatest(fetch_interval_minutes, 60))
+where is_active;
 ```
 
 `?background=1` makes the endpoint answer 202 at once and run the due jobs after
@@ -155,5 +168,12 @@ Running `cron.schedule` again with the same name replaces the job. Remove it wit
 `select cron.unschedule('rocnews-news');`; check it with
 `select * from cron.job_run_details order by start_time desc limit 5;` or Admin → Jobs.
 
-Hourly keeps Vercel Hobby's 4 CPU-hours a month safe (a run is a few seconds of
-CPU). On Vercel Pro, change `'7 * * * *'` to `'*/5 * * * *'`.
+Every minute (since 2026-12-15; hourly before, when each reader got that hour's
+stories at once). Each tick fetches only the sources that are due, and their
+fetch times are spread through the hour, so stories and their alerts arrive one by
+one. Fetching is what costs server CPU, and Vercel Hobby pauses the site after 4
+CPU-hours a month, so `MIN_FETCH_MINUTES` (default 60) keeps each source to about
+one fetch an hour, as with the hourly timer; a minute with nothing due costs about
+10 ms. An unchanged feed is not parsed again. On Vercel Pro set
+`MIN_FETCH_MINUTES=0` for each source's own interval (10 to 15 minutes for the
+busiest), so news arrives within minutes.

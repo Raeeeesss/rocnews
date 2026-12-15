@@ -62,8 +62,8 @@ precomputed `hot_score` refreshed by the ingest job).
 
 | Data | Kept |
 |---|---|
-| `source_health_checks` | 30 days |
-| `job_runs` | 60 days |
+| `source_health_checks` | 7 days |
+| `job_runs` | 60 days (every-minute jobs `ingest`, `notifications`, `push`, and skipped runs: 7 days) |
 | `rate_limits` | 2 days |
 | Read notifications | 180 days |
 | Unattached `raw_items` | 30 days |

@@ -330,6 +330,34 @@ describe.skipIf(!hasTestDb)('billing, devices and push (integration)', () => {
       expect(left.map((r) => r.endpoint)).toEqual([`https://push.example/ok-${u}`]);
     });
 
+    it('"everything" readers get new stories one per run, oldest first, never the same one twice', async () => {
+      const u = await newUser();
+      await subscribe(u);
+      await sql`update user_preferences set alert_level = 'everything', alert_categories = '{tools}' where user_id = ${u}`;
+      await sql`insert into push_subscriptions (user_id, endpoint, p256dh, auth) values (${u}, ${`https://push.example/ok-${u}`}, 'k', 'a')`;
+      for (const n of [1, 2, 3]) await story(`drip-${n}`, `Tool story ${n} ${tag}`, { category: 'tools' });
+      const runs = [];
+      for (let i = 0; i < 5; i++) {
+        sent.length = 0;
+        await runPushAlerts();
+        runs.push(sent.filter((x) => x.endpoint.endsWith(u)).map((m) => m.payload.title));
+      }
+      expect(runs).toEqual([[`Tool story 1 ${tag}`], [`Tool story 2 ${tag}`], [`Tool story 3 ${tag}`], [], []]);
+    });
+
+    it('the every-minute job skips quiet minutes but not stories held back', async () => {
+      const future = sql`now() + interval '10 minutes'`;
+      const [quiet] = await sql`insert into job_runs (job, status, trigger, started_at, finished_at, stats)
+        values ('push', 'succeeded', 'test', ${future}, ${future}, ${sql.json({ held: 0 })}) returning id`;
+      try {
+        expect(await runPushAlerts({ skipWhenQuiet: true })).toEqual({ quiet: true, held: 0 });
+        await sql`update job_runs set stats = ${sql.json({ held: 2 })} where id = ${quiet.id}`;
+        expect((await runPushAlerts({ skipWhenQuiet: true })).quiet).toBeUndefined();
+      } finally {
+        await sql`delete from job_runs where id = ${quiet.id}`;
+      }
+    });
+
     it('no push for lapsed readers or level "off"', async () => {
       const lapsed = await newUser();
       const off = await newUser();
