@@ -1,11 +1,12 @@
 import { redirect } from 'next/navigation';
-import { requireUser, safeNext } from '@/lib/auth';
+import { getCurrentUser, requireUser, safeNext } from '@/lib/auth';
 import { readingAccess } from '@/lib/billing/access';
 import { PLANS, availablePlans } from '@/lib/billing/plans';
 import { formatDate } from '@/lib/format';
 import { setupState } from '@/lib/setup';
 import { signOutAction } from '@/app/actions/auth';
 import AwaitActivation from '@/components/billing/AwaitActivation';
+import BackToApp from '@/components/billing/BackToApp';
 import PlanPicker from '@/components/billing/PlanPicker';
 import FlowPage from '@/components/flow/FlowPage';
 import FlowSteps, { JOIN_STEPS } from '@/components/flow/FlowSteps';
@@ -30,11 +31,36 @@ export default async function SubscribePage({ searchParams }) {
   const sp = await searchParams;
   const plan = sp?.plan === 'yearly' ? 'yearly' : 'monthly';
   const checkout = sp?.checkout === 'done' ? 'done' : sp?.checkout === 'cancelled' ? 'cancelled' : null;
+  // Paid from the Home Screen app: Dodo's page opened in a browser window over the app.
+  const fromApp = checkout === 'done' && sp?.app === '1';
   let next = safeNext(typeof sp?.next === 'string' ? sp.next : '/');
   if (next.startsWith('/subscribe') || next.startsWith('/onboarding')) next = '/';
 
-  const query = new URLSearchParams({ ...(checkout ? { checkout } : {}), ...(sp?.next ? { next } : {}) }).toString();
+  const query = new URLSearchParams({ ...(checkout ? { checkout } : {}), ...(fromApp ? { app: '1' } : {}), ...(sp?.next ? { next } : {}) }).toString();
   const here = query ? `/subscribe?${query}` : '/subscribe';
+  // That window is not signed in (on iPhone it keeps no cookies of the app's): no sign-in
+  // here, just the way back. The app itself has already moved on (PlanPicker).
+  if (fromApp && !(await getCurrentUser())) {
+    return (
+      <FlowPage steps={<FlowSteps steps={JOIN_STEPS} current={3} />} title="Payment done">
+        <div className="border-2 border-green p-5">
+          <p className="flex items-center gap-2.5 text-[18px] font-bold text-green">
+            <Icon name="check" size={22} /> Thank you!
+          </p>
+          <p className="mt-2 text-[15.5px] leading-relaxed text-ink-2">
+            Close this window to go back to the RocNews app: tap <b>Done</b> or <b>✕</b> at the top. The app opens the next step by itself.
+          </p>
+        </div>
+        <p className="mt-5 text-[14px] text-muted">
+          Paid in your browser, not in the app?{' '}
+          <a className="link" href={`/signin?next=${encodeURIComponent('/subscribe?checkout=done')}`}>
+            Sign in to continue
+          </a>
+          .
+        </p>
+      </FlowPage>
+    );
+  }
   const user = await requireUser(here);
   const access = await readingAccess(user);
   const setupDone = (await setupState(user)).done;
@@ -48,6 +74,7 @@ export default async function SubscribePage({ searchParams }) {
     const p = sub ? PLANS[sub.plan] : null;
     return (
       <FlowPage steps={<FlowSteps steps={JOIN_STEPS} current={setupDone ? 4 : 3} />} title="Payment received">
+        {fromApp && <BackToApp />}
         <div className="border-2 border-green p-5">
           <p className="flex items-center gap-2.5 text-[18px] font-bold text-green">
             <Icon name="check" size={22} /> You’re subscribed. Thank you!
@@ -75,6 +102,7 @@ export default async function SubscribePage({ searchParams }) {
   if (checkout === 'done') {
     return (
       <FlowPage steps={<FlowSteps steps={JOIN_STEPS} current={2} />} title="Almost there">
+        {fromApp && <BackToApp />}
         <AwaitActivation />
       </FlowPage>
     );
@@ -98,7 +126,7 @@ export default async function SubscribePage({ searchParams }) {
         </div>
       )}
       {plans.length ? (
-        <PlanPicker plans={plans} initial={plan} />
+        <PlanPicker plans={plans} initial={plan} doneHref={`/subscribe?checkout=done${sp?.next ? `&next=${encodeURIComponent(next)}` : ''}`} />
       ) : (
         <p className="border-l-[3px] border-ink py-1 pl-3 text-[15px] text-ink-2">
           Subscriptions open very soon. Your account is ready; come back to this page to subscribe.

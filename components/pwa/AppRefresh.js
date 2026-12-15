@@ -7,32 +7,19 @@ import Icon from '@/components/ui/Icon';
 /**
  * Refresh for the Home Screen app. Opened from the Home Screen, RocNews has no
  * browser around it, so no reload button and (on iPhone) no pull-to-refresh.
- * This brings both back: pull the page down from the top, or tap the refresh
- * button in the header; tapping the tab you are already on refreshes too.
- * A refresh asks the server for the page again (fresh news) without closing
- * the app or losing your place in it.
+ * Pull the page down from the top to refresh; tapping the tab you are already
+ * on (at the top of the page) refreshes too. No button: the pull is the one
+ * way people expect (the owner's call, 15 Dec 2026). A refresh asks the server
+ * for the page again (fresh news) without closing the app. When it is done the
+ * indicator just goes away: new stories show themselves (front page "Just in"),
+ * so there is no "Updated" message that would claim news when there is none.
  */
 
 const REFRESH_EVENT = 'rocnews:refresh';
 const PULL_TO_ARM = 70; // px of (damped) pull that triggers a refresh
 const PULL_MAX = 110;
 
-// ── Shared state: is a refresh running? (the header button spins with it) ──
-let refreshing = false;
-const listeners = new Set();
-function setRefreshing(value) {
-  refreshing = value;
-  for (const l of listeners) l();
-}
-function subscribeRefreshing(l) {
-  listeners.add(l);
-  return () => listeners.delete(l);
-}
-export function useRefreshing() {
-  return useSyncExternalStore(subscribeRefreshing, () => refreshing, () => false);
-}
-
-/** Ask for a refresh from anywhere (button, tab bar). */
+/** Ask for a refresh from anywhere (the tab bar). */
 export function requestRefresh() {
   window.dispatchEvent(new Event(REFRESH_EVENT));
 }
@@ -51,18 +38,6 @@ function isApp() {
 }
 export function useInstalledApp() {
   return useSyncExternalStore(subscribeDisplay, isApp, () => false);
-}
-
-/** Header button, shown only in the Home Screen app. */
-export function RefreshButton() {
-  const app = useInstalledApp();
-  const busy = useRefreshing();
-  if (!app) return null;
-  return (
-    <button type="button" onClick={requestRefresh} disabled={busy} className="btn-ghost h-10 w-10 !p-0" aria-label="Refresh" title="Refresh">
-      <Icon name="refresh" size={20} className={busy ? 'icon-spin' : ''} />
-    </button>
-  );
 }
 
 /** Draws the pull indicator at `y` px of pull, straight on the element (no React render per frame). */
@@ -91,7 +66,7 @@ export function PullToRefresh() {
   const pathname = usePathname() || '/';
   const app = useInstalledApp();
   const [pending, startTransition] = useTransition();
-  const [status, setStatus] = useState(null); // null | 'busy' | 'done' | 'offline'
+  const [status, setStatus] = useState(null); // null | 'busy' | 'offline'
   const box = useRef(null);
   const arrow = useRef(null);
   const running = useRef(false);
@@ -110,7 +85,6 @@ export function PullToRefresh() {
       return;
     }
     running.current = true;
-    setRefreshing(true);
     setStatus('busy');
     paint(PULL_TO_ARM, { animate: true });
     if (window.scrollY > 0) window.scrollTo({ top: 0, behavior: 'smooth' });
@@ -119,20 +93,15 @@ export function PullToRefresh() {
   const trigger = useEffectEvent(run);
   const hide = useEffectEvent(() => paint(0, { animate: true }));
 
-  // Finished: a short "Updated", then the indicator slides away.
+  // Finished: the indicator slides away (new stories, if any, are on the page).
   useEffect(() => {
-    if (pending || !running.current) return undefined;
+    if (pending || !running.current) return;
     running.current = false;
-    setRefreshing(false);
-    setStatus('done');
-    const t = setTimeout(() => {
-      setStatus(null);
-      hide();
-    }, 700);
-    return () => clearTimeout(t);
+    setStatus(null);
+    hide();
   }, [pending]);
 
-  // Button and tab-bar requests.
+  // Tab-bar requests.
   useEffect(() => {
     const onRequest = () => trigger();
     window.addEventListener(REFRESH_EVENT, onRequest);
@@ -209,10 +178,6 @@ export function PullToRefresh() {
       {status === 'busy' ? (
         <>
           <Icon name="refresh" size={18} className="icon-spin" /> Refreshing…
-        </>
-      ) : status === 'done' ? (
-        <>
-          <Icon name="check" size={18} className="text-green" /> Updated
         </>
       ) : status === 'offline' ? (
         <>

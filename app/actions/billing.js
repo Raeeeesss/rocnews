@@ -25,7 +25,7 @@ export async function startCheckout(_prev, formData) {
   if (current && grantsAccess(current.status, current.current_period_end)) redirect('/account/billing');
   let url;
   try {
-    url = await createCheckoutUrl({ user, plan, existingCustomerId: current?.customer_id || null });
+    url = await createCheckoutUrl({ user, plan, existingCustomerId: current?.customer_id || null, fromApp: formData.get('app') === '1' });
   } catch (err) {
     log.error('billing.checkout_failed', { error: err, user: user.id });
     return { ok: false, error: 'Could not open the payment page. Please try again in a minute.' };

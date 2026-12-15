@@ -1,10 +1,14 @@
 import Link from 'next/link';
+import { cookies } from 'next/headers';
+import { redirect } from 'next/navigation';
 import { getSession } from '@/lib/auth';
 import { requireReader } from '@/lib/access';
 import { paywallEnabled, signInRequired } from '@/lib/env';
 import { availablePlans } from '@/lib/billing/plans';
 import { readingAccess } from '@/lib/billing/access';
-import { breakingStories, forYouStories, homepageSections, listStories, storyCountsSince } from '@/lib/data/stories';
+import { breakingStories, forYouStories, homepageSections, listStories, newStoriesSince, storyCountsSince } from '@/lib/data/stories';
+import { CATEGORY_SLUGS } from '@/lib/sections';
+import { SEEN_COOKIE, parseSeen } from '@/lib/seen';
 import { listOpportunities, opportunityStatusCounts, upcomingDeadlines } from '@/lib/data/opportunities';
 import { activePublishers, listDiscoveries, trendingEntities } from '@/lib/data/misc';
 import { getPreferences, userItemState } from '@/lib/data/user';
@@ -13,6 +17,8 @@ import StoryCard from '@/components/news/StoryCard';
 import FrontHero from '@/components/news/FrontHero';
 import Launches from '@/components/news/Launches';
 import LiveUpdates from '@/components/news/LiveUpdates';
+import JustIn from '@/components/news/JustIn';
+import SeenMark from '@/components/news/SeenMark';
 import VideoStrip from '@/components/news/VideoStrip';
 import { latestVideos } from '@/lib/data/videos';
 import { DeadlineText, StatusPill } from '@/components/opportunities/OpportunityCard';
@@ -27,10 +33,13 @@ export const metadata = { alternates: { canonical: '/' } };
 // Programme statuses that count as open to apply for (same as listOpportunities({ status: 'open' })).
 const OPEN_STATUSES = ['OPEN', 'DEADLINE SOON', 'LIMITED'];
 
-export default async function HomePage() {
+export default async function HomePage({ searchParams }) {
   const session = await getSession();
   // Visitors who are not signed in see the front door, not the news.
   if (signInRequired() && !session.user) {
+    // The Home Screen app opens here (manifest start_url). Signed out there means a reader
+    // who has to sign in again (an iPhone Home Screen app keeps its own sign-in): no prices.
+    if ((await searchParams)?.source === 'pwa') redirect('/signin?app=1');
     const [stats, publishers, programmes, top, latest] = await Promise.all([
       storyCountsSince(24),
       activePublishers(),
@@ -46,6 +55,9 @@ export default async function HomePage() {
   }
 
   const { user, access } = await requireReader('/');
+  // This look at the front page: the live bar counts from here, and the next look's "Just in" starts here.
+  const renderedAt = new Date();
+  const seenAt = parseSeen((await cookies()).get(SEEN_COOKIE)?.value, renderedAt);
   const [sections, breaking, stats, opps, deadlines, tools, trending, prefs, membership, videos, launched] = await Promise.all([
     homepageSections(),
     breakingStories(2),
@@ -59,19 +71,29 @@ export default async function HomePage() {
     latestVideos({ limit: 8 }),
     listDiscoveries({ kinds: ['product'], limit: 6, days: 3 }),
   ]);
-  // Each story appears once on the page: the front page first, then For you, Act now and the section blocks.
-  const shown = new Set(sections.top.map((s) => s.id));
+  // New since the last look, in the reader's topics (all topics ticked = no filter).
+  const chosen = (prefs?.interests || []).filter((c) => CATEGORY_SLUGS.includes(c));
+  const topics = chosen.length && chosen.length < CATEGORY_SLUGS.length ? chosen : null;
+  const [forYouAll, justIn] = await Promise.all([
+    user ? forYouStories(user.id, prefs, { limit: 12 }) : [],
+    seenAt ? newStoriesSince(seenAt, { until: renderedAt, categories: topics }) : { stories: [], total: 0 },
+  ]);
+  // Each story appears once on the page: Just in first (Breaking is shown above it), then the front page,
+  // For you, Act now and the section blocks.
+  const breakingIds = new Set(breaking.map((b) => b.id));
+  const newOnes = justIn.stories.filter((s) => !breakingIds.has(s.id));
+  const newIds = new Set(newOnes.map((s) => s.id));
+  const top = sections.top.filter((s) => !newIds.has(s.id));
+  const shown = new Set([...newIds, ...top.map((s) => s.id)]);
   const fresh = (list, n = 4) => list.filter((s) => !shown.has(s.id) && shown.add(s.id)).slice(0, n);
   const personalised = Boolean(prefs?.interests?.length || prefs?.regions?.some((r) => r !== 'global'));
-  const forYou = user ? fresh(await forYouStories(user.id, prefs, { limit: 12 }), 4).filter((s) => personalised || s.followed?.length) : [];
+  const forYou = fresh(forYouAll, 4).filter((s) => personalised || s.followed?.length);
   const actNow = fresh(sections.actionable, 4);
   const launches = fresh(sections.launches, 4);
   const blocks = {};
   for (const k of ['ai', 'world', 'markets', 'apps', 'security', 'developers', 'startups', 'industry', 'india']) blocks[k] = fresh(sections[k], 4);
-  const latest = sections.latest.slice(0, 8);
+  const latest = sections.latest.filter((s) => !newIds.has(s.id)).slice(0, 8);
   const all = [...Object.values(sections).flat(), ...breaking, ...forYou];
-  // The live bar counts stories RocNews adds after this moment.
-  const renderedAt = new Date().toISOString();
   const state = await userItemState(user?.id, {
     storyIds: [...new Set(all.map((s) => s.id))],
     opportunityIds: opps.map((o) => o.id),
@@ -80,7 +102,7 @@ export default async function HomePage() {
   const saved = (type, id) => state.bookmarks.has(`${type}:${id}`);
   // Front: lead in the centre (a story with its own picture), five down the left, six under
   // the lead; then a row of four pictures (the next stories that have one).
-  const [lead, ...rest] = pictureFirst(sections.top);
+  const [lead, ...rest] = pictureFirst(top);
   const left = rest.slice(0, 5);
   const under = rest.slice(5, 11);
   const after = rest.slice(11);
@@ -91,7 +113,8 @@ export default async function HomePage() {
 
   return (
     <div className="container-page pb-6 pt-4 sm:pt-5">
-      <LiveUpdates key={renderedAt} since={renderedAt} />
+      <LiveUpdates key={renderedAt.toISOString()} since={renderedAt.toISOString()} topics={topics} />
+      <SeenMark at={renderedAt.toISOString()} />
       <div className="mb-4 flex flex-wrap items-center gap-x-4 gap-y-1 border-b border-line pb-3">
         <h1 className="sr-only">RocNews: top tech stories</h1>
         <p className="text-[13.5px] font-bold text-ink lg:hidden">{formatDate(new Date(), { extra: { weekday: 'long' } })}</p>
@@ -114,6 +137,8 @@ export default async function HomePage() {
           ))}
         </div>
       )}
+
+      <JustIn stories={newOnes} total={justIn.total - (justIn.stories.length - newOnes.length)} personal={Boolean(topics)} />
 
       {!lead ? (
         <EmptyState title="No stories yet">

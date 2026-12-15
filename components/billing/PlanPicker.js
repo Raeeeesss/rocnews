@@ -1,22 +1,81 @@
 'use client';
 
-import { useActionState, useState } from 'react';
+import { useActionState, useEffect, useRef, useState } from 'react';
 import { startCheckout } from '@/app/actions/billing';
+import { useInstalledApp } from '@/components/pwa/AppRefresh';
 import Icon from '@/components/ui/Icon';
+
+const CHECK_MS = 4000;
+/** Stop asking after this long (a payment page left open and forgotten). */
+const GIVE_UP_MS = 20 * 60 * 1000;
 
 /**
  * The payment step: pick monthly or yearly, then one button to the secure
  * checkout. One choice and one button, with the price on the button, so
  * nobody wonders what they are about to pay.
- * @param {{ plans: {key:string,label:string,price:string,per:string,note:string}[], initial?: string }} props
+ *
+ * Coming back from the payment page: in the Home Screen app, Dodo's page
+ * opens in a browser window over this one, and this page is left as it was
+ * ("Opening secure payment…"). So it asks /api/billing/status every few
+ * seconds and when the reader comes back, and once Dodo has confirmed the
+ * payment it opens `doneHref` ("Payment received") by itself. In a browser,
+ * Back can bring this page back from the cache: it is loaded fresh instead.
+ * @param {{ plans: {key:string,label:string,price:string,per:string,note:string}[], initial?: string, doneHref?: string }} props
  */
-export default function PlanPicker({ plans, initial = 'monthly' }) {
+export default function PlanPicker({ plans, initial = 'monthly', doneHref = '/subscribe?checkout=done' }) {
   const [state, action, pending] = useActionState(startCheckout, null);
   const [plan, setPlan] = useState(plans.some((p) => p.key === initial) ? initial : plans[0]?.key);
   const chosen = plans.find((p) => p.key === plan) || plans[0];
+  const app = useInstalledApp();
+  const started = useRef(0); // when the reader went to pay (0: not yet)
+  const [back, setBack] = useState(false); // came back, payment not confirmed yet
+
+  useEffect(() => {
+    if (state?.error) started.current = 0;
+  }, [state]);
+
+  useEffect(() => {
+    const check = async () => {
+      if (!started.current || document.visibilityState !== 'visible') return;
+      if (Date.now() - started.current > GIVE_UP_MS) return;
+      try {
+        const res = await fetch('/api/billing/status', { cache: 'no-store' });
+        if (res.ok && (await res.json()).ok) {
+          started.current = 0;
+          window.location.replace(doneHref);
+        }
+      } catch {
+        /* offline for a moment: asked again shortly */
+      }
+    };
+    const returned = () => {
+      if (!started.current || document.visibilityState !== 'visible') return;
+      setBack(true);
+      check();
+    };
+    const restored = (e) => {
+      if (e.persisted) window.location.reload();
+    };
+    const timer = setInterval(check, CHECK_MS);
+    document.addEventListener('visibilitychange', returned);
+    window.addEventListener('focus', returned);
+    window.addEventListener('pageshow', restored);
+    return () => {
+      clearInterval(timer);
+      document.removeEventListener('visibilitychange', returned);
+      window.removeEventListener('focus', returned);
+      window.removeEventListener('pageshow', restored);
+    };
+  }, [doneHref]);
 
   return (
-    <form action={action}>
+    <form
+      action={action}
+      onSubmit={() => {
+        started.current = Date.now();
+      }}
+    >
+      <input type="hidden" name="app" value={app ? '1' : ''} />
       <fieldset>
         <legend className="mb-3 text-[15px] font-semibold text-ink">Choose how to pay</legend>
         <div className="grid gap-3">
@@ -53,6 +112,19 @@ export default function PlanPicker({ plans, initial = 'monthly' }) {
         <Icon name={pending ? 'refresh' : 'lock'} size={18} className={pending ? 'icon-spin' : ''} />
         {pending ? 'Opening secure payment…' : `Continue to payment · ${chosen?.price}`}
       </button>
+      {back && (
+        <div role="status" className="mt-4 border-l-[3px] border-ink py-1 pl-3 text-[14.5px] leading-snug text-ink-2">
+          <p>
+            <b>Paid?</b> This page moves on by itself as soon as the payment is confirmed, usually within a few seconds.
+          </p>
+          <p className="mt-1.5">
+            Closed the payment page without paying?{' '}
+            <button type="button" className="link font-semibold" onClick={() => window.location.reload()}>
+              Start again
+            </button>
+          </p>
+        </div>
+      )}
       {state?.error && (
         <p role="alert" className="mt-3 border-l-[3px] border-red py-1 pl-3 text-[14px] font-medium text-red">
           {state.error}

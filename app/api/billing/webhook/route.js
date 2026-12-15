@@ -25,6 +25,17 @@ export async function POST(request) {
   }
   try {
     const result = await handleWebhook(getSql(), verified);
+    // One line per event in the Vercel logs (no names or emails): what came and what it did.
+    const d = verified.event?.data || {};
+    log.info('billing.webhook', {
+      id: verified.id,
+      type: verified.event?.type,
+      result: result.result,
+      status: result.status ?? d.status,
+      amount: d.recurring_pre_tax_amount ?? d.total_amount,
+      currency: d.currency,
+      trial_days: d.trial_period_days,
+    });
     return Response.json({ ok: true, ...result });
   } catch (err) {
     log.error('billing.webhook_failed', { error: err, id: verified.id, type: verified.event?.type });

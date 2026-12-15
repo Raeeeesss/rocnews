@@ -1,6 +1,7 @@
 import Link from 'next/link';
 import { formatDate, newsAgo } from '@/lib/format';
 import LiveUpdates from '@/components/news/LiveUpdates';
+import AppSignIn from '@/components/pwa/AppSignIn';
 import { CATEGORY_SECTIONS } from '@/lib/sections';
 import { TOPIC_PHOTOS } from '@/lib/topic-photos';
 import { SOURCE_LOGOS } from '@/lib/source-logos';
@@ -95,6 +96,7 @@ export default function Landing({ stats, publishers = [], openProgrammes = 0, pl
   return (
     <div className="lp">
       <PauseOffscreen />
+      <AppSignIn />
       {/* ── Front page: today's real top stories, set like The Hindu and The Indian Express ── */}
       <section className="container-page pt-4 sm:pt-5" aria-labelledby="lp-title">
         <LiveUpdates key={renderedAt} since={renderedAt} />

@@ -7,7 +7,6 @@ import BellLink from './BellLink';
 import MenuButton from './MenuButton';
 import SectionBar from './SectionBar';
 import FlowHide from './FlowHide';
-import { RefreshButton } from '@/components/pwa/AppRefresh';
 import SeasonGreeting from './SeasonGreeting';
 
 /**
@@ -43,8 +42,6 @@ export default function Header({ user, staff = false, unread = 0, subscribed = t
                   </Link>
                 )}
               </FlowHide>
-              {/* Home Screen app only: it has no browser reload button. */}
-              <RefreshButton />
             </div>
             <FlowHide>
             <p className="hidden pl-1 text-[13px] leading-snug lg:block">

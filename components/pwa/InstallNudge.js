@@ -6,28 +6,31 @@ import { useEffect, useState } from 'react';
 import Icon from '@/components/ui/Icon';
 import { InstallSteps, promptInstall, useCanPrompt, usePlatform } from './install';
 
-const KEY = 'rn-home-screen-reminder';
-const DAY = 24 * 60 * 60 * 1000;
-/** "Not now" asks again after this long; "Done" (iPhone, where adding cannot be seen) after a week. */
-const NOT_NOW = 2 * DAY;
-const DONE = 7 * DAY;
-const SHOW_AFTER_MS = 5000;
+/** sessionStorage: closed for this visit. The reminder comes back on the next visit (owner, 15 Dec 2026). */
+const CLOSED = 'rn-home-screen-closed';
+/** localStorage: this browser added RocNews (or the reader said so on iPhone, where it cannot be seen). */
+const ADDED = 'rn-home-screen-added';
+const SHOW_AFTER_MS = 4000;
 const PHONES = new Set(['ios-safari', 'ios-other', 'android', 'inapp']);
 /** Pages where a reminder would get in the way. */
 const QUIET = ['/signin', '/signup', '/forgot-password', '/reset-password', '/auth', '/admin', '/offline', '/device', '/pricing', '/account/billing', '/onboarding', '/subscribe'];
 
-function snoozedUntil() {
+function stored(store, key, value) {
   try {
-    return Number(localStorage.getItem(KEY)) || 0;
-  } catch {
-    return 0;
-  }
+    if (value === undefined) return store().getItem(key);
+    store().setItem(key, value);
+  } catch {}
+  return null;
 }
+const session = () => sessionStorage;
+const local = () => localStorage;
 
 /**
- * Reminds readers on a phone or tablet, now and then, to add RocNews to the
- * Home Screen: it opens like an app, and on iPhone alerts work only from there.
- * Never shown once RocNews runs as an installed app.
+ * Reminds readers on a phone or tablet, on every visit in the browser, to add
+ * RocNews to the Home Screen: it opens like an app, and on iPhone alerts work
+ * only from there. "Not now" closes it for this visit only. Readers who have
+ * added it but opened the browser again are told to open the app instead.
+ * Never shown inside the installed app.
  */
 export default function InstallNudge() {
   const pathname = usePathname() || '/';
@@ -35,28 +38,34 @@ export default function InstallNudge() {
   const canPrompt = useCanPrompt();
   const [open, setOpen] = useState(false);
   const [steps, setSteps] = useState(false);
+  const [added, setAdded] = useState(false);
 
   useEffect(() => {
-    if (!PHONES.has(platform) || snoozedUntil() > Date.now()) return;
-    const timer = setTimeout(() => setOpen(true), SHOW_AFTER_MS);
+    if (!PHONES.has(platform) || stored(session, CLOSED)) return;
+    const timer = setTimeout(() => {
+      setAdded(stored(local, ADDED) === '1');
+      setOpen(true);
+    }, SHOW_AFTER_MS);
     return () => clearTimeout(timer);
   }, [platform]);
 
-  const close = (wait) => {
-    try {
-      localStorage.setItem(KEY, String(Date.now() + wait));
-    } catch {}
+  const close = () => {
+    stored(session, CLOSED, '1');
     setOpen(false);
     setSteps(false);
+  };
+  const markAdded = () => {
+    stored(local, ADDED, '1');
+    close();
   };
 
   if (!open || !PHONES.has(platform) || QUIET.some((p) => pathname.startsWith(p))) return null;
 
   async function add() {
     if (canPrompt) {
-      const added = await promptInstall();
-      close(added ? 365 * DAY : NOT_NOW);
-    } else if (steps) close(DONE);
+      if (await promptInstall()) markAdded();
+      else close();
+    } else if (steps) markAdded();
     else setSteps(true);
   }
 
@@ -71,12 +80,14 @@ export default function InstallNudge() {
         <div className="flex items-start gap-3">
           <Image src="/icons/icon-192.png" width={48} height={48} alt="" unoptimized loading="eager" className="h-12 w-12 shrink-0 border border-line" />
           <div className="min-w-0 flex-1">
-            <p className="font-display text-[18px] font-black leading-tight">Add RocNews to your Home Screen</p>
+            <p className="font-display text-[18px] font-black leading-tight">{added && !steps ? 'Open RocNews from your Home Screen' : 'Add RocNews to your Home Screen'}</p>
             <p className="mt-1 text-[13.5px] leading-snug text-muted">
-              It opens like an app, full screen, and alerts reach you reliably. On iPhone, alerts work only from the Home Screen.
+              {added && !steps
+                ? 'You are reading in the browser. The RocNews app on your Home Screen opens full screen and gets your alerts.'
+                : 'It opens like an app, full screen, and alerts reach you reliably. On iPhone, alerts work only from the Home Screen.'}
             </p>
           </div>
-          <button type="button" onClick={() => close(NOT_NOW)} className="-mr-2 -mt-1 grid h-10 w-10 shrink-0 place-items-center text-muted hover:text-ink" aria-label="Close">
+          <button type="button" onClick={close} className="-mr-2 -mt-1 grid h-10 w-10 shrink-0 place-items-center text-muted hover:text-ink" aria-label="Close">
             <Icon name="x" size={20} />
           </button>
         </div>
@@ -85,22 +96,33 @@ export default function InstallNudge() {
             <InstallSteps platform={platform} />
           </div>
         )}
-        <div className="mt-3.5 flex gap-2">
-          <button type="button" onClick={add} className="btn-primary flex-1">
-            {canPrompt ? (
-              <>
-                <Icon name="download" size={16} /> Add to Home Screen
-              </>
-            ) : steps ? (
-              'Done'
-            ) : (
-              'Show me how'
-            )}
-          </button>
-          <button type="button" onClick={() => close(NOT_NOW)} className="btn-secondary">
-            Not now
-          </button>
-        </div>
+        {added && !steps ? (
+          <div className="mt-3.5 flex gap-2">
+            <button type="button" onClick={close} className="btn-primary flex-1">
+              OK
+            </button>
+            <button type="button" onClick={() => setSteps(true)} className="btn-secondary">
+              Add it again
+            </button>
+          </div>
+        ) : (
+          <div className="mt-3.5 flex gap-2">
+            <button type="button" onClick={add} className="btn-primary flex-1">
+              {canPrompt ? (
+                <>
+                  <Icon name="download" size={16} /> Add to Home Screen
+                </>
+              ) : steps ? (
+                'Done'
+              ) : (
+                'Show me how'
+              )}
+            </button>
+            <button type="button" onClick={close} className="btn-secondary">
+              Not now
+            </button>
+          </div>
+        )}
       </div>
     </div>
   );
