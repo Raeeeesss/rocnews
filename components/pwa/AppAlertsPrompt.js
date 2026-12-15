@@ -119,7 +119,7 @@ export default function AppAlertsPrompt({ signedIn }) {
   const deniedHelp = isIos() ? DENIED_HELP.ios : /Android/.test(ua) ? DENIED_HELP.android : DENIED_HELP.other;
   const onAuthPage = pathname.startsWith('/signin') || pathname.startsWith('/signup');
   // After signing in: back to this page, or to the front page from Subscribe and the sign-in pages.
-  const next = onAuthPage || pathname.startsWith('/pricing') ? '/' : pathname;
+  const next = onAuthPage || pathname.startsWith('/pricing') || pathname.startsWith('/subscribe') ? '/' : pathname;
 
   return (
     <div className="fixed inset-0 z-[60] flex items-end justify-center bg-black/55 sm:items-center" role="presentation">

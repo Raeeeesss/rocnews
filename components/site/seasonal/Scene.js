@@ -599,9 +599,9 @@ function Cast({ theme, skyRef }) {
     return () => document.documentElement.classList.remove('has-cast');
   }, []);
 
-  // New Year: party poppers fire confetti now and then
+  // New Year: party poppers fire confetti now and then (computers: phones have no poppers)
   useEffect(() => {
-    if (theme !== 'newyear') return undefined;
+    if (theme !== 'newyear' || narrow) return undefined;
     const fire = () => {
       const sky = skyRef.current;
       if (!sky) return;
@@ -620,7 +620,10 @@ function Cast({ theme, skyRef }) {
     };
   }, [theme, narrow, skyRef]);
 
-  const snowman = (
+  // Phones have no free margin: a character standing in the bottom corner sits on
+  // the headlines and hides their words. There only the moving ones (sleigh,
+  // balloons) show; computers keep the whole cast in the side margins.
+  const snowman = !narrow && (
     <>
       <SnowMound key="m1" w={z(180)} h={z(36)} seed={3} style={{ left: z(-14), bottom: b }} />
       <Img key="sm" name="snowman" size={z(112)} style={{ left: z(22), bottom: at(18), filter: 'drop-shadow(0 3px 3px rgba(30,50,80,0.25))' }} />
@@ -634,12 +637,16 @@ function Cast({ theme, skyRef }) {
       <>
         {bank}
         {snowman}
-        <div className={css.waddle} style={{ bottom: at(8) }}>
-          <Img name="penguin" size={z(56)} className={css.rock} style={{ display: 'block' }} />
-        </div>
-        <div className={css.ski} style={{ bottom: at(12) }}>
-          <Img name="skier" size={z(64)} style={{ display: 'block' }} />
-        </div>
+        {!narrow && (
+          <>
+            <div className={css.waddle} style={{ bottom: at(8) }}>
+              <Img name="penguin" size={z(56)} className={css.rock} style={{ display: 'block' }} />
+            </div>
+            <div className={css.ski} style={{ bottom: at(12) }}>
+              <Img name="skier" size={z(64)} style={{ display: 'block' }} />
+            </div>
+          </>
+        )}
       </>
     );
   } else if (theme === 'christmas') {
@@ -647,13 +654,17 @@ function Cast({ theme, skyRef }) {
       <>
         {bank}
         {snowman}
-        <div className={css.peek} style={{ right: z(128), bottom: at(10) }}>
-          <Img name="santa" size={z(96)} style={{ display: 'block', filter: 'drop-shadow(0 3px 3px rgba(0,0,0,0.25))' }} />
-        </div>
-        <SnowMound w={z(250)} h={z(40)} seed={4} style={{ right: z(-14), bottom: b }} />
-        <Img name="tree" size={z(124)} style={{ right: z(16), bottom: at(20), filter: 'drop-shadow(0 3px 3px rgba(0,0,0,0.2))' }} />
-        <Img name="gift" size={z(44)} style={{ right: z(112), bottom: at(18) }} />
-        <Img name="gift" size={z(34)} style={{ right: z(6), bottom: at(16), filter: 'hue-rotate(150deg)' }} />
+        {!narrow && (
+          <>
+            <div className={css.peek} style={{ right: z(128), bottom: at(10) }}>
+              <Img name="santa" size={z(96)} style={{ display: 'block', filter: 'drop-shadow(0 3px 3px rgba(0,0,0,0.25))' }} />
+            </div>
+            <SnowMound w={z(250)} h={z(40)} seed={4} style={{ right: z(-14), bottom: b }} />
+            <Img name="tree" size={z(124)} style={{ right: z(16), bottom: at(20), filter: 'drop-shadow(0 3px 3px rgba(0,0,0,0.2))' }} />
+            <Img name="gift" size={z(44)} style={{ right: z(112), bottom: at(18) }} />
+            <Img name="gift" size={z(34)} style={{ right: z(6), bottom: at(16), filter: 'hue-rotate(150deg)' }} />
+          </>
+        )}
         <div className={css.fly} style={{ top: narrow ? '11vh' : '17vh' }}>
           <div style={{ transform: `scale(${s})`, transformOrigin: '0 0' }}>
           <div className={css.flyBob} style={{ position: 'relative', width: 300, height: 90 }}>
@@ -681,8 +692,12 @@ function Cast({ theme, skyRef }) {
     ];
     content = (
       <>
-        <Img name="popper" size={z(74)} style={{ left: z(14), bottom: at(6) }} />
-        <Img name="popper" size={z(74)} style={{ right: z(14), bottom: at(6), transform: 'scaleX(-1)' }} />
+        {!narrow && (
+          <>
+            <Img name="popper" size={z(74)} style={{ left: z(14), bottom: at(6) }} />
+            <Img name="popper" size={z(74)} style={{ right: z(14), bottom: at(6), transform: 'scaleX(-1)' }} />
+          </>
+        )}
         {balloons.map(([left, hue, delay, dur]) => (
           <Img key={left} name="balloon" size={z(70)} className={css.rise} style={{ left: `${left}%`, bottom: -90, filter: `hue-rotate(${hue}deg) drop-shadow(0 4px 4px rgba(0,0,0,0.15))`, '--delay': `${delay}s`, '--dur': `${dur}s` }} />
         ))}

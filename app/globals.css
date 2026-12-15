@@ -121,6 +121,12 @@ video {
 .dot {
   border-radius: 9999px !important;
 }
+/* Home Screen app: RocNews draws its own pull-to-refresh, so the page itself
+   must not bounce or start the browser's own at the same time. */
+html.app-pull,
+html.app-pull body {
+  overscroll-behavior-y: none;
+}
 /* Phone browsers zoom the page in when a box with text under 16 px is tapped:
    keep every box at 16 px on phones and tablets. */
 @media (max-width: 1023.98px) {

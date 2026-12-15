@@ -9,7 +9,7 @@ export default function PortalButton({ label = 'Manage subscription', primary = 
   const [state, action, pending] = useActionState(openBillingPortal, null);
   return (
     <form action={action}>
-      <button type="submit" disabled={pending} className={primary ? 'btn-primary' : 'btn-secondary'}>
+      <button type="submit" disabled={pending} className={`${primary ? 'btn-primary' : 'btn-secondary'} h-12 !px-5 !text-[15px]`}>
         <Icon name={pending ? 'refresh' : 'card'} size={16} className={pending ? 'icon-spin' : ''} />
         {pending ? 'Opening…' : label}
       </button>

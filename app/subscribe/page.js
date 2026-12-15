@@ -1,0 +1,130 @@
+import { redirect } from 'next/navigation';
+import { requireUser, safeNext } from '@/lib/auth';
+import { readingAccess } from '@/lib/billing/access';
+import { PLANS, availablePlans } from '@/lib/billing/plans';
+import { formatDate } from '@/lib/format';
+import { setupState } from '@/lib/setup';
+import { signOutAction } from '@/app/actions/auth';
+import AwaitActivation from '@/components/billing/AwaitActivation';
+import PlanPicker from '@/components/billing/PlanPicker';
+import FlowPage from '@/components/flow/FlowPage';
+import FlowSteps, { JOIN_STEPS } from '@/components/flow/FlowSteps';
+import Icon from '@/components/ui/Icon';
+import { Notice } from '@/components/ui/Primitives';
+
+export const metadata = { title: 'Subscribe', robots: { index: false } };
+
+const INCLUDED = [
+  'Every AI, app, developer and security story, minutes after it breaks',
+  'A notification on your phone for each story you choose',
+  'Free credits, betas and programmes before their deadlines',
+  'Sources shown on every story. No ads.',
+];
+
+/**
+ * Step 2 of 3 on the way in: choose a plan and pay. Coming back from the
+ * checkout it waits for Dodo's confirmation and then opens the set-up, so a
+ * new reader never has to look for the next page.
+ */
+export default async function SubscribePage({ searchParams }) {
+  const sp = await searchParams;
+  const plan = sp?.plan === 'yearly' ? 'yearly' : 'monthly';
+  const checkout = sp?.checkout === 'done' ? 'done' : sp?.checkout === 'cancelled' ? 'cancelled' : null;
+  let next = safeNext(typeof sp?.next === 'string' ? sp.next : '/');
+  if (next.startsWith('/subscribe') || next.startsWith('/onboarding')) next = '/';
+
+  const query = new URLSearchParams({ ...(checkout ? { checkout } : {}), ...(sp?.next ? { next } : {}) }).toString();
+  const here = query ? `/subscribe?${query}` : '/subscribe';
+  const user = await requireUser(here);
+  const access = await readingAccess(user);
+  const setupDone = (await setupState(user)).done;
+  const continueHref = setupDone ? next : `/onboarding?next=${encodeURIComponent(next)}`;
+
+  // Nothing to pay here: already subscribed, staff, or the paywall is off.
+  if (access.ok && checkout !== 'done') redirect(access.reason === 'subscribed' && !sp?.next ? '/account/billing' : continueHref);
+
+  if (checkout === 'done' && access.ok) {
+    const sub = access.subscription;
+    const p = sub ? PLANS[sub.plan] : null;
+    return (
+      <FlowPage steps={<FlowSteps steps={JOIN_STEPS} current={setupDone ? 4 : 3} />} title="Payment received">
+        <div className="border-2 border-green p-5">
+          <p className="flex items-center gap-2.5 text-[18px] font-bold text-green">
+            <Icon name="check" size={22} /> You’re subscribed. Thank you!
+          </p>
+          {p && (
+            <p className="mt-2 text-[15px] text-ink-2">
+              RocNews {p.label} · {p.price} a {p.per}
+              {sub.current_period_end ? ` · renews on ${formatDate(sub.current_period_end)}` : ''}
+            </p>
+          )}
+        </div>
+        {!setupDone && (
+          <p className="mt-6 text-[15.5px] leading-relaxed text-ink-2">
+            Last step: set up RocNews. Choose your topics, add the app to your Home Screen and turn on notifications. It takes about a minute.
+          </p>
+        )}
+        <a href={continueHref} className="btn-primary mt-6 h-[52px] w-full !text-[16px]">
+          {setupDone ? 'Start reading' : 'Set up RocNews'} <Icon name="arrow-right" size={18} />
+        </a>
+        <p className="mt-4 text-[13.5px] text-muted">A receipt is on its way to {user.email}. Manage or cancel any time from Account → Billing.</p>
+      </FlowPage>
+    );
+  }
+
+  if (checkout === 'done') {
+    return (
+      <FlowPage steps={<FlowSteps steps={JOIN_STEPS} current={2} />} title="Almost there">
+        <AwaitActivation />
+      </FlowPage>
+    );
+  }
+
+  const plans = availablePlans();
+  const ended = access.reason === 'lapsed' && access.subscription?.current_period_end ? formatDate(access.subscription.current_period_end) : null;
+  return (
+    <FlowPage
+      steps={<FlowSteps steps={JOIN_STEPS} current={2} />}
+      title={access.reason === 'lapsed' ? 'Subscribe again' : 'Choose your plan'}
+      subtitle={
+        access.reason === 'lapsed'
+          ? `Your subscription ended${ended ? ` on ${ended}` : ''}. Subscribe again to keep reading.`
+          : 'Every important tech story the moment it breaks, with alerts on your phone.'
+      }
+    >
+      {checkout === 'cancelled' && (
+        <div className="mb-6">
+          <Notice tone="warn">Payment cancelled. You were not charged. You can try again below.</Notice>
+        </div>
+      )}
+      {plans.length ? (
+        <PlanPicker plans={plans} initial={plan} />
+      ) : (
+        <p className="border-l-[3px] border-ink py-1 pl-3 text-[15px] text-ink-2">
+          Subscriptions open very soon. Your account is ready; come back to this page to subscribe.
+        </p>
+      )}
+
+      <section className="mt-9 border-t border-line pt-6" aria-labelledby="included">
+        <h2 id="included" className="text-[15px] font-bold text-ink">
+          Included
+        </h2>
+        <ul className="mt-3 space-y-2.5">
+          {INCLUDED.map((text) => (
+            <li key={text} className="flex items-start gap-2.5 text-[15px] leading-snug text-ink-2">
+              <Icon name="check" size={18} className="mt-0.5 shrink-0 text-green" />
+              {text}
+            </li>
+          ))}
+        </ul>
+      </section>
+
+      <form action={signOutAction} className="mt-8 text-[14px] text-muted">
+        Signed in as <span className="font-semibold text-ink-2">{user.email}</span>.{' '}
+        <button type="submit" className="link">
+          Not you? Sign out
+        </button>
+      </form>
+    </FlowPage>
+  );
+}

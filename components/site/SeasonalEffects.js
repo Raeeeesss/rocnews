@@ -4,6 +4,7 @@ import dynamic from 'next/dynamic';
 import { usePathname } from 'next/navigation';
 import { useEffect, useSyncExternalStore } from 'react';
 import { THEMES } from '@/lib/seasons';
+import { isFlowPath } from './flow';
 
 /**
  * The seasonal layer. The server picks today's theme from the date
@@ -108,6 +109,7 @@ export default function SeasonalEffects({ theme }) {
 
   useEffect(rememberPreview, [pathname]);
 
-  if (!active || pathname?.startsWith('/admin')) return null;
+  // Off on the account, payment and set-up pages: nothing may cover their text.
+  if (!active || pathname?.startsWith('/admin') || isFlowPath(pathname || '') || /^\/(pricing|account)(\/|$)/.test(pathname || '')) return null;
   return <Scene theme={active} pathname={pathname} />;
 }

@@ -3,9 +3,11 @@ import { Merriweather, Playfair_Display, Roboto } from 'next/font/google';
 import Header from '@/components/site/Header';
 import Footer from '@/components/site/Footer';
 import MobileTabBar from '@/components/site/MobileTabBar';
+import FlowHide from '@/components/site/FlowHide';
 import ServiceWorker from '@/components/pwa/ServiceWorker';
 import InstallNudge from '@/components/pwa/InstallNudge';
 import AppAlertsPrompt from '@/components/pwa/AppAlertsPrompt';
+import { PullToRefresh } from '@/components/pwa/AppRefresh';
 import SeasonalEffects from '@/components/site/SeasonalEffects';
 import NavProgress from '@/components/site/NavProgress';
 import { getCurrentUser, isStaff } from '@/lib/auth';
@@ -65,13 +67,17 @@ export default async function RootLayout({ children }) {
         <main id="main" className="min-h-[60vh]">
           {children}
         </main>
-        <Footer compact={visitor} />
+        <FlowHide>
+          <Footer compact={visitor} />
+        </FlowHide>
         <AuthLinkCatcher />
         {!visitor && <MobileTabBar unread={unread} />}
         {/* Readers only: alerts are for signed-in readers, and visitors meet Subscribe first. */}
         {user && !visitor && <InstallNudge />}
         {/* Opened from the Home Screen: notifications first, signed in or not. */}
         <AppAlertsPrompt signedIn={Boolean(user)} />
+        {/* Pull down to refresh, header refresh button and same-tab refresh (Home Screen app). */}
+        <PullToRefresh />
         <ServiceWorker />
         <SeasonalEffects theme={season.id} />
       </body>

@@ -310,7 +310,7 @@ function SubscribeStrip({ signedIn }) {
         <div className="headline text-[22px]">Get alerts the moment it happens</div>
         <p className="mt-1 text-[14.5px] text-muted">Push alerts for credits, betas and big launches on your phone or computer. $1 a month, cancel any time.</p>
       </div>
-      <Link href={signedIn ? '/pricing' : '/signup?next=%2Fpricing'} className="btn-primary h-11 !px-6">
+      <Link href={signedIn ? '/subscribe' : '/signup'} className="btn-primary h-11 !px-6">
         Subscribe
       </Link>
     </section>

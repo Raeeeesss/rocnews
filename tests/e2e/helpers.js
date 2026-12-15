@@ -5,8 +5,8 @@ export async function signIn(page, email, password) {
   await page.goto('/signin');
   await skipPush(page);
   await page.getByLabel('Email').fill(email);
-  await page.getByLabel('Password').fill(password);
-  await page.getByRole('button', { name: 'Sign in' }).click();
+  await page.getByLabel('Password', { exact: true }).fill(password);
+  await page.getByRole('button', { name: 'Sign in', exact: true }).click();
   const error = page.getByText('Email or password is incorrect.');
   await Promise.race([page.waitForURL((u) => !u.pathname.startsWith('/signin'), { timeout: 15_000 }), error.waitFor({ timeout: 15_000 })]).catch(() => {});
   if (await error.isVisible()) return false;
@@ -14,13 +14,13 @@ export async function signIn(page, email, password) {
   return true;
 }
 
-export async function signUp(page, email, password, name) {
+/** Sign up (email and password only; the name is set later in Account). */
+export async function signUp(page, email, password) {
   await page.goto('/signup');
   await skipPush(page);
-  if (name) await page.getByLabel('Name (optional)').fill(name);
   await page.getByLabel('Email').fill(email);
-  await page.getByLabel(/^Password/).fill(password);
-  await page.getByRole('button', { name: 'Create account' }).click();
+  await page.getByLabel('Password', { exact: true }).fill(password);
+  await page.getByRole('button', { name: /^(Create account|Continue)$/ }).click();
   await expect(page).toHaveURL(/\/onboarding/, { timeout: 15_000 });
 }
 

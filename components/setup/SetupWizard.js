@@ -8,8 +8,10 @@ import { InstallSteps, promptInstall, useCanPrompt, usePlatform } from '@/compon
 import { PUSH_HELP, currentSubscription, pushSupport, turnOnPush } from '@/components/pwa/PushToggle';
 import { FormMessage, SubmitButton } from '@/components/ui/Forms';
 import Icon from '@/components/ui/Icon';
+import FlowSteps from '@/components/flow/FlowSteps';
 
 const PHONES = new Set(['ios-safari', 'ios-other', 'android', 'inapp']);
+const FRAME = 'mx-auto w-full max-w-[680px] px-4 pb-14 pt-6 sm:px-6 sm:pt-10';
 const noop = () => () => {};
 
 const LEVELS = [
@@ -19,18 +21,11 @@ const LEVELS = [
 ];
 
 function Steps({ step }) {
-  const names = ['Your news', 'Home Screen', 'Notifications'];
-  return (
-    <ol className="mb-6 grid grid-cols-3 border-y border-ink text-[12px] font-bold uppercase tracking-[0.06em]">
-      {names.map((n, i) => (
-        <li key={n} className={`px-2 py-2.5 ${i + 1 === step ? 'bg-ink text-white' : i + 1 < step ? 'text-green' : 'text-muted'}`}>
-          <span className="mr-1.5">{i + 1 < step ? '✓' : i + 1}</span>
-          {n}
-        </li>
-      ))}
-    </ol>
-  );
+  return <FlowSteps steps={['Topics', 'Home Screen', 'Alerts']} current={step} label="Set-up steps" />;
 }
+
+const BIG_BUTTON = 'btn-primary h-[52px] w-full !text-[16px]';
+const TITLE = 'font-serif text-[27px] font-bold leading-[1.15] tracking-[-0.01em] text-ink sm:text-[32px]';
 
 /** Step 1: topics and which notifications to get. */
 function ChooseStep({ topics, selected, level, keywords, onDone }) {
@@ -41,8 +36,8 @@ function ChooseStep({ topics, selected, level, keywords, onDone }) {
   return (
     <form action={action} className="space-y-8">
       <div>
-        <h1 className="headline text-[30px] leading-tight sm:text-[36px]">What should RocNews bring you?</h1>
-        <p className="mt-2 text-[15px] text-muted">Tech news from every country. Untick what you don’t want; you can change it any time in Preferences.</p>
+        <h1 className={TITLE}>What should RocNews bring you?</h1>
+        <p className="mt-2 text-[15.5px] leading-relaxed text-ink-2">Everything is ticked. Untick what you don’t want; you can change it any time in Preferences.</p>
       </div>
       <fieldset>
         <legend className="mb-3 text-[16px] font-extrabold">Topics</legend>
@@ -76,15 +71,19 @@ function ChooseStep({ topics, selected, level, keywords, onDone }) {
             </label>
           ))}
         </div>
-        <label className="mt-4 block">
-          <span className="mb-1 block text-[14px] font-medium text-ink-2">Also alert me about these words (optional, separated by commas)</span>
+        <label className="mt-5 block">
+          <span className="mb-1.5 block text-[15px] font-semibold text-ink">Also alert me about these words</span>
+          <span className="mb-2 block text-[13.5px] text-muted">Optional. Separate them with commas.</span>
           <textarea name="alert_keywords" rows={2} maxLength={900} defaultValue={keywords} placeholder="Claude, WhatsApp beta, Nvidia, bitcoin" className="w-full" />
         </label>
       </fieldset>
       <FormMessage state={state} />
-      <SubmitButton pendingLabel="Saving…" className="btn-primary w-full sm:w-auto">
-        Continue <Icon name="arrow-right" size={16} />
-      </SubmitButton>
+      {/* Stays in reach at the bottom of a phone screen while the topics scroll. */}
+      <div className="sticky bottom-0 z-10 -mx-4 border-t border-line bg-paper px-4 pb-[calc(0.75rem+env(safe-area-inset-bottom))] pt-3 sm:static sm:mx-0 sm:border-0 sm:p-0">
+        <SubmitButton pendingLabel="Saving…" className={BIG_BUTTON}>
+          Continue <Icon name="arrow-right" size={18} />
+        </SubmitButton>
+      </div>
     </form>
   );
 }
@@ -101,16 +100,14 @@ function HomeScreenStep({ platform, phone, onSkip }) {
 
   return (
     <div className="space-y-6">
-      <div className="flex items-start gap-4">
-        <Image src="/icons/icon-192.png" width={64} height={64} alt="" unoptimized loading="eager" className="h-16 w-16 shrink-0 border border-line" />
-        <div>
-          <h1 className="headline text-[28px] leading-tight sm:text-[34px]">{phone ? 'Add RocNews to your Home Screen' : 'Install RocNews on this computer'}</h1>
-          <p className="mt-2 text-[15px] text-muted">
-            {phone
-              ? 'RocNews works as an app on your phone. News notifications reach you from the Home Screen app, so this step is needed.'
-              : 'It opens in its own window, like an app. You can also keep using it in the browser.'}
-          </p>
-        </div>
+      <div>
+        <Image src="/icons/icon-192.png" width={56} height={56} alt="" unoptimized loading="eager" className="mb-4 h-14 w-14 border border-line" />
+        <h1 className={TITLE}>{phone ? 'Add RocNews to your Home Screen' : 'Install RocNews on this computer'}</h1>
+        <p className="mt-2 text-[15.5px] leading-relaxed text-ink-2">
+          {phone
+            ? 'RocNews works as an app on your phone. Notifications reach you through the Home Screen app, so this step is needed.'
+            : 'It opens in its own window, like an app. You can also keep using it in the browser.'}
+        </p>
       </div>
 
       {added ? (
@@ -118,24 +115,30 @@ function HomeScreenStep({ platform, phone, onSkip }) {
           Added. Now open RocNews from your {phone ? 'Home Screen' : 'apps'} to finish.
         </p>
       ) : canPrompt ? (
-        <button type="button" onClick={add} className="btn-primary w-full py-4 text-[17px] sm:w-auto">
+        <button type="button" onClick={add} className={BIG_BUTTON}>
           <Icon name="download" size={18} /> {phone ? 'Add to Home Screen' : 'Install RocNews'}
         </button>
       ) : phone ? (
-        <div className="border border-ink p-4">
-          <p className="mb-3 text-[15px] font-bold">How to add it</p>
-          <InstallSteps platform={platform} />
+        <div className="border-2 border-ink p-4 sm:p-5">
+          <p className="mb-3 text-[16px] font-bold text-ink">How to add it</p>
+          <InstallSteps platform={platform} large />
         </div>
       ) : null}
 
-      {phone && ios && !added && (
-        <p className="text-[14px] text-ink-2">
-          Then open RocNews from your Home Screen. It asks you to <b>turn on notifications</b> straight away; tap Allow, then <b>sign in with the same email</b>. Setup finishes there.
-        </p>
+      {phone && !added && (
+        <div className="border-l-[3px] border-green pl-4">
+          <p className="text-[16px] font-bold text-ink">Then, in the RocNews app</p>
+          <ul className="mt-2 list-disc space-y-1.5 pl-5 text-[15.5px] leading-snug text-ink-2">
+            <li>
+              Tap <b>Allow</b> when it asks about notifications.
+            </li>
+            {ios && <li>Sign in with the same email. The set-up finishes there.</li>}
+          </ul>
+        </div>
       )}
-      {phone && !added && <p className="text-[13.5px] text-muted">Already added it? Close this page and open RocNews from your Home Screen.</p>}
+      {phone && !added && <p className="text-[14px] text-muted">Already added it? Close this page and open RocNews from your Home Screen.</p>}
       {!phone && (
-        <button type="button" onClick={onSkip} className="btn-secondary">
+        <button type="button" onClick={onSkip} className="btn-secondary h-12 w-full !text-[16px] sm:w-auto sm:!px-6">
           Continue <Icon name="arrow-right" size={16} />
         </button>
       )}
@@ -203,8 +206,8 @@ function AlertsStep({ platform, next }) {
   return (
     <div className="space-y-6">
       <div>
-        <h1 className="headline text-[28px] leading-tight sm:text-[34px]">Turn on news notifications</h1>
-        <p className="mt-2 text-[15px] text-muted">Get every story you chose the moment it breaks, on this {PHONES.has(platform) || platform === 'installed' ? 'phone' : 'device'}. You can change how many in Preferences.</p>
+        <h1 className={TITLE}>Turn on news notifications</h1>
+        <p className="mt-2 text-[15.5px] leading-relaxed text-ink-2">Get every story you chose the moment it breaks, on this {PHONES.has(platform) || platform === 'installed' ? 'phone' : 'device'}. You can change how many in Preferences.</p>
       </div>
 
       {support === 'loading' ? (
@@ -213,7 +216,7 @@ function AlertsStep({ platform, next }) {
         <div className="space-y-3 border border-red p-4">
           <p className="text-[15px] font-bold text-red">Notifications are blocked for RocNews.</p>
           <p className="text-[14.5px] text-ink-2">{deniedHelp}</p>
-          <button type="button" onClick={() => window.location.reload()} className="btn-primary">
+          <button type="button" onClick={() => window.location.reload()} className={BIG_BUTTON}>
             <Icon name="refresh" size={16} /> I’ve turned them on
           </button>
         </div>
@@ -223,12 +226,12 @@ function AlertsStep({ platform, next }) {
             <Icon name="info" size={17} className="mt-0.5 shrink-0" />
             {support === 'unsupported' ? 'This browser can’t show notifications. Chrome, Edge, Firefox and Safari can; on iPhone, iOS 16.4 or newer is needed.' : PUSH_HELP[support]}
           </p>
-          <button type="button" onClick={skip} disabled={busy} className="btn-primary">
+          <button type="button" onClick={skip} disabled={busy} className={BIG_BUTTON}>
             Continue to RocNews <Icon name="arrow-right" size={16} />
           </button>
         </div>
       ) : (
-        <button type="button" onClick={enable} disabled={busy} className="btn-primary w-full py-4 text-[17px] sm:w-auto">
+        <button type="button" onClick={enable} disabled={busy} className={BIG_BUTTON}>
           <Icon name={busy ? 'refresh' : 'bell'} size={18} className={busy ? 'icon-spin' : ''} />
           {busy ? 'Turning on…' : 'Turn on notifications'}
         </button>
@@ -236,7 +239,7 @@ function AlertsStep({ platform, next }) {
 
       {error && !denied && <p role="alert" className="border-l-[3px] border-red py-1 pl-3 text-[14px] font-medium text-red">{error.error}</p>}
       {canSkip && !denied && (
-        <button type="button" onClick={skip} disabled={busy} className="btn-ghost">
+        <button type="button" onClick={skip} disabled={busy} className="btn-ghost h-12 w-full !text-[15px]">
           Continue without notifications on this device
         </button>
       )}
@@ -272,10 +275,10 @@ export default function SetupWizard({ choose, alerts, topics, selected, level, k
     router.refresh();
   }, [finished, next, router]);
 
-  if (finished) return <p role="status" className="mx-auto max-w-2xl py-10 text-[16px] font-semibold text-green">Saved. Opening RocNews…</p>;
-  if (platform === 'server' && chosen) return <div className="h-40 animate-pulse bg-paper-2" aria-hidden />;
+  if (finished) return <p role="status" className={`${FRAME} text-[16px] font-semibold text-green`}>Saved. Opening RocNews…</p>;
+  if (platform === 'server' && chosen) return <div className={FRAME}><div className="h-40 animate-pulse bg-paper-2" aria-hidden /></div>;
   return (
-    <div className="mx-auto max-w-2xl">
+    <div className={FRAME}>
       <Steps step={step} />
       {step === 1 && <ChooseStep topics={topics} selected={selected} level={level} keywords={keywords} onDone={() => setChosen(true)} />}
       {step === 2 && <HomeScreenStep platform={platform} phone={phone} onSkip={() => setSkipInstall(true)} />}

@@ -3,11 +3,12 @@
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { TOP_NAV, isActive } from './nav';
+import { isFlowPath } from './flow';
 
 /** The row of sections under the masthead. Scrolls sideways on phones. */
 export default function SectionBar() {
   const pathname = usePathname() || '/';
-  if (pathname.startsWith('/admin')) return null;
+  if (pathname.startsWith('/admin') || isFlowPath(pathname)) return null;
   return (
     <nav aria-label="Sections" className="border-b border-line">
       <ul className="scrollbar-none mx-auto flex max-w-[1840px] items-stretch gap-5 overflow-x-auto px-4 sm:px-6 lg:justify-center lg:gap-7 lg:px-8 2xl:gap-9 2xl:px-12">

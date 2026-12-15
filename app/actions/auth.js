@@ -3,7 +3,7 @@
 import { headers } from 'next/headers';
 import { redirect } from 'next/navigation';
 import { z } from 'zod';
-import { authProvider } from '@/lib/env';
+import { authProvider, paywallEnabled } from '@/lib/env';
 import {
   authCallbackUrl,
   getCurrentUser,
@@ -68,7 +68,7 @@ export async function signUpAction(_prev, formData) {
     const { data, error } = await supabase.auth.signUp({
       email: parsed.data.email,
       password,
-      options: { data: { display_name: displayName || null }, emailRedirectTo: authCallbackUrl('/onboarding') },
+      options: { data: { display_name: displayName || null }, emailRedirectTo: authCallbackUrl(firstStep()) },
     });
     if (error) {
       log.warn('auth.signup_failed', { error: error.message });
@@ -84,7 +84,12 @@ export async function signUpAction(_prev, formData) {
     if (!claimed.ok) return claimed;
   }
   const dest = safeNext(next, '/');
-  redirect(dest === '/' ? '/onboarding' : dest);
+  redirect(dest === '/' ? firstStep() : dest);
+}
+
+/** After a new account: payment first while the paywall is on, then the set-up. */
+function firstStep() {
+  return paywallEnabled() ? '/subscribe' : '/onboarding';
 }
 
 export async function signInAction(_prev, formData) {

@@ -6,7 +6,7 @@ const password = 'correct-horse-battery-9';
 
 test.describe.serial('signed-in reader', () => {
   test('sign up → set-up → For You', async ({ page }) => {
-    await signUp(page, email, password, 'E2E Reader');
+    await signUp(page, email, password);
     // News pages wait until the set-up is done.
     await page.goto('/latest');
     await expect(page).toHaveURL(/\/onboarding/);

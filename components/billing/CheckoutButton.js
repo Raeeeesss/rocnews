@@ -9,7 +9,7 @@ export default function CheckoutButton({ plan, label, primary = false, signedIn 
   const [state, action, pending] = useActionState(startCheckout, null);
   if (!signedIn) {
     return (
-      <Link href={`/signup?next=${encodeURIComponent(`/pricing?plan=${plan}`)}`} className={`${primary ? 'btn-primary' : 'btn-secondary'} w-full`}>
+      <Link href={plan === 'monthly' ? '/signup' : `/signup?next=${encodeURIComponent(`/subscribe?plan=${plan}`)}`} className={`${primary ? 'btn-primary' : 'btn-secondary'} h-12 w-full !text-[15px]`}>
         {label}
       </Link>
     );
@@ -17,7 +17,7 @@ export default function CheckoutButton({ plan, label, primary = false, signedIn 
   return (
     <form action={action}>
       <input type="hidden" name="plan" value={plan} />
-      <button type="submit" disabled={pending} className={`${primary ? 'btn-primary' : 'btn-secondary'} w-full`}>
+      <button type="submit" disabled={pending} className={`${primary ? 'btn-primary' : 'btn-secondary'} h-12 w-full !text-[15px]`}>
         {pending ? <Icon name="refresh" size={16} className="icon-spin" /> : <Icon name="lock" size={16} />}
         {pending ? 'Opening secure checkout…' : label}
       </button>

@@ -52,11 +52,13 @@ individual without a company or GST number can sell internationally.
 | `DODO_PRODUCT_YEARLY` | optional, yearly product id |
 | `PAYWALL_ENABLED` | leave `false` until step 6 |
 
-5. Redeploy. Open `/pricing` while signed in: the Subscribe button now opens Dodo's
-   hosted checkout. Pay with a Dodo **test card**. You return to
-   `/account/billing?checkout=done`, which waits for the webhook and then shows
-   "You're subscribed". Check Admin → Jobs is unaffected and the `subscriptions`
-   row exists.
+5. Redeploy. Open `/subscribe` while signed in (the payment step): choose a plan
+   and "Continue to payment" opens Dodo's hosted checkout. Pay with a Dodo **test
+   card**. You return to `/subscribe?checkout=done`, which checks every 3 seconds
+   for the webhook and then shows "Payment received" with a button to the set-up.
+   A cancelled checkout returns to `/subscribe?checkout=cancelled`. Checkouts
+   started before 2026-12-15 return to `/account/billing?checkout=done`, which now
+   forwards to the same page. Check the `subscriptions` row exists.
 6. Only after a full test purchase, cancellation (via "Manage subscription") and
    renewal work: set `PAYWALL_ENABLED=true` and redeploy. Grant yourself admin first
    (`npm run admin:grant`) so you can never lock yourself out.
@@ -69,6 +71,17 @@ on the production deployment (`VERCEL_ENV=production`) with
 very soon") and the webhook answers 503 instead of applying events. Test purchases
 work on local and preview deployments. For a deliberate test on production, set
 `DODO_ALLOW_TEST_PAYMENTS=true`, redeploy, test, then remove it and redeploy.
+
+**The way in, with the paywall on (2026-12-15):** account (`/signup`, email and
+password only) → payment (`/subscribe`) → set-up (`/onboarding`: topics, Home
+Screen, notifications) → news. Payment comes before the set-up so nothing stands
+between a new account and the checkout; news pages send an unpaid reader to
+`/subscribe` and a paid reader who has not finished the set-up to `/onboarding`.
+These pages hide the section bar, tab bar, footer and seasonal scene.
+
+The webhook must be registered at `https://www.rocnews.org/api/billing/webhook`
+(with **www**): `rocnews.org` without www answers with a redirect, which payment
+providers do not follow.
 
 Not tested yet (no keys available during development): a real Dodo checkout and
 real webhook deliveries. The signature check, event mapping and all database rules

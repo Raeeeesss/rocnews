@@ -63,7 +63,7 @@ const AZ = [
 ];
 
 export default function Landing({ stats, publishers = [], openProgrammes = 0, plans, paywall, front = {} }) {
-  const join = paywall ? '/signup?next=%2Fpricing' : '/signup';
+  const join = '/signup';
   // The live bar offers "N new stories" for anything RocNews adds after this moment.
   const renderedAt = new Date().toISOString();
   const joinLabel = paywall ? 'Start for $1 a month' : 'Create your account';

@@ -1,12 +1,11 @@
 import Link from 'next/link';
+import { redirect } from 'next/navigation';
 import { requireUser, safeNext } from '@/lib/auth';
 import { getSubscription, grantsAccess } from '@/lib/billing/access';
-import { PLANS, availablePlans } from '@/lib/billing/plans';
+import { PLANS } from '@/lib/billing/plans';
 import { paywallEnabled } from '@/lib/env';
 import { formatDate } from '@/lib/format';
-import AwaitActivation from '@/components/billing/AwaitActivation';
 import PortalButton from '@/components/billing/PortalButton';
-import PricingCard from '@/components/billing/PricingCard';
 import Icon from '@/components/ui/Icon';
 import { Notice, PageHeader } from '@/components/ui/Primitives';
 import SideLayout, { AsideBox } from '@/components/ui/SideLayout';
@@ -39,9 +38,10 @@ function periodLine(sub) {
 
 export default async function BillingPage({ searchParams }) {
   const sp = await searchParams;
+  // Checkouts started before the payment step moved to /subscribe come back here.
+  if (sp?.checkout === 'done') redirect('/subscribe?checkout=done');
   const user = await requireUser('/account/billing');
   const sub = await getSubscription(user.id);
-  const plans = availablePlans();
   const covered = Boolean(sub && grantsAccess(sub.status, sub.current_period_end));
   const staff = user.role === 'editor' || user.role === 'admin';
   const next = sp?.next ? safeNext(String(sp.next)) : null;
@@ -64,9 +64,6 @@ export default async function BillingPage({ searchParams }) {
         }
       >
         <div className="space-y-6">
-        {sp?.checkout === 'done' && !covered && <AwaitActivation />}
-        {sp?.checkout === 'done' && covered && <Notice tone="ok">You’re subscribed. Welcome to RocNews!</Notice>}
-        {next && !covered && !staff && paywallEnabled() && <Notice tone="info">A subscription is needed to read RocNews.</Notice>}
         {staff && <Notice tone="info">You have staff access, so no subscription is needed.</Notice>}
 
         {sub ? (
@@ -105,8 +102,11 @@ export default async function BillingPage({ searchParams }) {
         )}
 
         {!covered && !staff && (
-          <div className="max-w-md">
-            <PricingCard plans={plans} signedIn />
+          <div>
+            {paywallEnabled() && <p className="mb-3 text-[15px] text-ink-2">A subscription is needed to read RocNews: $1 a month, cancel any time.</p>}
+            <Link href={next ? `/subscribe?next=${encodeURIComponent(next)}` : '/subscribe'} className="btn-primary h-12 !px-6 !text-[15px]">
+              Choose a plan <Icon name="arrow-right" size={16} />
+            </Link>
           </div>
         )}
 

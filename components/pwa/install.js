@@ -94,10 +94,10 @@ const STEPS = {
 };
 
 /** Numbered "how to add" steps for this browser. */
-export function InstallSteps({ platform }) {
+export function InstallSteps({ platform, large = false }) {
   const steps = STEPS[platform] || STEPS.android;
   return (
-    <ol className="list-decimal space-y-1.5 pl-5 text-[14px] leading-snug text-ink-2">
+    <ol className={`list-decimal pl-5 text-ink-2 ${large ? 'space-y-2.5 text-[15.5px] leading-snug' : 'space-y-1.5 text-[14px] leading-snug'}`}>
       {steps.map((s, i) => (
         <li key={i}>{s}</li>
       ))}

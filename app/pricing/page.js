@@ -1,5 +1,6 @@
 import Link from 'next/link';
-import { getSession, redirectForDevice } from '@/lib/auth';
+import { redirect } from 'next/navigation';
+import { getSession, redirectForDevice, safeNext } from '@/lib/auth';
 import { readingAccess } from '@/lib/billing/access';
 import { availablePlans } from '@/lib/billing/plans';
 import PricingCard from '@/components/billing/PricingCard';
@@ -12,11 +13,11 @@ export const metadata = {
   alternates: { canonical: '/pricing' },
 };
 
+// The real order a new reader goes through (account, payment, set-up).
 const STEPS = [
-  ['user', 'Create your account', 'Just an email address and a password.'],
-  ['lock', 'Subscribe securely', 'Checkout is hosted by Dodo Payments. RocNews never sees your card.'],
-  ['download', 'Install the app', 'Add RocNews to your home screen or desktop in one tap.'],
-  ['bell', 'Choose your alerts', 'Everything, only the important stories, or only what you can act on.'],
+  ['Create your account', 'Just your email and a password.'],
+  ['Pay securely', 'On a payment page run by Dodo Payments. RocNews never sees your card.'],
+  ['Set up the app', 'Pick your topics, add RocNews to your Home Screen and turn on notifications.'],
 ];
 
 export default async function PricingPage({ searchParams }) {
@@ -26,6 +27,11 @@ export default async function PricingPage({ searchParams }) {
   const access = user ? await readingAccess(user) : null;
   const plans = availablePlans();
   const current = access?.reason === 'subscribed' ? 'active' : null;
+  // Signed in without a subscription: the payment step is the page for that.
+  if (user && access && !access.ok && plans.length) {
+    const query = new URLSearchParams({ ...(plan ? { plan } : {}), ...(sp?.next ? { next: safeNext(String(sp.next)) } : {}) }).toString();
+    redirect(query ? `/subscribe?${query}` : '/subscribe');
+  }
 
   return (
     <div className="container-page py-8 sm:py-12">
@@ -39,8 +45,6 @@ export default async function PricingPage({ searchParams }) {
 
       <div className="mt-6 max-w-2xl space-y-3">
         {sp?.next && !user && <Notice tone="info">RocNews is for subscribers. Create an account or sign in to continue.</Notice>}
-        {user && plan && !current && plans.length > 0 && <Notice tone="ok">Your account is ready. Choose Subscribe below to open secure checkout.</Notice>}
-        {access?.reason === 'lapsed' && <Notice tone="warn">Your subscription has ended. Subscribe again to keep reading.</Notice>}
         {access?.reason === 'staff' && <Notice tone="info">You have staff access, so no subscription is needed.</Notice>}
       </div>
 
@@ -48,8 +52,8 @@ export default async function PricingPage({ searchParams }) {
         <div className="space-y-12">
           <section>
             <h2 className="border-t-[3px] border-ink pt-3 text-[15px] font-extrabold uppercase tracking-[0.05em]">How it works</h2>
-            <ol className="mt-4 grid gap-x-8 gap-y-5 sm:grid-cols-2">
-              {STEPS.map(([, title, text], i) => (
+            <ol className="mt-4 grid gap-x-8 gap-y-5 sm:grid-cols-3">
+              {STEPS.map(([title, text], i) => (
                 <li key={title} className="border-t border-line pt-3">
                   <span className="mono block text-[12px] font-bold text-green">{String(i + 1).padStart(2, '0')}</span>
                   <span className="headline mt-1 block text-[19px] leading-tight">{title}</span>
@@ -64,7 +68,8 @@ export default async function PricingPage({ searchParams }) {
             <Link href="/privacy" className="link">privacy policy</Link>. Questions? <Link href="/contact" className="link">Contact us</Link>.
           </p>
         </div>
-        <div className="lg:sticky lg:top-[84px]">
+        {/* On phones the price and the button come first, before the explanations. */}
+        <div className="order-first lg:sticky lg:top-[84px] lg:order-none">
           <PricingCard plans={plans} signedIn={Boolean(user)} current={current} />
           {!user && (
             <p className="mt-3 text-center text-[13.5px] text-muted">

@@ -14,7 +14,7 @@ const DONE = 7 * DAY;
 const SHOW_AFTER_MS = 5000;
 const PHONES = new Set(['ios-safari', 'ios-other', 'android', 'inapp']);
 /** Pages where a reminder would get in the way. */
-const QUIET = ['/signin', '/signup', '/forgot-password', '/reset-password', '/auth', '/admin', '/offline', '/device', '/pricing', '/account/billing', '/onboarding'];
+const QUIET = ['/signin', '/signup', '/forgot-password', '/reset-password', '/auth', '/admin', '/offline', '/device', '/pricing', '/account/billing', '/onboarding', '/subscribe'];
 
 function snoozedUntil() {
   try {

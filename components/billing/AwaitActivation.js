@@ -1,38 +1,57 @@
 'use client';
 
+import Link from 'next/link';
 import { useEffect, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import Icon from '@/components/ui/Icon';
 
+const EVERY_MS = 3000;
+const TRIES = 50; // about two and a half minutes
+
 /**
- * Shown after returning from checkout while the payment webhook has not
- * arrived yet: refreshes the page every few seconds for about a minute.
+ * Shown after returning from checkout while Dodo's confirmation (the webhook)
+ * has not arrived yet: checks again every few seconds, and the page moves on
+ * by itself once the subscription is active. Nothing here can buy again.
  */
 export default function AwaitActivation() {
   const router = useRouter();
   const [tries, setTries] = useState(0);
-  const done = tries >= 15;
+  const waiting = tries < TRIES;
   useEffect(() => {
-    if (done) return undefined;
+    if (!waiting) return undefined;
     const t = setTimeout(() => {
       router.refresh();
       setTries((n) => n + 1);
-    }, 4000);
+    }, EVERY_MS);
     return () => clearTimeout(t);
-  }, [tries, done, router]);
+  }, [tries, waiting, router]);
 
+  if (waiting) {
+    return (
+      <div role="status" className="border-2 border-ink p-5">
+        <div className="flex items-center gap-3">
+          <Icon name="refresh" size={22} className="icon-spin shrink-0" />
+          <p className="text-[18px] font-bold text-ink">Confirming your payment…</p>
+        </div>
+        <p className="mt-2 text-[15px] leading-relaxed text-ink-2">
+          This usually takes a few seconds. Keep this page open; it moves on by itself.
+        </p>
+      </div>
+    );
+  }
   return (
-    <div role="status" className="flex items-start gap-3 border-l-[3px] border-ink py-1 pl-3.5 text-[14px] text-ink-2">
-      <Icon name={done ? 'info' : 'refresh'} size={18} className={done ? 'mt-0.5' : 'icon-spin mt-0.5'} />
-      <div>
-        {done ? (
-          <>
-            We haven’t received confirmation from the payment provider yet. If you completed the payment, it will appear here shortly. Reload this page in a
-            few minutes, or contact us if it still doesn’t show.
-          </>
-        ) : (
-          <>Confirming your payment with Dodo Payments. This usually takes a few seconds…</>
-        )}
+    <div role="status" className="border-2 border-ink p-5">
+      <p className="text-[18px] font-bold text-ink">Still waiting for the payment confirmation</p>
+      <p className="mt-2 text-[15px] leading-relaxed text-ink-2">
+        If you completed the payment, your subscription turns on as soon as Dodo Payments confirms it, usually within a few minutes. You won’t be charged twice.
+      </p>
+      <div className="mt-4 flex flex-wrap items-center gap-x-5 gap-y-3">
+        <button type="button" onClick={() => setTries(0)} className="btn-primary h-12 !px-5 !text-[15px]">
+          <Icon name="refresh" size={17} /> Check again
+        </button>
+        <Link href="/contact" className="link text-[15px]">
+          Contact us
+        </Link>
       </div>
     </div>
   );

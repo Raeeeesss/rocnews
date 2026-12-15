@@ -54,7 +54,7 @@ grouping several alerts into one push ("+N more"), and push endpoint safety (HTT
 
 **End-to-end** (`tests/e2e/`): public pages and navigation on desktop and mobile; opportunity filters; search; drafts and staff areas hidden;
 pricing, refunds and terms explain the subscription; removed sections (`/sports`, `/kerala`) redirect into the tech feed;
-push and billing APIs refuse cross-site and unauthenticated calls; sign-up → onboarding preset → For You with "why you're seeing this";
+push and billing APIs refuse cross-site and unauthenticated calls; sign-up → (payment when the paywall is on) → set-up → For You with "why you're seeing this";
 bookmark, track, follow, collection; **another user gets 404 for my collection**; preferences save and sign out;
 admin dashboard, sources, editorial, opportunities, and running a job from the admin panel.
 
