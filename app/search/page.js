@@ -1,4 +1,4 @@
-import Link from 'next/link';
+import Link from '@/components/ui/Link';
 import { requireReader } from '@/lib/access';
 import { search } from '@/lib/data/misc';
 import StoryCard from '@/components/news/StoryCard';

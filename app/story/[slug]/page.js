@@ -1,5 +1,5 @@
 import { Suspense } from 'react';
-import Link from 'next/link';
+import Link from '@/components/ui/Link';
 import { after } from 'next/server';
 import { requireReader } from '@/lib/access';
 import { notFound, permanentRedirect } from 'next/navigation';

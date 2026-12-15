@@ -1,4 +1,4 @@
-import Link from 'next/link';
+import Link from '@/components/ui/Link';
 import { requireReader } from '@/lib/access';
 import { briefArchive, latestBrief } from '@/lib/data/misc';
 import { formatDate, formatDateTime, timeAgo } from '@/lib/format';

@@ -1,4 +1,4 @@
-import Link from 'next/link';
+import Link from '@/components/ui/Link';
 import { requireStaff } from '@/lib/auth';
 import { listReports } from '@/lib/data/admin';
 import { resolveReport } from '@/app/actions/admin';

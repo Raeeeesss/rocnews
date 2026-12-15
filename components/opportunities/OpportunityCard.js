@@ -1,4 +1,4 @@
-import Link from 'next/link';
+import Link from '@/components/ui/Link';
 import { STATUS_META, TYPE_LABELS, daysUntil } from '@/lib/opportunities/status';
 import { formatDate, formatDateTime } from '@/lib/format';
 import BookmarkButton from '@/components/actions/BookmarkButton';

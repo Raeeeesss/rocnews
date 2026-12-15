@@ -1,4 +1,4 @@
-import Link from 'next/link';
+import Link from '@/components/ui/Link';
 import { redirect } from 'next/navigation';
 import { requireUser, safeNext } from '@/lib/auth';
 import { getSubscription, grantsAccess } from '@/lib/billing/access';

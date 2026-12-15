@@ -4,7 +4,7 @@ import { PageHeader } from '@/components/ui/Primitives';
 import SideLayout, { AsideBox } from '@/components/ui/SideLayout';
 import SideNav from '@/components/ui/SideNav';
 import { INFO_LINKS } from '@/components/site/page-menus';
-import Link from 'next/link';
+import Link from '@/components/ui/Link';
 
 export const metadata = { title: 'Contact, corrections & takedowns', description: 'Report an error, update an opportunity listing, request a takedown or get in touch.', alternates: { canonical: '/contact' } };
 

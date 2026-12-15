@@ -1,4 +1,4 @@
-import Link from 'next/link';
+import Link from '@/components/ui/Link';
 import { requireReader } from '@/lib/access';
 import { listFollows } from '@/lib/data/user';
 import FollowButton from '@/components/actions/FollowButton';

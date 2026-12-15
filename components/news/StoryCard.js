@@ -1,4 +1,4 @@
-import Link from 'next/link';
+import Link from '@/components/ui/Link';
 import { CATEGORY_HREF, CATEGORY_LABELS } from '@/lib/sections';
 import { newsAgo, timeAgo } from '@/lib/format';
 import { storyImage } from '@/lib/story-image';

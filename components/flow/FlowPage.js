@@ -1,4 +1,4 @@
-import Link from 'next/link';
+import Link from '@/components/ui/Link';
 
 /**
  * Frame for the account, payment and set-up pages: one centred column with

@@ -1,4 +1,4 @@
-import Link from 'next/link';
+import Link from '@/components/ui/Link';
 import { requireUser } from '@/lib/auth';
 import { deviceBindingEnabled, deviceSummary, DEVICE_SWITCH_LIMIT, DEVICE_WINDOW_DAYS } from '@/lib/auth/devices';
 import { getSubscription, grantsAccess } from '@/lib/billing/access';

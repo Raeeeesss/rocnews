@@ -1,4 +1,4 @@
-import Link from 'next/link';
+import Link from '@/components/ui/Link';
 import { requireReader } from '@/lib/access';
 import { listOpportunities, opportunityStatusCounts, recentStatusChanges } from '@/lib/data/opportunities';
 import { userItemState } from '@/lib/data/user';

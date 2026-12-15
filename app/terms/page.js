@@ -1,4 +1,4 @@
-import Link from 'next/link';
+import Link from '@/components/ui/Link';
 import { PageHeader } from '@/components/ui/Primitives';
 import Prose from '@/components/ui/Prose';
 import { TRIAL_DAYS } from '@/lib/billing/trial';

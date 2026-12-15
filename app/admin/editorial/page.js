@@ -1,4 +1,4 @@
-import Link from 'next/link';
+import Link from '@/components/ui/Link';
 import { requireStaff } from '@/lib/auth';
 import { editorialQueue } from '@/lib/data/admin';
 import { CATEGORY_LABELS } from '@/lib/sections';

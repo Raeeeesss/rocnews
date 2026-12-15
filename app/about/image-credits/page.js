@@ -1,4 +1,4 @@
-import Link from 'next/link';
+import Link from '@/components/ui/Link';
 import { PageHeader } from '@/components/ui/Primitives';
 import { CATEGORY_SECTIONS } from '@/lib/sections';
 import { TOPIC_PHOTOS } from '@/lib/topic-photos';

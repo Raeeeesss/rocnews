@@ -1,4 +1,4 @@
-import Link from 'next/link';
+import Link from '@/components/ui/Link';
 
 /**
  * RocNews masthead: the name set in the masthead face (Playfair Display),

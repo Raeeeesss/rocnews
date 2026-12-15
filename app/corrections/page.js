@@ -1,4 +1,4 @@
-import Link from 'next/link';
+import Link from '@/components/ui/Link';
 import { getSql } from '@/lib/db';
 import { formatDateTime } from '@/lib/format';
 import { EmptyState, PageHeader } from '@/components/ui/Primitives';

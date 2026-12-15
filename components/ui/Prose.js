@@ -1,4 +1,4 @@
-import Link from 'next/link';
+import Link from '@/components/ui/Link';
 import OnThisPage from '@/components/ui/OnThisPage';
 import SideLayout, { AsideBox } from '@/components/ui/SideLayout';
 import SideNav from '@/components/ui/SideNav';

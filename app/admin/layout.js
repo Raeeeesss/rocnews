@@ -1,4 +1,4 @@
-import Link from 'next/link';
+import Link from '@/components/ui/Link';
 import { requireStaff } from '@/lib/auth';
 
 export const metadata = { title: { default: 'Admin', template: '%s · Admin · RocNews' }, robots: { index: false, follow: false } };

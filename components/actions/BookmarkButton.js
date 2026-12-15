@@ -4,9 +4,10 @@ import { useOptimistic, useState, useTransition } from 'react';
 import { usePathname, useRouter } from 'next/navigation';
 import { toggleBookmark } from '@/app/actions/user';
 import Icon from '@/components/ui/Icon';
+import { recentChoice, rememberChoice } from './recent-choices';
 
 export default function BookmarkButton({ itemType, itemId, initialSaved = false, compact = false }) {
-  const [saved, setSaved] = useState(initialSaved);
+  const [saved, setSaved] = useState(() => recentChoice(`bookmark:${itemType}:${itemId}`, initialSaved));
   const [optimistic, setOptimistic] = useOptimistic(saved);
   const [pending, start] = useTransition();
   const [error, setError] = useState(null);
@@ -22,8 +23,14 @@ export default function BookmarkButton({ itemType, itemId, initialSaved = false,
         router.push(`/signin?next=${encodeURIComponent(pathname)}`);
         return;
       }
-      if (!res?.ok) setError(res?.error || 'Could not save.');
-      else setSaved(res.saved);
+      if (!res?.ok) {
+        setError(res?.error || 'Could not save.');
+        return;
+      }
+      setSaved(res.saved);
+      rememberChoice(`bookmark:${itemType}:${itemId}`, res.saved);
+      // The Saved page lists bookmarks: bring the list up to date there.
+      if (pathname.startsWith('/bookmarks')) router.refresh();
     });
   }
 

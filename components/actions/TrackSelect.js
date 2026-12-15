@@ -45,7 +45,11 @@ export default function TrackSelect({ opportunityId, initialStage = null }) {
             if (!res?.ok) {
               setStage(prev);
               setMsg(res?.error || 'Could not update.');
-            } else setMsg(next === 'untrack' ? 'Removed from your tracker.' : 'Saved to your tracker. You’ll get deadline reminders.');
+            } else {
+              setMsg(next === 'untrack' ? 'Removed from your tracker.' : 'Saved to your tracker. You’ll get deadline reminders.');
+              // The tracker page groups by stage: bring it up to date there.
+              if (pathname.startsWith('/opportunities/tracker')) router.refresh();
+            }
           });
         }}
         className="min-w-52"

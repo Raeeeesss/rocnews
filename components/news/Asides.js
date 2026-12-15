@@ -1,4 +1,4 @@
-import Link from 'next/link';
+import Link from '@/components/ui/Link';
 import { listOpportunities, upcomingDeadlines } from '@/lib/data/opportunities';
 import { listDiscoveries } from '@/lib/data/misc';
 import { SectionHeader } from '@/components/ui/Primitives';

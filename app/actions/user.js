@@ -14,6 +14,12 @@ import { rateLimit } from '@/lib/security/rate-limit';
  * Every mutation re-checks the session and runs inside withUser(), i.e. as the
  * Postgres `authenticated` role with auth.uid() = the user, so RLS policies are
  * the final authority over what can be read or changed.
+ *
+ * Quick toggles (bookmark, follow, track, add to collection) do not call
+ * revalidatePath: in a Server Action it re-renders the whole page the reader is
+ * on before the tap gets its answer (Home: ~60 database trips for one bookmark).
+ * The buttons show the result themselves; the list pages (/bookmarks,
+ * /following, /opportunities/tracker) refresh from the button when it is on them.
  */
 
 const NEEDS_AUTH = { ok: false, needsAuth: true, error: 'Sign in to do that.' };
@@ -44,7 +50,6 @@ export async function toggleBookmark(itemType, itemId) {
     await tx`insert into bookmarks (user_id, item_type, item_id) values (${user.id}, ${itemType}, ${itemId}) on conflict do nothing`;
     return true;
   });
-  revalidatePath('/bookmarks');
   return { ok: true, saved };
 }
 
@@ -90,7 +95,6 @@ export async function addToCollection(collectionId, itemType, itemId) {
   if (!(await itemExists(itemType, itemId))) return { ok: false, error: 'Item not found.' };
   // RLS rejects the insert if the collection belongs to someone else.
   await withUser(user.id, (tx) => tx`insert into collection_items (collection_id, item_type, item_id) values (${collectionId}, ${itemType}, ${itemId}) on conflict do nothing`);
-  revalidatePath(`/collections/${collectionId}`);
   return { ok: true };
 }
 
@@ -125,7 +129,6 @@ export async function setTracking(opportunityId, formData) {
           notes = coalesce(${notes ?? null}, opportunity_tracking.notes), updated_at = now()`,
     );
   }
-  revalidatePath('/opportunities/tracker');
   return { ok: true, stage };
 }
 
@@ -140,7 +143,6 @@ export async function toggleFollow(entityId) {
     await tx`insert into follows (user_id, entity_id) values (${user.id}, ${entityId}) on conflict do nothing`;
     return true;
   });
-  revalidatePath('/following');
   return { ok: true, following };
 }
 

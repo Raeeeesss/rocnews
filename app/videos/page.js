@@ -1,7 +1,7 @@
 import { requireReader } from '@/lib/access';
 import { latestVideos } from '@/lib/data/videos';
 import { newsAgo } from '@/lib/format';
-import Link from 'next/link';
+import Link from '@/components/ui/Link';
 import VideoEmbed from '@/components/news/VideoEmbed';
 import { EmptyState } from '@/components/ui/Primitives';
 import Icon from '@/components/ui/Icon';

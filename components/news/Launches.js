@@ -1,4 +1,4 @@
-import Link from 'next/link';
+import Link from '@/components/ui/Link';
 import { newsAgo } from '@/lib/format';
 import Icon from '@/components/ui/Icon';
 import { SectionHeader } from '@/components/ui/Primitives';

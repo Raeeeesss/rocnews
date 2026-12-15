@@ -1,6 +1,6 @@
 'use client';
 
-import Link from 'next/link';
+import Link from '@/components/ui/Link';
 import { usePathname } from 'next/navigation';
 import { TOP_NAV, isActive } from './nav';
 import { isFlowPath } from './flow';

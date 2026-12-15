@@ -1,4 +1,4 @@
-import Link from 'next/link';
+import Link from '@/components/ui/Link';
 import { formatDate, newsAgo } from '@/lib/format';
 import LiveUpdates from '@/components/news/LiveUpdates';
 import AppSignIn from '@/components/pwa/AppSignIn';

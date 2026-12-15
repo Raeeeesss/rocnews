@@ -1,4 +1,4 @@
-import Link from 'next/link';
+import Link from '@/components/ui/Link';
 import { requireStaff } from '@/lib/auth';
 import { dashboardStats } from '@/lib/data/admin';
 import { aiEnabled, aiProviderName, emailEnabled } from '@/lib/env';

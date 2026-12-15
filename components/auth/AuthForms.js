@@ -1,6 +1,6 @@
 'use client';
 
-import Link from 'next/link';
+import Link from '@/components/ui/Link';
 import { useActionState, useEffect, useState } from 'react';
 import { forgotPasswordAction, resetPasswordWithCodeAction, signInAction, signUpAction } from '@/app/actions/auth';
 import { FormMessage, SubmitButton } from '@/components/ui/Forms';

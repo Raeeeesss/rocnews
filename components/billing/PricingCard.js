@@ -1,4 +1,4 @@
-import Link from 'next/link';
+import Link from '@/components/ui/Link';
 import Icon from '@/components/ui/Icon';
 import CheckoutButton from './CheckoutButton';
 import { TRIAL_DAYS } from '@/lib/billing/trial';

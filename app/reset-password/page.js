@@ -1,4 +1,4 @@
-import Link from 'next/link';
+import Link from '@/components/ui/Link';
 import AuthShell from '@/components/auth/AuthShell';
 import { ResetPasswordForm } from '@/components/auth/AuthForms';
 

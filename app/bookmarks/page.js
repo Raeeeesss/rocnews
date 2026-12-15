@@ -1,4 +1,4 @@
-import Link from 'next/link';
+import Link from '@/components/ui/Link';
 import { requireReader } from '@/lib/access';
 import { listBookmarks, listCollections } from '@/lib/data/user';
 import { formatDate } from '@/lib/format';
