@@ -26,7 +26,6 @@ mkdirSync(OUT, { recursive: true });
 
 const DESKTOP = [
   ['front', '/'],
-  ['latest', '/latest'],
   ['story', 'lead'],
   ['act-now', '/opportunities'],
   ['brief', '/brief'],

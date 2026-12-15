@@ -11,7 +11,7 @@ test.describe('visitors who are not signed in', () => {
     // Headlines and pictures are public; the story pages behind them are for readers.
     const stories = page.locator('main a[href^="/story/"]');
     if (await stories.count()) {
-      await expect(page.getByRole('heading', { name: /Latest News/ })).toBeVisible();
+      await expect(page.getByRole('heading', { name: /Newest/ })).toBeVisible();
       const href = await stories.first().getAttribute('href');
       await page.goto(href);
       await expect(page).toHaveURL(/\/signin\?next=%2Fstory%2F/);
@@ -32,7 +32,7 @@ test.describe('visitors who are not signed in', () => {
   });
 
   test('are sent to sign in from every news page', async ({ page }) => {
-    for (const path of ['/latest', '/ai', '/opportunities', '/search?q=india', '/brief']) {
+    for (const path of ['/ai', '/opportunities', '/search?q=india', '/brief']) {
       await page.goto(path);
       await expect(page).toHaveURL(/\/signin\?next=/);
     }
@@ -79,8 +79,8 @@ test.describe('reading (signed in)', () => {
   });
 
   test('story page has a picture with a credit, lists sources and explains verification', async ({ page }, info) => {
-    await page.goto('/latest');
-    await page.locator('article h2 a, article h3 a').first().click();
+    await page.goto('/');
+    await page.locator('#all-news a[href^="/story/"]').first().click();
     await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
     await expect(page.locator('figure img').first()).toBeVisible();
     await expect(page.locator('figure figcaption').first()).not.toBeEmpty();
@@ -125,7 +125,9 @@ test.describe('reading (signed in)', () => {
 
   test('removed sections redirect into the tech feed', async ({ page }) => {
     await page.goto('/sports');
-    await expect(page).toHaveURL(/\/latest$/);
+    await expect(page).toHaveURL(/\/$/);
+    await page.goto('/latest');
+    await expect(page).toHaveURL(/\/$/);
     await page.goto('/kerala');
     await expect(page).toHaveURL(/\/india$/);
   });

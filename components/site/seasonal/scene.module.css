@@ -322,3 +322,47 @@
 .pop {
   animation: fadeIn 1.2s ease-out both;
 }
+
+/* Phones: the scene moves for the first seconds after the app opens, then holds still
+   (Scene.js sets html[data-scene-still]). Endless motion kept a phone busy even when
+   nobody touched the screen (measured: 46% busy at rest, twice the work while
+   scrolling): pages lagged and the battery ran down. The dressing stays; the moving
+   characters step out, since a sleigh or bird stopped mid-flight would sit on the news. */
+:global(html[data-scene-still]) .breathe,
+:global(html[data-scene-still]) .diyaFlame,
+:global(html[data-scene-still]) .drip,
+:global(html[data-scene-still]) .dropGrow,
+:global(html[data-scene-still]) .flyBob,
+:global(html[data-scene-still]) .glow,
+:global(html[data-scene-still]) .halo,
+:global(html[data-scene-still]) .rock,
+:global(html[data-scene-still]) .run,
+:global(html[data-scene-still]) .spin,
+:global(html[data-scene-still]) .sway,
+:global(html[data-scene-still]) .swayStrand,
+:global(html[data-scene-still]) .twinkle {
+  animation-play-state: paused !important;
+}
+:global(html[data-scene-still]) .fly,
+:global(html[data-scene-still]) .peek,
+:global(html[data-scene-still]) .rise,
+:global(html[data-scene-still]) .ski,
+:global(html[data-scene-still]) .waddle {
+  animation-play-state: paused !important;
+  opacity: 0 !important;
+  transition: opacity 0.8s ease-out;
+}
+/* Phones: the snow and frost build up within the first seconds, then stay as they are
+   (redrawing their shadows while they grow kept the phone busy). */
+@media (pointer: coarse), (max-width: 767px) {
+  .grow,
+  .hangGrow,
+  .fadeIn {
+    animation-duration: 6s !important;
+  }
+}
+:global(html[data-scene-still]) .grow,
+:global(html[data-scene-still]) .hangGrow,
+:global(html[data-scene-still]) .fadeIn {
+  animation: none !important;
+}

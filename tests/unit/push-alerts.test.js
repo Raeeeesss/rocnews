@@ -75,7 +75,7 @@ describe('planPushes', () => {
   it('folds a busy hour into one last summary', () => {
     const p = planPushes(Array.from({ length: MAX_SEPARATE + 4 }, (_, i) => story(i)));
     expect(p).toHaveLength(MAX_SEPARATE + 1);
-    expect(p.at(-1)).toMatchObject({ title: '4 more new stories on RocNews', url: '/latest', count: 4 });
+    expect(p.at(-1)).toMatchObject({ title: '4 more new stories on RocNews', url: '/', count: 4 });
     // One item over the limit is sent on its own, not as a summary of one.
     expect(planPushes(Array.from({ length: MAX_SEPARATE + 1 }, (_, i) => story(i)))).toHaveLength(MAX_SEPARATE + 1);
   });

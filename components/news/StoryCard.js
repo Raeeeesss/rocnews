@@ -14,7 +14,7 @@ export function Kicker({ story, showCategory = true, max = 2, size = 'sm' }) {
   return (
     <div className="mb-1.5 flex flex-wrap items-center gap-x-1.5 gap-y-0.5">
       {showCategory && (
-        <Link href={CATEGORY_HREF[story.category] || '/latest'} className={`relative z-10 font-bold uppercase tracking-[0.07em] text-red hover:underline ${size === 'lg' ? 'text-[12.5px]' : 'text-[11.5px]'}`}>
+        <Link href={CATEGORY_HREF[story.category] || '/'} className={`relative z-10 font-bold uppercase tracking-[0.07em] text-red hover:underline ${size === 'lg' ? 'text-[12.5px]' : 'text-[11.5px]'}`}>
           {label}
         </Link>
       )}
@@ -58,10 +58,10 @@ function Reasons({ reasons }) {
 }
 
 /** The story's own picture, or nothing when it has none (never an unrelated one). */
-function Picture({ story, ratio, priority, className = '' }) {
+function Picture({ story, ratio, priority, sizes, className = '' }) {
   const img = storyImage(story);
   if (!img) return null;
-  return <StoryImage key={img.src} src={img.src} ratio={ratio} priority={priority} className={className} />;
+  return <StoryImage key={img.src} src={img.src} ratio={ratio} priority={priority} sizes={sizes} className={className} />;
 }
 
 /**
@@ -112,7 +112,7 @@ export default function StoryCard({ story, variant = 'row', saved = false, reaso
         <Kicker story={story} showCategory={showCategory} size="lg" />
         <h2 className="headline text-[27px] leading-[1.18] sm:text-[34px] lg:text-[36px]">{title()}</h2>
         {story.dek && <p className="mt-2.5 line-clamp-3 font-sans text-[16px] leading-relaxed text-ink-2">{story.dek}</p>}
-        <Picture story={story} ratio="16 / 9" priority={priority} className="mt-4" />
+        <Picture story={story} ratio="16 / 9" priority={priority} sizes="(min-width: 1024px) 46vw, 100vw" className="mt-4" />
         <div className="relative z-10 mt-2.5 flex items-center justify-between gap-3">
           <StoryMeta story={story} />
           {showSave && <BookmarkButton itemType="story" itemId={story.id} initialSaved={saved} compact />}
@@ -130,7 +130,7 @@ export default function StoryCard({ story, variant = 'row', saved = false, reaso
           <h3 className="headline text-[17px] leading-[1.35]">{title()}</h3>
           <StoryMeta story={story} verification={false} className="mt-1.5" />
         </div>
-        <Picture story={story} ratio="4 / 3" className="w-[96px] shrink-0 self-start sm:w-[120px] lg:hidden 2xl:block 2xl:w-[104px]" />
+        <Picture story={story} ratio="4 / 3" sizes="120px" className="w-[96px] shrink-0 self-start sm:w-[120px] lg:hidden 2xl:block 2xl:w-[104px]" />
       </article>
     );
   }
@@ -148,7 +148,7 @@ export default function StoryCard({ story, variant = 'row', saved = false, reaso
   if (variant === 'lead') {
     return (
       <article className="relative">
-        <Picture story={story} ratio="16 / 9" priority={priority} />
+        <Picture story={story} ratio="16 / 9" priority={priority} sizes="(min-width: 1024px) 62vw, 100vw" />
         <div className="mt-3.5">
           <Kicker story={story} showCategory={showCategory} size="lg" />
           <h2 className="headline text-[28px] leading-[1.12] sm:text-[36px]">{title()}</h2>
@@ -166,7 +166,7 @@ export default function StoryCard({ story, variant = 'row', saved = false, reaso
   if (variant === 'card') {
     return (
       <article className="relative">
-        <Picture story={story} ratio="16 / 9" priority={priority} />
+        <Picture story={story} ratio="16 / 9" priority={priority} sizes="(min-width: 1024px) 24vw, (min-width: 640px) 48vw, 100vw" />
         <div className="mt-2.5">
           <Kicker story={story} showCategory={showCategory} max={1} />
           <h3 className="headline text-[18px] leading-[1.25]">{title()}</h3>
@@ -181,7 +181,7 @@ export default function StoryCard({ story, variant = 'row', saved = false, reaso
   if (variant === 'thumb') {
     return (
       <article className="relative flex gap-3 border-b border-line py-3 last:border-0">
-        <Picture story={story} ratio="4 / 3" className="w-[96px] shrink-0 self-start sm:w-[112px]" />
+        <Picture story={story} ratio="4 / 3" sizes="112px" className="w-[96px] shrink-0 self-start sm:w-[112px]" />
         <div className="min-w-0 flex-1">
           <h3 className="headline text-[16px] leading-snug">{title()}</h3>
           <StoryMeta story={story} verification={false} className="mt-1" />
@@ -207,7 +207,7 @@ export default function StoryCard({ story, variant = 'row', saved = false, reaso
         </div>
         <Reasons reasons={reasons} />
       </div>
-      <Picture story={story} ratio="3 / 2" className="w-[112px] shrink-0 self-start sm:w-[200px]" />
+      <Picture story={story} ratio="3 / 2" sizes="(min-width: 640px) 200px, 112px" className="w-[112px] shrink-0 self-start sm:w-[200px]" />
     </article>
   );
 }

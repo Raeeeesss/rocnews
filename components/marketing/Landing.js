@@ -36,7 +36,6 @@ const COVER = { ai: 2, developers: 1, apps: 2, devices: 0, security: 0, startups
 // Real screens shown in the tour, in this order.
 const TOUR = [
   ['front', 'Front page', 'The top tech stories, ranked by importance, with a picture on every story and Breaking at the top.'],
-  ['latest', 'Live feed', 'Every story the moment it is checked and published, newest first.'],
   ['story', 'Story page', 'What happened, who reported it, and how sure it is, with every source linked.'],
   ['act-now', 'Act now', 'Programmes, credits and betas with their status and deadline, checked against the official pages.'],
   ['brief', 'Daily brief', 'What matters today, put together from verified stories, without the repeats.'],

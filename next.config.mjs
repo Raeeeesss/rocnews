@@ -56,8 +56,8 @@ const nextConfig = {
       { source: '/technology', destination: '/industry', permanent: true },
       { source: '/business', destination: '/industry', permanent: true },
       { source: '/kerala', destination: '/india', permanent: true },
-      { source: '/sports', destination: '/latest', permanent: true },
-      { source: '/sports/:path*', destination: '/latest', permanent: true },
+      { source: '/sports', destination: '/', permanent: true },
+      { source: '/sports/:path*', destination: '/', permanent: true },
     ];
   },
 };

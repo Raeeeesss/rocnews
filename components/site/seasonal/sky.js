@@ -151,6 +151,12 @@ export function startSky(canvasEl, spec, { getSurfaces } = {}) {
   // 18 to 7 frames a second; scrolling and taps must stay smooth.
   const lite = window.matchMedia('(pointer: coarse)').matches || window.innerWidth < 768;
   const minFrameMs = lite ? 40 : 0;
+  // On phones the sky then fades away and stops for good (with Scene.js's PHONE_MOTION_MS):
+  // even the light version kept a phone busy at rest and made scrolling lag.
+  const liteRunMs = 8000;
+  const liteFadeMs = 1500;
+  let startedAt = 0;
+  let finished = false;
   let stillUntil = 0;
   const holdStill = () => {
     stillUntil = performance.now() + 700;
@@ -253,6 +259,18 @@ export function startSky(canvasEl, spec, { getSurfaces } = {}) {
   }
 
   const tick = (now) => {
+    if (lite) {
+      startedAt ||= now;
+      const over = now - startedAt - liteRunMs;
+      if (over >= liteFadeMs) {
+        finished = true;
+        frame = 0;
+        ctx.clearRect(0, 0, w, h);
+        canvasEl.style.opacity = '0';
+        return;
+      }
+      canvasEl.style.opacity = over > 0 ? String(1 - over / liteFadeMs) : '';
+    }
     // While the next page opens (components/site/NavProgress.js) the sky waits.
     if (document.documentElement.dataset.navigating || now < stillUntil) {
       last = 0;
@@ -447,7 +465,7 @@ export function startSky(canvasEl, spec, { getSurfaces } = {}) {
   };
 
   const start = () => {
-    if (frame) return;
+    if (frame || finished) return;
     last = 0;
     frame = requestAnimationFrame(tick);
   };

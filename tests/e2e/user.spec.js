@@ -8,7 +8,7 @@ test.describe.serial('signed-in reader', () => {
   test('sign up → set-up → For You', async ({ page }) => {
     await signUp(page, email, password);
     // News pages wait until the set-up is done.
-    await page.goto('/latest');
+    await page.goto('/ai');
     await expect(page).toHaveURL(/\/onboarding/);
     await finishSetup(page);
     await page.goto('/for-you');
@@ -19,9 +19,9 @@ test.describe.serial('signed-in reader', () => {
   test('bookmark, track, follow, collect', async ({ page }) => {
     expect(await signIn(page, email, password)).toBe(true);
 
-    // Bookmark the lead story on /latest
-    await page.goto('/latest');
-    const first = page.locator('article').first();
+    // Bookmark the newest story in Home's All news
+    await page.goto('/');
+    const first = page.locator('#all-news article').first();
     const title = (await first.locator('h2 a, h3 a').first().textContent()).trim();
     await first.getByRole('button', { name: 'Bookmark' }).click();
     await expect(first.getByRole('button', { name: 'Remove bookmark' })).toBeVisible();

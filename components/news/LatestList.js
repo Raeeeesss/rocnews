@@ -2,16 +2,24 @@ import Link from 'next/link';
 import { newsAgo } from '@/lib/format';
 import Icon from '@/components/ui/Icon';
 
-/** "Latest News ›" with red times, as in the right rail of The Hindu's front page. */
-export default function LatestList({ stories = [], excludeId = null, className = '' }) {
+/**
+ * "Newest" with red times, as in the right rail of The Hindu's front page.
+ * There is no separate Latest page (the newest news is on Home), so the rail
+ * links to Home only when `moreHref` is given.
+ */
+export default function LatestList({ stories = [], excludeId = null, className = '', moreHref = null, moreLabel = 'More news on Home' }) {
   const list = stories.filter((s) => s.id !== excludeId);
   if (!list.length) return null;
   return (
     <div className={className}>
       <h3 className="flex items-center gap-2 font-display text-[22px] font-black text-red">
-        <Link href="/latest" className="group inline-flex items-center gap-1.5 hover:underline">
-          Latest News <Icon name="chevron" size={17} strokeWidth={2.5} className="transition-transform group-hover:translate-x-0.5" />
-        </Link>
+        {moreHref ? (
+          <Link href={moreHref} className="group inline-flex items-center gap-1.5 hover:underline">
+            Newest <Icon name="chevron" size={17} strokeWidth={2.5} className="transition-transform group-hover:translate-x-0.5" />
+          </Link>
+        ) : (
+          'Newest'
+        )}
         <span className="live-dot ml-auto" aria-hidden />
       </h3>
       <ol className="mt-2">
@@ -26,9 +34,11 @@ export default function LatestList({ stories = [], excludeId = null, className =
           </li>
         ))}
       </ol>
-      <Link href="/latest" className="mt-1 inline-block text-[12px] font-bold uppercase tracking-[0.06em] text-ink underline decoration-line-2 underline-offset-4 hover:decoration-ink">
-        Read more stories
-      </Link>
+      {moreHref && (
+        <Link href={moreHref} className="mt-1 inline-block text-[12px] font-bold uppercase tracking-[0.06em] text-ink underline decoration-line-2 underline-offset-4 hover:decoration-ink">
+          {moreLabel}
+        </Link>
+      )}
     </div>
   );
 }

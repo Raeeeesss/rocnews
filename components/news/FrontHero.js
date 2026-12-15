@@ -4,9 +4,10 @@ import StoryCard from './StoryCard';
 /**
  * The top of the front page, laid out like The Indian Express and The Hindu:
  * a column of headlines on the left, the lead story in the centre (headline,
- * standfirst, big picture, six more headlines under it) and Latest on the
- * right. On phones the lead comes first, then the side column with small
- * pictures, then Latest. `aside` adds a block under Latest (Act now).
+ * standfirst, big picture, six more headlines under it) and, on the right, the
+ * newest headlines (`latest`, signed-out front page only: signed-in Home has
+ * All news instead) and `aside` (Act now). On phones the lead comes first,
+ * then the side column with small pictures, then the right column.
  */
 export default function FrontHero({ lead, left = [], under = [], latest = [], saved = () => false, showSave = true, aside = null }) {
   if (!lead) return null;

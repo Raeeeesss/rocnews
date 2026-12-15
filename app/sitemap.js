@@ -4,7 +4,7 @@ import { signInRequired, siteUrl } from '@/lib/env';
 export const dynamic = 'force-dynamic';
 
 const PUBLIC = ['', '/pricing', '/about', '/about/image-credits', '/methodology', '/sources', '/corrections', '/contact', '/privacy', '/terms', '/refunds'];
-const STATIC = [...PUBLIC, '/latest', '/ai', '/developers', '/apps', '/devices', '/security', '/startups', '/tools', '/research', '/industry',
+const STATIC = [...PUBLIC, '/ai', '/developers', '/apps', '/devices', '/security', '/startups', '/tools', '/research', '/industry',
   '/markets', '/world', '/india', '/opportunities', '/brief', '/ask', '/topics'];
 
 /**
@@ -16,7 +16,7 @@ const STATIC = [...PUBLIC, '/latest', '/ai', '/developers', '/apps', '/devices',
 export default async function sitemap() {
   const base = siteUrl();
   const paywall = signInRequired();
-  const entries = (paywall ? PUBLIC : STATIC).map((p) => ({ url: `${base}${p}`, changeFrequency: p === '' || p === '/latest' ? 'hourly' : 'daily' }));
+  const entries = (paywall ? PUBLIC : STATIC).map((p) => ({ url: `${base}${p}`, changeFrequency: p === '' ? 'hourly' : 'daily' }));
   if (paywall || !isDatabaseConfigured()) return entries;
   const sql = getSql();
   const [stories, opps, topics] = await Promise.all([

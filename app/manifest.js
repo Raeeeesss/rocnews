@@ -18,7 +18,6 @@ export default function manifest() {
     ],
     shortcuts: [
       { name: 'Act now', short_name: 'Act now', url: '/opportunities', icons: [{ src: '/icons/icon-192.png', sizes: '192x192' }] },
-      { name: 'Live feed', short_name: 'Live', url: '/latest', icons: [{ src: '/icons/icon-192.png', sizes: '192x192' }] },
       { name: 'Alerts', short_name: 'Alerts', url: '/notifications', icons: [{ src: '/icons/icon-192.png', sizes: '192x192' }] },
     ],
   };

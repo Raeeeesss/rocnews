@@ -1,9 +1,9 @@
 'use server';
 
-import { headers } from 'next/headers';
+import { cookies, headers } from 'next/headers';
 import { redirect } from 'next/navigation';
 import { z } from 'zod';
-import { authProvider, paywallEnabled } from '@/lib/env';
+import { authProvider, paywallEnabled, siteUrl } from '@/lib/env';
 import {
   authCallbackUrl,
   getCurrentUser,
@@ -19,6 +19,7 @@ import {
 } from '@/lib/auth';
 import { passwordProblem } from '@/lib/auth/password';
 import { googleLoginEnabled } from '@/lib/auth/google';
+import { APP_GOOGLE_COOKIE, APP_GOOGLE_MAX_MS, appGoogleCookieValue, codeChallengeFromUrl } from '@/lib/auth/app-google';
 import { DEVICE_SWITCH_LIMIT, registerDevice, releaseDevice } from '@/lib/auth/devices';
 import { formatDate } from '@/lib/format';
 import { clientIp, rateLimit } from '@/lib/security/rate-limit';
@@ -122,20 +123,34 @@ export async function signInAction(_prev, formData) {
  * "Continue with Google": to Google through Supabase, back to /auth/confirm
  * (which signs this browser in and makes it the account's device), then
  * `next`. A new account then goes the usual way: free trial, then set-up.
+ * From the iPhone Home Screen app (`app=ios`) Google opens in a window of its
+ * own, so the way back is /auth/app-google and the app signs itself in
+ * (lib/auth/app-google.js).
  */
 export async function signInWithGoogleAction(formData) {
   const next = safeNext(String(formData.get('next') || '/'), '/');
   const failed = `/signin?error=google&next=${encodeURIComponent(next)}`;
   if (authProvider() !== 'supabase' || !supabaseConfigured() || !(await googleLoginEnabled())) redirect(failed);
   if (!(await rateLimit(`google:${await clientIp()}`, { windowSeconds: 600, max: 30 }))) redirect(failed);
+  const inApp = formData.get('app') === 'ios';
   const supabase = await supabaseServer();
   const { data, error } = await supabase.auth.signInWithOAuth({
     provider: 'google',
-    options: { redirectTo: authCallbackUrl(next), queryParams: { prompt: 'select_account' } },
+    options: { redirectTo: inApp ? `${siteUrl()}/auth/app-google` : authCallbackUrl(next), queryParams: { prompt: 'select_account' } },
   });
-  if (error || !data?.url) {
-    log.warn('auth.google_failed', { error: error?.message || 'no url' });
+  const challenge = inApp ? codeChallengeFromUrl(data?.url) : null;
+  if (error || !data?.url || (inApp && !challenge)) {
+    log.warn('auth.google_failed', { error: error?.message || (data?.url ? 'no code challenge' : 'no url'), app: inApp });
     redirect(failed);
+  }
+  if (inApp) {
+    (await cookies()).set(APP_GOOGLE_COOKIE, appGoogleCookieValue({ challenge, next }), {
+      httpOnly: true,
+      secure: siteUrl().startsWith('https:'),
+      sameSite: 'lax',
+      path: '/',
+      maxAge: Math.round(APP_GOOGLE_MAX_MS / 1000),
+    });
   }
   redirect(data.url);
 }

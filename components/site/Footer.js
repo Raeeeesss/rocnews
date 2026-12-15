@@ -3,7 +3,7 @@ import Wordmark from './Wordmark';
 import EffectsToggle from './EffectsToggle';
 
 const COLS = [
-  { title: 'Read', links: [['/latest', 'Live feed'], ['/opportunities', 'Act now'], ['/brief', 'Daily brief'], ['/ask', 'Ask RocNews'], ['/topics', 'Companies & topics']] },
+  { title: 'Read', links: [['/opportunities', 'Act now'], ['/brief', 'Daily brief'], ['/ask', 'Ask RocNews'], ['/topics', 'Companies & topics']] },
   { title: 'Trust', links: [['/methodology', 'How we verify & rank'], ['/sources', 'Sources'], ['/corrections', 'Corrections'], ['/contact', 'Contact']] },
   { title: 'RocNews', links: [['/pricing', 'Pricing'], ['/about', 'About'], ['/terms', 'Terms'], ['/privacy', 'Privacy'], ['/refunds', 'Refunds & cancellation']] },
 ];

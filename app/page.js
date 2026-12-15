@@ -18,6 +18,7 @@ import FrontHero from '@/components/news/FrontHero';
 import Launches from '@/components/news/Launches';
 import LiveUpdates from '@/components/news/LiveUpdates';
 import JustIn from '@/components/news/JustIn';
+import AllNews from '@/components/news/AllNews';
 import SeenMark from '@/components/news/SeenMark';
 import VideoStrip from '@/components/news/VideoStrip';
 import { latestVideos } from '@/lib/data/videos';
@@ -30,6 +31,9 @@ import { hasPicture, pictureFirst } from '@/lib/story-image';
 import { TRIAL_DAYS } from '@/lib/billing/trial';
 
 export const metadata = { alternates: { canonical: '/' } };
+
+// How many stories "All news" shows before "Show more news".
+const ALL_NEWS = 12;
 
 // Programme statuses that count as open to apply for (same as listOpportunities({ status: 'open' })).
 const OPEN_STATUSES = ['OPEN', 'DEADLINE SOON', 'LIMITED'];
@@ -75,32 +79,17 @@ export default async function HomePage({ searchParams }) {
   // New since the last look, in the reader's topics (all topics ticked = no filter).
   const chosen = (prefs?.interests || []).filter((c) => CATEGORY_SLUGS.includes(c));
   const topics = chosen.length && chosen.length < CATEGORY_SLUGS.length ? chosen : null;
-  const [forYouAll, justIn] = await Promise.all([
+  const [forYouAll, justIn, newest] = await Promise.all([
     user ? forYouStories(user.id, prefs, { limit: 12 }) : [],
-    seenAt ? newStoriesSince(seenAt, { until: renderedAt, categories: topics }) : { stories: [], total: 0 },
+    seenAt ? newStoriesSince(seenAt, { until: renderedAt, categories: topics, limit: 8 }) : { stories: [], total: 0 },
+    listStories({ sort: 'latest', categories: topics, days: 2, limit: 40 }),
   ]);
   // Each story appears once on the page: Just in first (Breaking is shown above it), then the front page,
-  // For you, Act now and the section blocks.
+  // All news (newest first), For you, Act now and the section blocks.
   const breakingIds = new Set(breaking.map((b) => b.id));
   const newOnes = justIn.stories.filter((s) => !breakingIds.has(s.id));
   const newIds = new Set(newOnes.map((s) => s.id));
   const top = sections.top.filter((s) => !newIds.has(s.id));
-  const shown = new Set([...newIds, ...top.map((s) => s.id)]);
-  const fresh = (list, n = 4) => list.filter((s) => !shown.has(s.id) && shown.add(s.id)).slice(0, n);
-  const personalised = Boolean(prefs?.interests?.length || prefs?.regions?.some((r) => r !== 'global'));
-  const forYou = fresh(forYouAll, 4).filter((s) => personalised || s.followed?.length);
-  const actNow = fresh(sections.actionable, 4);
-  const launches = fresh(sections.launches, 4);
-  const blocks = {};
-  for (const k of ['ai', 'world', 'markets', 'apps', 'security', 'developers', 'startups', 'industry', 'india']) blocks[k] = fresh(sections[k], 4);
-  const latest = sections.latest.filter((s) => !newIds.has(s.id)).slice(0, 8);
-  const all = [...Object.values(sections).flat(), ...breaking, ...forYou];
-  const state = await userItemState(user?.id, {
-    storyIds: [...new Set(all.map((s) => s.id))],
-    opportunityIds: opps.map((o) => o.id),
-    discoveryIds: tools.map((d) => d.id),
-  });
-  const saved = (type, id) => state.bookmarks.has(`${type}:${id}`);
   // Front: lead in the centre (a story with its own picture), five down the left, six under
   // the lead; then a row of four pictures (the next stories that have one).
   const [lead, ...rest] = pictureFirst(top);
@@ -108,7 +97,22 @@ export default async function HomePage({ searchParams }) {
   const under = rest.slice(5, 11);
   const after = rest.slice(11);
   const row = [...after.filter(hasPicture), ...after.filter((s) => !hasPicture(s))].slice(0, 4);
-  const more = after.filter((s) => !row.includes(s));
+  const shown = new Set([...newIds, ...[lead, ...left, ...under, ...row].filter(Boolean).map((s) => s.id)]);
+  const fresh = (list, n = 4) => list.filter((s) => !shown.has(s.id) && shown.add(s.id)).slice(0, n);
+  const allNews = fresh(newest.filter((s) => !breakingIds.has(s.id)), ALL_NEWS);
+  const personalised = Boolean(prefs?.interests?.length || prefs?.regions?.some((r) => r !== 'global'));
+  const forYou = fresh(forYouAll, 4).filter((s) => personalised || s.followed?.length);
+  const actNow = fresh(sections.actionable, 4);
+  const launches = fresh(sections.launches, 4);
+  const blocks = {};
+  for (const k of ['ai', 'world', 'markets', 'apps', 'security', 'developers', 'startups', 'industry', 'india']) blocks[k] = fresh(sections[k], 4);
+  const all = [...Object.values(sections).flat(), ...breaking, ...forYou, ...newOnes, ...allNews];
+  const state = await userItemState(user?.id, {
+    storyIds: [...new Set(all.map((s) => s.id))],
+    opportunityIds: opps.map((o) => o.id),
+    discoveryIds: tools.map((d) => d.id),
+  });
+  const saved = (type, id) => state.bookmarks.has(`${type}:${id}`);
   const plans = availablePlans();
   const showSubscribe = plans.length > 0 && !['subscribed', 'staff'].includes(membership?.reason);
 
@@ -158,7 +162,6 @@ export default async function HomePage({ searchParams }) {
             lead={lead}
             left={left}
             under={under}
-            latest={latest}
             saved={saved}
             aside={
               opps.length > 0 && (
@@ -191,6 +194,8 @@ export default async function HomePage({ searchParams }) {
               ))}
             </section>
           )}
+
+          <AllNews stories={allNews} topics={topics} saved={saved} />
 
           <Launches stories={launches} products={launched} saved={saved} />
 
@@ -257,15 +262,6 @@ export default async function HomePage({ searchParams }) {
             <FeedBlock title="Industry" href="/industry" stories={blocks.industry} saved={saved} />
             <FeedBlock title="India tech" href="/india" stories={blocks.india} saved={saved} />
           </div>
-
-          {more.length > 0 && (
-            <section className="mt-10">
-              <SectionHeader title="More stories" href="/latest" />
-              {more.map((s) => (
-                <StoryCard key={s.id} story={s} variant="row" saved={saved('story', s.id)} />
-              ))}
-            </section>
-          )}
 
           <div className="mt-10 grid gap-x-8 gap-y-10 md:grid-cols-2 lg:grid-cols-3">
             <section>

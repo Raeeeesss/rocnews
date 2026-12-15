@@ -9,10 +9,10 @@ import { pictureFirst } from '@/lib/story-image';
 const PER_PAGE = 30;
 
 /**
- * Shared template for section pages (Latest, AI, Apps, India…).
+ * Shared template for section pages (AI, Apps, India…).
  * Page 1 of "Most important" opens like a newspaper section front: a lead story with a
  * big picture and two pictured stories beside it, then a list of stories with
- * thumbnails on the right. "Latest" is a plain time-ordered list.
+ * thumbnails on the right. "Newest" is a plain time-ordered list.
  */
 export default async function SectionFeed({ section, basePath, searchParams, aside = null, before = null }) {
   const sp = await searchParams;
@@ -48,7 +48,7 @@ export default async function SectionFeed({ section, basePath, searchParams, asi
               Most important
             </Link>
             <Link href={`${basePath}?sort=latest`} className="chip" aria-current={sort === 'latest' ? 'page' : undefined}>
-              Latest
+              Newest
             </Link>
           </nav>
         )}
@@ -56,7 +56,7 @@ export default async function SectionFeed({ section, basePath, searchParams, asi
       <div className="container-page py-6">
         {before}
         {!list.length ? (
-          <EmptyState title="No stories here yet">Sources for this section are checked every 10–30 minutes. Try the Latest view or come back soon.</EmptyState>
+          <EmptyState title="No stories here yet">Sources for this section are checked every 10–30 minutes. Try the Newest view or come back soon.</EmptyState>
         ) : (
           <>
             {front && (

@@ -21,7 +21,7 @@ export default async function SignInPage({ searchParams }) {
       error={sp.error}
       reason={sp.reason}
     >
-      {google && <GoogleSignIn next={next} appHint />}
+      {google && <GoogleSignIn next={next} />}
       <SignInForm next={next} />
     </AuthShell>
   );

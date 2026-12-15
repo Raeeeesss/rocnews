@@ -713,6 +713,10 @@ function Cast({ theme, skyRef }) {
 
 /* ---------------------------------------------------------------- scene */
 
+/** Phones and tablets (touch, or a narrow window): the scene moves this long after the app opens. */
+export const PHONE_MOTION_MS = 8000;
+export const phoneLike = () => window.matchMedia('(pointer: coarse)').matches || window.innerWidth < 768;
+
 export default function Scene({ theme, pathname }) {
   const cfg = THEMES[theme];
   const canvasRef = useRef(null);
@@ -727,6 +731,19 @@ export default function Scene({ theme, pathname }) {
       delete document.documentElement.dataset.festival;
     };
   }, [cfg, theme]);
+
+  // Phones: the scene moves for the first seconds, then holds still (scene.module.css,
+  // sky.js): endless motion kept phones busy at rest and made scrolling lag.
+  useEffect(() => {
+    if (!cfg || !phoneLike()) return undefined;
+    const t = setTimeout(() => {
+      document.documentElement.dataset.sceneStill = '1';
+    }, PHONE_MOTION_MS);
+    return () => {
+      clearTimeout(t);
+      delete document.documentElement.dataset.sceneStill;
+    };
+  }, [cfg]);
 
   useEffect(() => {
     if (!cfg?.sky) return undefined;
