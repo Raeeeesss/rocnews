@@ -14,6 +14,7 @@ import FrontHero from '@/components/news/FrontHero';
 import ProductTour from './ProductTour';
 import PauseOffscreen from './PauseOffscreen';
 import { FEATURE_GROUPS, FeatureDemo } from './FeatureDemos';
+import { TRIAL_DAYS } from '@/lib/billing/trial';
 import './landing.css';
 
 /*
@@ -67,7 +68,7 @@ export default function Landing({ stats, publishers = [], openProgrammes = 0, pl
   const join = '/signup';
   // The live bar offers "N new stories" for anything RocNews adds after this moment.
   const renderedAt = new Date().toISOString();
-  const joinLabel = paywall ? 'Start for $1 a month' : 'Create your account';
+  const joinLabel = paywall ? `Try ${TRIAL_DAYS} days free` : 'Create your account';
 
   const named = (p) => ({ name: shortName(p.publisher), logo: SOURCE_LOGOS[p.publisher]?.src });
   const official = publishers.filter((p) => p.tier === 1).map(named);
@@ -253,7 +254,7 @@ export default function Landing({ stats, publishers = [], openProgrammes = 0, pl
 
       {/* ── Everything inside ──────────────────────────────────────────── */}
       <section className="container-page mt-20 sm:mt-28" aria-labelledby="lp-get">
-        <SectionTitle id="lp-get" kicker="What you get" aside={paywall ? 'All of it in one plan, $1 a month. No ads, cancel any time.' : 'All of it with one account. No ads.'}>
+        <SectionTitle id="lp-get" kicker="What you get" aside={paywall ? `All of it in one plan: ${TRIAL_DAYS} days free, then $1 a month. No ads, cancel any time.` : 'All of it with one account. No ads.'}>
           Sixteen ways RocNews keeps you ahead.
         </SectionTitle>
         {FEATURE_GROUPS.map((g, gi) => (

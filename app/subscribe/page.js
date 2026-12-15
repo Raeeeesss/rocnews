@@ -9,7 +9,8 @@ import AwaitActivation from '@/components/billing/AwaitActivation';
 import BackToApp from '@/components/billing/BackToApp';
 import PlanPicker from '@/components/billing/PlanPicker';
 import FlowPage from '@/components/flow/FlowPage';
-import FlowSteps, { JOIN_STEPS } from '@/components/flow/FlowSteps';
+import FlowSteps, { JOIN_STEPS, PAY_STEPS } from '@/components/flow/FlowSteps';
+import { TRIAL_DAYS, trialEligible, trialEndsAt } from '@/lib/billing/trial';
 import Icon from '@/components/ui/Icon';
 import { Notice } from '@/components/ui/Primitives';
 
@@ -33,27 +34,29 @@ export default async function SubscribePage({ searchParams }) {
   const checkout = sp?.checkout === 'done' ? 'done' : sp?.checkout === 'cancelled' ? 'cancelled' : null;
   // Paid from the Home Screen app: Dodo's page opened in a browser window over the app.
   const fromApp = checkout === 'done' && sp?.app === '1';
+  // Back from a checkout that started a free trial (nothing was charged).
+  const trialStarted = checkout === 'done' && sp?.trial === '1';
   let next = safeNext(typeof sp?.next === 'string' ? sp.next : '/');
   if (next.startsWith('/subscribe') || next.startsWith('/onboarding')) next = '/';
 
-  const query = new URLSearchParams({ ...(checkout ? { checkout } : {}), ...(fromApp ? { app: '1' } : {}), ...(sp?.next ? { next } : {}) }).toString();
+  const query = new URLSearchParams({ ...(checkout ? { checkout } : {}), ...(fromApp ? { app: '1' } : {}), ...(trialStarted ? { trial: '1' } : {}), ...(sp?.next ? { next } : {}) }).toString();
   const here = query ? `/subscribe?${query}` : '/subscribe';
   // That window is not signed in (on iPhone it keeps no cookies of the app's): no sign-in
   // here, just the way back. The app itself has already moved on (PlanPicker).
   if (fromApp && !(await getCurrentUser())) {
     return (
-      <FlowPage steps={<FlowSteps steps={JOIN_STEPS} current={3} />} title="Payment done">
+      <FlowPage steps={<FlowSteps steps={trialStarted ? JOIN_STEPS : PAY_STEPS} current={3} />} title={trialStarted ? 'Free trial started' : 'Payment done'}>
         <div className="border-2 border-green p-5">
           <p className="flex items-center gap-2.5 text-[18px] font-bold text-green">
-            <Icon name="check" size={22} /> Thank you!
+            <Icon name="check" size={22} /> {trialStarted ? `Your ${TRIAL_DAYS} free days have begun.` : 'Thank you!'}
           </p>
           <p className="mt-2 text-[15.5px] leading-relaxed text-ink-2">
             Close this window to go back to the RocNews app: tap <b>Done</b> or <b>✕</b> at the top. The app opens the next step by itself.
           </p>
         </div>
         <p className="mt-5 text-[14px] text-muted">
-          Paid in your browser, not in the app?{' '}
-          <a className="link" href={`/signin?next=${encodeURIComponent('/subscribe?checkout=done')}`}>
+          Started in your browser, not in the app?{' '}
+          <a className="link" href={`/signin?next=${encodeURIComponent(`/subscribe?checkout=done${trialStarted ? '&trial=1' : ''}`)}`}>
             Sign in to continue
           </a>
           .
@@ -72,18 +75,29 @@ export default async function SubscribePage({ searchParams }) {
   if (checkout === 'done' && access.ok) {
     const sub = access.subscription;
     const p = sub ? PLANS[sub.plan] : null;
+    const until = sub?.current_period_end ? formatDate(sub.current_period_end) : null;
     return (
-      <FlowPage steps={<FlowSteps steps={JOIN_STEPS} current={setupDone ? 4 : 3} />} title="Payment received">
+      <FlowPage
+        steps={<FlowSteps steps={trialStarted ? JOIN_STEPS : PAY_STEPS} current={setupDone ? 4 : 3} />}
+        title={trialStarted ? 'Your free trial has started' : 'Payment received'}
+      >
         {fromApp && <BackToApp />}
         <div className="border-2 border-green p-5">
           <p className="flex items-center gap-2.5 text-[18px] font-bold text-green">
-            <Icon name="check" size={22} /> You’re subscribed. Thank you!
+            <Icon name="check" size={22} /> {trialStarted ? `RocNews is free for ${TRIAL_DAYS} days.` : 'You’re subscribed. Thank you!'}
           </p>
-          {p && (
-            <p className="mt-2 text-[15px] text-ink-2">
-              RocNews {p.label} · {p.price} a {p.per}
-              {sub.current_period_end ? ` · renews on ${formatDate(sub.current_period_end)}` : ''}
+          {trialStarted ? (
+            <p className="mt-2 text-[15px] leading-relaxed text-ink-2">
+              Nothing was charged today.{p ? ` From ${until || 'the end of the trial'}, RocNews ${p.label} is ${p.price} a ${p.per}.` : ''} Cancel before
+              then in Account → Billing and you pay nothing.
             </p>
+          ) : (
+            p && (
+              <p className="mt-2 text-[15px] text-ink-2">
+                RocNews {p.label} · {p.price} a {p.per}
+                {until ? ` · renews on ${until}` : ''}
+              </p>
+            )
           )}
         </div>
         {!setupDone && (
@@ -94,14 +108,16 @@ export default async function SubscribePage({ searchParams }) {
         <a href={continueHref} className="btn-primary mt-6 h-[52px] w-full !text-[16px]">
           {setupDone ? 'Start reading' : 'Set up RocNews'} <Icon name="arrow-right" size={18} />
         </a>
-        <p className="mt-4 text-[13.5px] text-muted">A receipt is on its way to {user.email}. Manage or cancel any time from Account → Billing.</p>
+        <p className="mt-4 text-[13.5px] text-muted">
+          {trialStarted ? `A confirmation is on its way to ${user.email}.` : `A receipt is on its way to ${user.email}.`} Manage or cancel any time from Account → Billing.
+        </p>
       </FlowPage>
     );
   }
 
   if (checkout === 'done') {
     return (
-      <FlowPage steps={<FlowSteps steps={JOIN_STEPS} current={2} />} title="Almost there">
+      <FlowPage steps={<FlowSteps steps={trialStarted ? JOIN_STEPS : PAY_STEPS} current={2} />} title="Almost there">
         {fromApp && <BackToApp />}
         <AwaitActivation />
       </FlowPage>
@@ -110,14 +126,20 @@ export default async function SubscribePage({ searchParams }) {
 
   const plans = availablePlans();
   const ended = access.reason === 'lapsed' && access.subscription?.current_period_end ? formatDate(access.subscription.current_period_end) : null;
+  // A first subscription starts with the free trial; subscribing again pays from day one.
+  const trial = trialEligible(access.subscription);
+  const monthly = plans.find((p) => p.key === 'monthly') || plans[0];
+  const doneHref = `/subscribe?checkout=done${trial ? '&trial=1' : ''}${sp?.next ? `&next=${encodeURIComponent(next)}` : ''}`;
   return (
     <FlowPage
-      steps={<FlowSteps steps={JOIN_STEPS} current={2} />}
-      title={access.reason === 'lapsed' ? 'Subscribe again' : 'Choose your plan'}
+      steps={<FlowSteps steps={trial ? JOIN_STEPS : PAY_STEPS} current={2} />}
+      title={access.reason === 'lapsed' ? 'Subscribe again' : trial ? 'Start your free trial' : 'Choose your plan'}
       subtitle={
         access.reason === 'lapsed'
           ? `Your subscription ended${ended ? ` on ${ended}` : ''}. Subscribe again to keep reading.`
-          : 'Every important tech story the moment it breaks, with alerts on your phone.'
+          : trial && monthly
+            ? `${TRIAL_DAYS} days free, then ${monthly.price} a ${monthly.per}. Cancel before the trial ends and you pay nothing.`
+            : 'Every important tech story the moment it breaks, with alerts on your phone.'
       }
     >
       {checkout === 'cancelled' && (
@@ -126,7 +148,7 @@ export default async function SubscribePage({ searchParams }) {
         </div>
       )}
       {plans.length ? (
-        <PlanPicker plans={plans} initial={plan} doneHref={`/subscribe?checkout=done${sp?.next ? `&next=${encodeURIComponent(next)}` : ''}`} />
+        <PlanPicker plans={plans} initial={plan} doneHref={doneHref} trialDays={trial ? TRIAL_DAYS : 0} trialEnds={trial ? formatDate(trialEndsAt()) : null} />
       ) : (
         <p className="border-l-[3px] border-ink py-1 pl-3 text-[15px] text-ink-2">
           Subscriptions open very soon. Your account is ready; come back to this page to subscribe.

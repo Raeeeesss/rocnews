@@ -1,6 +1,7 @@
 import Link from 'next/link';
 import Icon from '@/components/ui/Icon';
 import CheckoutButton from './CheckoutButton';
+import { TRIAL_DAYS } from '@/lib/billing/trial';
 
 const INCLUDED = [
   ['bolt', 'Act-now feed: free credits, early access, betas and deadlines'],
@@ -30,7 +31,11 @@ export default function PricingCard({ plans, signedIn, current = null, compact =
           </div>
           {yearly && <p className="mt-1 text-[13.5px] text-muted">or {yearly.price} a year (two months free)</p>}
         </div>
-        <span className="text-[12px] font-bold uppercase tracking-[0.06em] text-green">Cancel any time</span>
+        <span className="text-right text-[12px] font-bold uppercase tracking-[0.06em] text-green">
+          {TRIAL_DAYS} days free
+          <br />
+          Cancel any time
+        </span>
       </div>
       {!compact && (
         <ul className="mt-6 space-y-2.5">
@@ -51,7 +56,7 @@ export default function PricingCard({ plans, signedIn, current = null, compact =
           </div>
         ) : (
           <>
-            {monthly && <CheckoutButton plan="monthly" signedIn={signedIn} label={signedIn ? 'Subscribe for $1 a month' : 'Create account and subscribe'} primary />}
+            {monthly && <CheckoutButton plan="monthly" signedIn={signedIn} label={`Start ${TRIAL_DAYS}-day free trial`} primary />}
             {yearly && <CheckoutButton plan="yearly" signedIn={signedIn} label={`Pay yearly · ${yearly.price}`} />}
           </>
         )}

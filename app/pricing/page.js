@@ -6,17 +6,18 @@ import { availablePlans } from '@/lib/billing/plans';
 import PricingCard from '@/components/billing/PricingCard';
 import Faq from '@/components/marketing/Faq';
 import { Notice } from '@/components/ui/Primitives';
+import { TRIAL_DAYS } from '@/lib/billing/trial';
 
 export const metadata = {
   title: 'Pricing',
-  description: 'RocNews costs $1 a month: every important tech story within minutes, the act-now feed and instant alerts. Cancel any time.',
+  description: `Try RocNews free for ${TRIAL_DAYS} days, then $1 a month: every important tech story within minutes, the act-now feed and instant alerts. Cancel any time.`,
   alternates: { canonical: '/pricing' },
 };
 
 // The real order a new reader goes through (account, payment, set-up).
 const STEPS = [
   ['Create your account', 'Just your email and a password.'],
-  ['Pay securely', 'On a payment page run by Dodo Payments. RocNews never sees your card.'],
+  ['Start your free trial', `${TRIAL_DAYS} days free, on a secure page run by Dodo Payments. Then $1 a month; cancel before and you pay nothing.`],
   ['Set up the app', 'Pick your topics, add RocNews to your Home Screen and turn on notifications.'],
 ];
 

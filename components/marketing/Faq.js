@@ -1,6 +1,8 @@
 import { DEVICE_SWITCH_LIMIT, DEVICE_WINDOW_DAYS } from '@/lib/auth/devices';
+import { TRIAL_DAYS } from '@/lib/billing/trial';
 
 export const FAQ = [
+  ['Is there a free trial?', `Yes. New subscribers get ${TRIAL_DAYS} days free. Dodo Payments asks for your card to start, but nothing is charged until the trial ends. Cancel before then from Account → Billing and you pay nothing.`],
   ['Why is it paid?', 'RocNews has no ads and doesn’t sell your data. The subscription pays for checking dozens of official newsrooms and publications around the clock and sending alerts within minutes.'],
   ['What does “one device” mean?', `Your subscription works on one phone or computer at a time. Signing in somewhere new signs the old device out. You can move to a new device up to ${DEVICE_SWITCH_LIMIT} times in ${DEVICE_WINDOW_DAYS} days.`],
   ['Can I cancel?', 'Yes, any time, from Account → Billing. You keep access until the end of the period you’ve already paid for, and you won’t be charged again.'],

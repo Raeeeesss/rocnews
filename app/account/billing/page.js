@@ -11,6 +11,7 @@ import { Notice, PageHeader } from '@/components/ui/Primitives';
 import SideLayout, { AsideBox } from '@/components/ui/SideLayout';
 import SideNav from '@/components/ui/SideNav';
 import { ACCOUNT_LINKS } from '@/components/site/page-menus';
+import { TRIAL_DAYS } from '@/lib/billing/trial';
 
 export const metadata = { title: 'Billing', robots: { index: false } };
 
@@ -103,7 +104,7 @@ export default async function BillingPage({ searchParams }) {
 
         {!covered && !staff && (
           <div>
-            {paywallEnabled() && <p className="mb-3 text-[15px] text-ink-2">A subscription is needed to read RocNews: $1 a month, cancel any time.</p>}
+            {paywallEnabled() && <p className="mb-3 text-[15px] text-ink-2">A subscription is needed to read RocNews: {sub ? '$1 a month' : `${TRIAL_DAYS} days free, then $1 a month`}, cancel any time.</p>}
             <Link href={next ? `/subscribe?next=${encodeURIComponent(next)}` : '/subscribe'} className="btn-primary h-12 !px-6 !text-[15px]">
               Choose a plan <Icon name="arrow-right" size={16} />
             </Link>

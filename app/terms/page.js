@@ -1,6 +1,7 @@
 import Link from 'next/link';
 import { PageHeader } from '@/components/ui/Primitives';
 import Prose from '@/components/ui/Prose';
+import { TRIAL_DAYS } from '@/lib/billing/trial';
 
 export const metadata = { title: 'Terms of use', description: 'The terms for using RocNews.', alternates: { canonical: '/terms' } };
 
@@ -20,7 +21,7 @@ export default function TermsPage() {
         <h2>5. Your account</h2>
         <p>Keep your credentials secure. You are responsible for activity on your account. We may suspend accounts that abuse the service (automated scraping, attempts to bypass rate limits or security, or unlawful use).</p>
         <h2>6. Subscription and payment</h2>
-        <p>Reading RocNews requires a paid subscription. The price is shown on the <Link href="/pricing">pricing page</Link> before you pay. Subscriptions renew automatically at the end of each billing period until you cancel.</p>
+        <p>Reading RocNews requires a paid subscription. The price is shown on the <Link href="/pricing">pricing page</Link> before you pay. A first subscription starts with a {TRIAL_DAYS}-day free trial: nothing is charged during the trial, and the first payment is taken automatically when it ends unless you cancel before then. Subscriptions renew automatically at the end of each billing period until you cancel.</p>
         <p>Your purchase is processed by Dodo Payments, which acts as the merchant of record and reseller of RocNews subscriptions. Dodo Payments handles payment, invoicing and any applicable sales tax, and your purchase is also subject to its buyer terms.</p>
         <p>You can cancel at any time from Account → Billing. Cancelling stops future renewals; you keep access until the end of the period already paid for. Refunds are described in the <Link href="/refunds">refund and cancellation policy</Link>.</p>
         <h2>7. One device per subscription</h2>

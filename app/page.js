@@ -27,6 +27,7 @@ import Landing from '@/components/marketing/Landing';
 import { EmptyState, LiveBadge, SectionHeader } from '@/components/ui/Primitives';
 import Icon from '@/components/ui/Icon';
 import { hasPicture, pictureFirst } from '@/lib/story-image';
+import { TRIAL_DAYS } from '@/lib/billing/trial';
 
 export const metadata = { alternates: { canonical: '/' } };
 
@@ -333,7 +334,7 @@ function SubscribeStrip({ signedIn }) {
     <section className="mt-10 flex flex-col items-start gap-3 border-y border-ink py-5 sm:flex-row sm:items-center">
       <div className="flex-1">
         <div className="headline text-[22px]">Get alerts the moment it happens</div>
-        <p className="mt-1 text-[14.5px] text-muted">Push alerts for credits, betas and big launches on your phone or computer. $1 a month, cancel any time.</p>
+        <p className="mt-1 text-[14.5px] text-muted">Push alerts for credits, betas and big launches on your phone or computer. {TRIAL_DAYS} days free, then $1 a month.</p>
       </div>
       <Link href={signedIn ? '/subscribe' : '/signup'} className="btn-primary h-11 !px-6">
         Subscribe

@@ -5,6 +5,7 @@ import { getCurrentUser } from '@/lib/auth';
 import { getSubscription, grantsAccess } from '@/lib/billing/access';
 import { createCheckoutUrl, customerPortalUrl } from '@/lib/billing/dodo';
 import { PLANS, productIdFor } from '@/lib/billing/plans';
+import { TRIAL_DAYS, trialEligible } from '@/lib/billing/trial';
 import { billingConfigured } from '@/lib/env';
 import { log } from '@/lib/log';
 import { rateLimit } from '@/lib/security/rate-limit';
@@ -25,7 +26,14 @@ export async function startCheckout(_prev, formData) {
   if (current && grantsAccess(current.status, current.current_period_end)) redirect('/account/billing');
   let url;
   try {
-    url = await createCheckoutUrl({ user, plan, existingCustomerId: current?.customer_id || null, fromApp: formData.get('app') === '1' });
+    url = await createCheckoutUrl({
+      user,
+      plan,
+      existingCustomerId: current?.customer_id || null,
+      fromApp: formData.get('app') === '1',
+      // First subscription on this account: free for TRIAL_DAYS, then Dodo charges.
+      trialDays: trialEligible(current) ? TRIAL_DAYS : 0,
+    });
   } catch (err) {
     log.error('billing.checkout_failed', { error: err, user: user.id });
     return { ok: false, error: 'Could not open the payment page. Please try again in a minute.' };
