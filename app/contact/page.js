@@ -5,6 +5,7 @@ import SideLayout, { AsideBox } from '@/components/ui/SideLayout';
 import SideNav from '@/components/ui/SideNav';
 import { INFO_LINKS } from '@/components/site/page-menus';
 import Link from '@/components/ui/Link';
+import { CONTACT } from '@/lib/contact';
 
 export const metadata = { title: 'Contact, corrections & takedowns', description: 'Report an error, update an opportunity listing, request a takedown or get in touch.', alternates: { canonical: '/contact' } };
 
@@ -39,6 +40,21 @@ export default async function ContactPage({ searchParams }) {
           </AsideBox>
         }
       >
+        <div className="mb-5 border-b border-line pb-5 text-[15.5px] leading-relaxed text-ink-2">
+          <p>
+            <b className="text-ink">Email:</b>{' '}
+            <a href={`mailto:${CONTACT.email}`} className="link">
+              {CONTACT.email}
+            </a>
+          </p>
+          <p>
+            <b className="text-ink">Phone:</b>{' '}
+            <a href={CONTACT.phoneHref} className="link">
+              {CONTACT.phone}
+            </a>
+          </p>
+          <p className="mt-1 text-[14px] text-muted">Or use the form below. For billing, write from the email on your account.</p>
+        </div>
         <div className="card p-5 sm:p-6">
           <ActionForm action={submitReport} resetOnSuccess>
             {validItem && (

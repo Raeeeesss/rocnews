@@ -181,21 +181,23 @@ export default async function SubscribePage({ searchParams }) {
   // UPI for readers in India (or when asked for, or when it is the only way to pay).
   const upi = upiPlans.length > 0 && (pay === 'upi' || (pay !== 'card' && inIndia) || !cardPlans.length);
   const plans = upi ? upiPlans : cardPlans;
-  const switchHref = (to) => `/subscribe?pay=${to}${plan === 'yearly' ? '&plan=yearly' : ''}${sp?.next ? `&next=${encodeURIComponent(next)}` : ''}`;
+  const switchHref = (to, keepPlan = true) => `/subscribe?pay=${to}${keepPlan && plan === 'yearly' ? '&plan=yearly' : ''}${sp?.next ? `&next=${encodeURIComponent(next)}` : ''}`;
   const ended = access.reason === 'lapsed' && access.subscription?.current_period_end ? formatDate(access.subscription.current_period_end) : null;
   // A first subscription starts with the free trial; subscribing again pays from day one.
   const trial = trialEligible(access.subscription);
   const monthly = plans.find((p) => p.key === 'monthly');
+  // The free trial starts with the monthly plan; with only a yearly payment on this page it is not a "free trial" step.
+  const freeStart = trial && Boolean(monthly);
   const doneHref = `/subscribe?checkout=done${trial ? '&trial=1' : ''}${sp?.next ? `&next=${encodeURIComponent(next)}` : ''}`;
   const now = new Date();
   return (
     <FlowPage
-      steps={<FlowSteps steps={trial ? JOIN_STEPS : PAY_STEPS} current={2} />}
-      title={access.reason === 'lapsed' ? 'Subscribe again' : trial ? 'Start your free trial' : 'Choose your plan'}
+      steps={<FlowSteps steps={freeStart ? JOIN_STEPS : PAY_STEPS} current={2} />}
+      title={access.reason === 'lapsed' ? 'Subscribe again' : freeStart ? 'Start your free trial' : 'Choose your plan'}
       subtitle={
         access.reason === 'lapsed'
           ? `Your subscription ended${ended ? ` on ${ended}` : ''}. Subscribe again to keep reading.`
-          : trial && monthly
+          : freeStart
             ? `${TRIAL_DAYS} days free, then ${monthly.price} a ${monthly.per}. Cancel before the trial ends and you pay nothing.`
             : 'Every important tech story the moment it breaks, with alerts on your phone.'
       }
@@ -214,7 +216,8 @@ export default async function SubscribePage({ searchParams }) {
           trialEnds={trial ? formatDate(firstChargeTime(now, true)) : null}
           monthEnds={formatDate(firstChargeTime(now, false))}
           yearEnds={formatDate(addDays(now, YEAR_DAYS + (trial ? TRIAL_DAYS : 0)))}
-          cardHref={cardPlans.length ? switchHref('card') : null}
+          cardHref={cardPlans.length ? switchHref('card', upiPlans.some((p) => p.key === 'monthly')) : null}
+          cardMonthly={cardPlans.find((p) => p.key === 'monthly')?.price || null}
         />
       ) : plans.length ? (
         <PlanPicker

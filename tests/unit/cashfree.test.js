@@ -20,6 +20,7 @@ import {
 } from '../../lib/billing/cashfree.js';
 import { INDIA_PLANS, isPrepaidYear, planDetails } from '../../lib/billing/plans.js';
 import { cashfreeConfigured } from '../../lib/env.js';
+import { upiFaq } from '../../lib/billing/upi-faq.js';
 
 const USER = '7d0f4b8e-2c55-4b4e-9a53-2f7f1f0c6a11';
 const NOW = new Date('2026-12-16T10:00:00Z');
@@ -351,5 +352,19 @@ describe('the way back from Cashfree', () => {
     const { POST } = await import('../../app/api/billing/cashfree/return/route.js');
     const res = await POST(new Request('https://www.rocnews.org/api/billing/cashfree/return?cf=https://evil.example&next=//evil.example&app=2', { method: 'POST' }));
     expect(res.headers.get('location')).toBe('/subscribe?checkout=done');
+  });
+});
+
+describe('the UPI question on the FAQ', () => {
+  it('names only the UPI plans that are open', () => {
+    expect(upiFaq([])).toBeNull();
+    const both = upiFaq(['monthly', 'yearly'])[1];
+    expect(both).toContain('₹99 a month by UPI AutoPay');
+    expect(both).toContain('₹999 a year');
+    const yearly = upiFaq(['yearly'])[1];
+    expect(yearly).toContain('₹999 a year in one UPI payment');
+    expect(yearly).not.toContain('₹99 a month');
+    expect(yearly).toContain('pay monthly by card');
+    expect(upiFaq(['monthly'])[1]).not.toContain('₹999');
   });
 });

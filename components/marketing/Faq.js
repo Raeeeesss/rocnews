@@ -1,6 +1,7 @@
 import { DEVICE_SWITCH_LIMIT, DEVICE_WINDOW_DAYS } from '@/lib/auth/devices';
 import { TRIAL_DAYS } from '@/lib/billing/trial';
-import { cashfreeConfigured } from '@/lib/env';
+import { indiaPlans } from '@/lib/billing/cashfree';
+import { upiFaq } from '@/lib/billing/upi-faq';
 
 export const FAQ = [
   ['Is there a free trial?', `Yes. New subscribers get ${TRIAL_DAYS} days free. Dodo Payments asks for your card to start, but nothing is charged until the trial ends. Cancel before then from Account → Billing and you pay nothing.`],
@@ -12,17 +13,12 @@ export const FAQ = [
   ['How fast are alerts?', 'Sources are checked every few minutes. An alert goes out as soon as a story is confirmed by its first source and matches what you chose to be alerted about.'],
 ];
 
-/** UPI in India (Cashfree), shown once it is switched on. */
-const UPI_FAQ = [
-  'Can I pay with UPI?',
-  'Yes, in India: ₹99 a month by UPI AutoPay, or ₹999 a year in one UPI payment, through Cashfree Payments. For the free trial, your UPI app asks you to approve AutoPay, which takes ₹1 and gives it back. Cancel AutoPay any time from Account → Billing or in your UPI app.',
-];
-
 /** The questions, with the UPI one after "How do I pay?" when UPI is open. */
 export function faqItems() {
-  if (!cashfreeConfigured()) return FAQ;
+  const upi = upiFaq(indiaPlans().map((p) => p.key));
+  if (!upi) return FAQ;
   const i = FAQ.findIndex(([q]) => q === 'How do I pay?');
-  return [...FAQ.slice(0, i + 1), UPI_FAQ, ...FAQ.slice(i + 1)];
+  return [...FAQ.slice(0, i + 1), upi, ...FAQ.slice(i + 1)];
 }
 
 export default function Faq({ items = faqItems(), title = 'Questions' }) {

@@ -44,9 +44,10 @@ function loadCashfree() {
  * Home Screen app, usePaymentWatch does the same for the page left behind.
  * `doneHref`: "/subscribe?checkout=done…" ("&trial=1" is added for a monthly free trial).
  * @param {{ plans: {key:string,label:string,price:string,per:string,note:string}[], initial?: string, doneHref: string,
- *   trialDays?: number, trialEnds?: string|null, monthEnds?: string, yearEnds?: string, cardHref?: string|null }} props
+ *   trialDays?: number, trialEnds?: string|null, monthEnds?: string, yearEnds?: string, cardHref?: string|null,
+ *   cardMonthly?: string|null }} props cardMonthly: the monthly card price, shown when UPI has no monthly plan
  */
-export default function UpiPlanPicker({ plans, initial = 'monthly', doneHref, trialDays = 0, trialEnds = null, monthEnds = '', yearEnds = '', cardHref = null }) {
+export default function UpiPlanPicker({ plans, initial = 'monthly', doneHref, trialDays = 0, trialEnds = null, monthEnds = '', yearEnds = '', cardHref = null, cardMonthly = null }) {
   const [state, action, pending] = useActionState(startUpiCheckout, null);
   const [plan, setPlan] = useState(plans.some((p) => p.key === initial) ? initial : plans[0]?.key);
   const chosen = plans.find((p) => p.key === plan) || plans[0];
@@ -210,14 +211,22 @@ export default function UpiPlanPicker({ plans, initial = 'monthly', doneHref, tr
             : 'Secure UPI payment by Cashfree Payments. Pay with any UPI app. RocNews never sees your UPI PIN or bank details.'}
         </span>
       </p>
-      {cardHref && (
-        <p className="mt-4 border-t border-line pt-4 text-[14.5px] text-ink-2">
-          Outside India, or paying by card?{' '}
-          <Link href={cardHref} className="link font-semibold">
-            Pay in US dollars
-          </Link>
-        </p>
-      )}
+      {cardHref &&
+        (cardMonthly && !plans.some((p) => p.key === 'monthly') ? (
+          <p className="mt-4 border-t border-line pt-4 text-[14.5px] text-ink-2">
+            Rather pay monthly?{' '}
+            <Link href={cardHref} className="link font-semibold">
+              Pay {cardMonthly} a month by card
+            </Link>
+          </p>
+        ) : (
+          <p className="mt-4 border-t border-line pt-4 text-[14.5px] text-ink-2">
+            Outside India, or paying by card?{' '}
+            <Link href={cardHref} className="link font-semibold">
+              Pay in US dollars
+            </Link>
+          </p>
+        ))}
     </form>
   );
 }
