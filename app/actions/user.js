@@ -4,9 +4,8 @@ import { revalidatePath } from 'next/cache';
 import { z } from 'zod';
 import { getCurrentUser } from '@/lib/auth';
 import { getSql, withUser } from '@/lib/db';
-import { PRESETS } from '@/lib/personalization/presets';
 import {
-  ALERT_LEVELS, INTEREST_OPTIONS, NOTIFY_KEYS, OPPORTUNITY_TYPE_OPTIONS, REGION_OPTIONS, parseKeywords,
+  ALERT_LEVELS, INTEREST_OPTIONS, NOTIFY_GROUPS, NOTIFY_KEYS, OPPORTUNITY_TYPE_OPTIONS, REGION_OPTIONS, parseKeywords,
 } from '@/lib/personalization/options';
 import { rateLimit } from '@/lib/security/rate-limit';
 
@@ -150,23 +149,31 @@ export async function toggleFollow(entityId) {
 const INTERESTS = INTEREST_OPTIONS.map(([k]) => k);
 const OPP_TYPES = OPPORTUNITY_TYPE_OPTIONS.map(([k]) => k);
 
+/**
+ * Settings → Notifications & topics. One list of topics drives both the feed and
+ * the alerts (alert categories = interests). Email summary fields are only on
+ * the page when email is set up; without them the saved choice is kept.
+ */
 export async function savePreferences(_prev, formData) {
   const user = await userOrNull();
   if (!user) return NEEDS_AUTH;
   const pick = (key, allowed) => formData.getAll(key).map(String).filter((v) => allowed.includes(v));
-  const freq = String(formData.get('notification_frequency') || 'daily');
+  const interests = pick('interests', INTERESTS);
+  if (!interests.length) return { ok: false, error: 'Pick at least one topic.' };
   const reminder = formData.getAll('deadline_reminder_days').map(Number).filter((n) => [1, 3, 7, 14, 30].includes(n));
+  const notify = Object.fromEntries(NOTIFY_KEYS.map((k) => [k, true]));
+  for (const g of NOTIFY_GROUPS) for (const k of g.kinds) notify[k] = formData.get(`notify_${g.key}`) === 'on';
+  const email = String(formData.get('email_summary') || '');
+  const emailDigest = ['off', 'daily', 'weekly'].includes(email) ? email !== 'off' : null;
+  const frequency = emailDigest === null ? null : email === 'weekly' ? 'weekly' : email === 'daily' ? 'daily' : 'realtime';
   const prefs = {
-    interests: pick('interests', INTERESTS),
+    interests,
     regions: pick('regions', REGION_OPTIONS.map(([k]) => k)),
     opportunity_types: pick('opportunity_types', OPP_TYPES),
     india_eligible_only: formData.get('india_eligible_only') === 'on',
-    notification_frequency: ['realtime', 'daily', 'weekly', 'off'].includes(freq) ? freq : 'daily',
-    email_digest: formData.get('email_digest') === 'on',
-    deadline_reminder_days: reminder.length ? [...new Set(reminder)].sort((a, b) => b - a) : [7, 1],
-    notify: Object.fromEntries(NOTIFY_KEYS.map((k) => [k, formData.get(`notify_${k}`) === 'on'])),
+    deadline_reminder_days: reminder.length ? [...new Set(reminder)].sort((x, y) => y - x) : [7, 1],
+    notify,
     alert_level: ALERT_LEVELS.includes(String(formData.get('alert_level'))) ? String(formData.get('alert_level')) : 'everything',
-    alert_categories: pick('alert_categories', INTERESTS),
     alert_keywords: parseKeywords(formData.get('alert_keywords')),
   };
   await withUser(user.id, async (tx) => {
@@ -174,41 +181,18 @@ export async function savePreferences(_prev, formData) {
       insert into user_preferences (user_id, interests, regions, opportunity_types, india_eligible_only, notification_frequency,
         email_digest, deadline_reminder_days, notify, alert_level, alert_categories, alert_keywords)
       values (${user.id}, ${prefs.interests}, ${prefs.regions}, ${prefs.opportunity_types}, ${prefs.india_eligible_only},
-        ${prefs.notification_frequency}, ${prefs.email_digest}, ${prefs.deadline_reminder_days}, ${tx.json(prefs.notify)},
-        ${prefs.alert_level}, ${prefs.alert_categories}, ${prefs.alert_keywords})
+        coalesce(${frequency}::text, 'realtime'), coalesce(${emailDigest}::boolean, false), ${prefs.deadline_reminder_days},
+        ${tx.json(prefs.notify)}, ${prefs.alert_level}, ${prefs.interests}, ${prefs.alert_keywords})
       on conflict (user_id) do update set interests = excluded.interests, regions = excluded.regions,
         opportunity_types = excluded.opportunity_types, india_eligible_only = excluded.india_eligible_only,
-        notification_frequency = excluded.notification_frequency, email_digest = excluded.email_digest,
+        notification_frequency = coalesce(${frequency}::text, user_preferences.notification_frequency),
+        email_digest = coalesce(${emailDigest}::boolean, user_preferences.email_digest),
         deadline_reminder_days = excluded.deadline_reminder_days, notify = excluded.notify,
         alert_level = excluded.alert_level, alert_categories = excluded.alert_categories, alert_keywords = excluded.alert_keywords`;
     await tx`update profiles set onboarded = true where id = ${user.id}`;
   });
   revalidatePath('/', 'layout');
-  return { ok: true, message: 'Preferences saved. Your For You feed has been updated.' };
-}
-
-export async function applyPreset(presetKey) {
-  const user = await userOrNull();
-  if (!user) return NEEDS_AUTH;
-  const preset = PRESETS[presetKey];
-  if (!preset) return { ok: false, error: 'Unknown preset.' };
-  await withUser(user.id, async (tx) => {
-    await tx`
-      insert into user_preferences (user_id, preset, interests, regions, opportunity_types, india_eligible_only, alert_categories)
-      values (${user.id}, ${presetKey}, ${preset.interests}, ${preset.regions}, ${preset.opportunityTypes}, ${preset.indiaEligibleOnly}, ${preset.interests})
-      on conflict (user_id) do update set preset = excluded.preset, interests = excluded.interests, regions = excluded.regions,
-        opportunity_types = excluded.opportunity_types, india_eligible_only = excluded.india_eligible_only,
-        alert_categories = excluded.alert_categories`;
-    await tx`update profiles set onboarded = true where id = ${user.id}`;
-    if (preset.follow?.length) {
-      await tx`
-        insert into follows (user_id, entity_id)
-        select ${user.id}, e.id from entities e where e.slug = any(${preset.follow})
-        on conflict do nothing`;
-    }
-  });
-  revalidatePath('/', 'layout');
-  return { ok: true, message: `${preset.label} preset applied. You can fine-tune everything below.` };
+  return { ok: true, message: 'Saved. News and notifications now follow these topics.' };
 }
 
 export async function saveProfile(_prev, formData) {

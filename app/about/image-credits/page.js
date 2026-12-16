@@ -30,6 +30,17 @@ export default function ImageCreditsPage() {
           </Link>
           .
         </p>
+        <p className="mt-3 max-w-3xl text-[14.5px] leading-relaxed text-muted">
+          The icons in Settings and the set-up are{' '}
+          <a href="https://fonts.google.com/icons" className="link" rel="noopener" target="_blank">
+            Material Symbols
+          </a>{' '}
+          by Google, used under the{' '}
+          <a href="https://github.com/google/material-design-icons/blob/master/LICENSE" className="link" rel="noopener" target="_blank">
+            Apache License 2.0
+          </a>
+          .
+        </p>
         {Object.entries(TOPIC_PHOTOS).map(([key, photos]) => (
           <section key={key} className="mt-10">
             <h2 className="section-rule mb-4 text-[15px] font-extrabold uppercase tracking-[0.05em]">{CATEGORY_SECTIONS[key]?.title || key}</h2>

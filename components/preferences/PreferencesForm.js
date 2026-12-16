@@ -1,153 +1,150 @@
 'use client';
 
-import { useActionState, useState, useTransition } from 'react';
-import { useRouter } from 'next/navigation';
-import { applyPreset, savePreferences } from '@/app/actions/user';
+import { useActionState } from 'react';
+import { savePreferences } from '@/app/actions/user';
 import { FormMessage, SubmitButton } from '@/components/ui/Forms';
+import { SettingsChoice, SettingsDetails, SettingsGroup, SettingsSwitch, TOPIC_ICON } from '@/components/ui/Settings';
 import {
-  ALERT_LEVEL_OPTIONS, INTEREST_OPTIONS, MAX_ALERT_KEYWORDS, NOTIFY_DEFAULTS, NOTIFY_OPTIONS, OPPORTUNITY_TYPE_OPTIONS, REGION_OPTIONS,
+  ALERT_LEVEL_OPTIONS, MAX_ALERT_KEYWORDS, NOTIFY_DEFAULTS, NOTIFY_GROUPS, OPPORTUNITY_TYPE_OPTIONS, REGION_OPTIONS,
 } from '@/lib/personalization/options';
 
-const INTERESTS = INTEREST_OPTIONS;
-const REGIONS = REGION_OPTIONS;
-const OPP_TYPES = OPPORTUNITY_TYPE_OPTIONS;
-const NOTIFY = NOTIFY_OPTIONS;
+const LEVEL_ICON = {
+  everything: ['notifications_active', 'red'],
+  important: ['local_fire_department', 'orange'],
+  actionable: ['bolt', 'amber'],
+  off: ['notifications_off', 'gray'],
+};
 
-function Chips({ name, options, selected }) {
-  return (
-    <div className="grid gap-x-6 gap-y-1 sm:grid-cols-2 lg:grid-cols-3">
-      {options.map(([v, l]) => (
-        <label key={v} className="flex cursor-pointer items-center gap-2.5 py-1.5 text-[14.5px] text-ink">
-          <input type="checkbox" name={name} value={v} defaultChecked={selected.includes(v)} className="h-4 w-4 shrink-0 accent-green" />
-          {l}
-        </label>
-      ))}
-    </div>
-  );
+/** Small heading inside "More settings". */
+function SubHeading({ children }) {
+  return <h3 className="mb-1 mt-5 text-[12.5px] font-bold uppercase tracking-[0.08em] text-muted first:mt-0">{children}</h3>;
 }
 
-export function PresetPicker({ presets, current }) {
-  const [pending, start] = useTransition();
-  const [msg, setMsg] = useState(null);
-  const router = useRouter();
-  return (
-    <div>
-      <div className="grid gap-3 sm:grid-cols-2">
-        {Object.entries(presets).map(([key, p]) => (
-          <button
-            key={key}
-            type="button"
-            disabled={pending}
-            onClick={() =>
-              start(async () => {
-                const res = await applyPreset(key);
-                setMsg(res?.message || res?.error);
-                router.refresh();
-              })
-            }
-            className={`card p-4 text-left transition-colors hover:border-green/50 ${current === key ? 'border-green ring-2 ring-green/20' : ''}`}
-          >
-            <div className="flex items-center justify-between">
-              <span className="text-[15px] font-bold">{p.label}</span>
-              {current === key && <span className="text-[11px] font-bold uppercase text-green">Active</span>}
-            </div>
-            <p className="mt-1 text-[13px] text-muted">{p.description}</p>
-          </button>
-        ))}
-      </div>
-      {msg && <p role="status" className="mt-3 text-[13.5px] font-medium text-green">{msg}</p>}
-    </div>
-  );
-}
-
-export default function PreferencesForm({ prefs, emailAvailable }) {
+/**
+ * Settings → Notifications & topics: the topics (which drive both the feed and
+ * the notifications), how many notifications, alert words, and the rarely used
+ * settings folded under "More settings".
+ * @param {{prefs: object|null, topics: Array<[string, string, string]>, emailAvailable: boolean}} props
+ */
+export default function PreferencesForm({ prefs, topics, emailAvailable }) {
   const p = prefs || {};
+  const chosen = p.interests?.length ? p.interests : p.alert_categories || [];
   const notify = { ...NOTIFY_DEFAULTS, ...(p.notify || {}) };
   const reminders = p.deadline_reminder_days || [7, 1];
+  const level = p.alert_level || 'everything';
+  const email = !p.email_digest ? 'off' : p.notification_frequency === 'weekly' ? 'weekly' : 'daily';
   // The result lives here (not inside the keyed <form>) so the confirmation survives the
-  // remount that resets the uncontrolled inputs when saved preferences or a preset change.
+  // remount that resets the uncontrolled inputs once the saved settings come back.
   const [state, formAction] = useActionState(savePreferences, null);
   return (
-    <form action={formAction} className="space-y-8" key={JSON.stringify(p.updated_at || '')}>
-      <fieldset className="space-y-3">
-        <legend className="text-[16px] font-extrabold">Interests</legend>
-        <Chips name="interests" options={INTERESTS} selected={p.interests || []} />
-      </fieldset>
-      <fieldset className="space-y-3">
-        <legend className="text-[16px] font-extrabold">Regions</legend>
-        <Chips name="regions" options={REGIONS} selected={p.regions || []} />
-      </fieldset>
-      <fieldset className="space-y-3">
-        <legend className="text-[16px] font-extrabold">Opportunity types</legend>
-        <Chips name="opportunity_types" options={OPP_TYPES} selected={p.opportunity_types || []} />
-        <label className="flex items-center gap-2 font-normal">
-          <input type="checkbox" name="india_eligible_only" defaultChecked={Boolean(p.india_eligible_only)} />
-          Only show programmes open to Indian applicants in my recommendations
-        </label>
-      </fieldset>
-      <fieldset id="alerts" className="space-y-3">
-        <legend className="text-[16px] font-extrabold">Push alerts</legend>
-        <p className="text-[13px] text-muted">What reaches your phone or computer as a notification. Turn alerts on for this device in the box at the top of this page.</p>
-        <div className="grid gap-2 sm:grid-cols-2">
-          {ALERT_LEVEL_OPTIONS.map(([k, label, help]) => (
-            <label key={k} className="card flex cursor-pointer gap-3 p-3 font-normal has-[:checked]:border-green has-[:checked]:ring-2 has-[:checked]:ring-green/20">
-              <input type="radio" name="alert_level" value={k} defaultChecked={(p.alert_level || 'everything') === k} className="mt-1" />
-              <span>
-                <span className="block text-[14px] font-bold">{label}</span>
-                <span className="block text-[12.5px] text-muted">{help}</span>
-              </span>
-            </label>
-          ))}
-        </div>
-        <div>
-          <div className="mb-2 text-sm font-medium text-ink-2">Categories for “Important” and “Everything”</div>
-          <Chips name="alert_categories" options={INTERESTS} selected={p.alert_categories?.length ? p.alert_categories : p.interests || []} />
-        </div>
-        <label className="block">
-          <span className="mb-1 block text-sm font-medium text-ink-2">Alert keywords (up to {MAX_ALERT_KEYWORDS}, separated by commas)</span>
-          <textarea name="alert_keywords" rows={2} maxLength={900} defaultValue={(p.alert_keywords || []).join(', ')}
-            placeholder="Claude, WhatsApp beta, free credits, Gemini" className="w-full" />
-        </label>
-      </fieldset>
-      <fieldset id="notifications" className="space-y-3">
-        <legend className="text-[16px] font-extrabold">Notifications</legend>
-        <div className="grid gap-2 sm:grid-cols-2">
-          {NOTIFY.map(([k, l]) => (
-            <label key={k} className="flex items-center gap-2 font-normal">
-              <input type="checkbox" name={`notify_${k}`} defaultChecked={Boolean(notify[k])} />
-              {l}
-            </label>
-          ))}
-        </div>
-        <div className="flex flex-wrap items-center gap-4 pt-2">
-          <label className="flex items-center gap-2">
-            Frequency
-            <select name="notification_frequency" defaultValue={p.notification_frequency || 'daily'}>
-              <option value="realtime">As it happens</option>
-              <option value="daily">Daily digest</option>
-              <option value="weekly">Weekly digest</option>
-              <option value="off">Off</option>
-            </select>
+    <form action={formAction} className="space-y-9" key={JSON.stringify(p.updated_at || '')}>
+      <SettingsGroup id="topics" title="Your topics" description="News and notifications come only from the topics you switch on.">
+        {topics.map(([key, title, description]) => {
+          const [icon, color] = TOPIC_ICON[key] || ['apps', 'ink'];
+          return <SettingsSwitch key={key} name="interests" value={key} defaultChecked={chosen.includes(key)} icon={icon} color={color} title={title} help={description} />;
+        })}
+      </SettingsGroup>
+
+      <SettingsGroup id="alerts" title="How many notifications" description="Only ever for the topics above.">
+        {ALERT_LEVEL_OPTIONS.map(([key, title, help]) => {
+          const [icon, color] = LEVEL_ICON[key];
+          return (
+            <SettingsChoice
+              key={key}
+              name="alert_level"
+              value={key}
+              defaultChecked={level === key}
+              icon={icon}
+              color={color}
+              title={title}
+              help={help}
+              badge={key === 'everything' ? 'Recommended' : null}
+            />
+          );
+        })}
+      </SettingsGroup>
+
+      <SettingsGroup id="words" title="Alert words" description="Optional. A notification whenever a story mentions one of these words, in any topic.">
+        <li className="py-3">
+          <label htmlFor="alert_keywords" className="sr-only">
+            Alert words, separated by commas (up to {MAX_ALERT_KEYWORDS})
           </label>
-          <label className="flex items-center gap-2 font-normal">
-            <input type="checkbox" name="email_digest" defaultChecked={Boolean(p.email_digest)} disabled={!emailAvailable} />
-            Email me a digest {emailAvailable ? '' : '(email is not configured on this deployment)'}
-          </label>
-        </div>
-        <div>
-          <div className="mb-2 text-sm font-medium text-ink-2">Remind me before deadlines</div>
-          <div className="flex flex-wrap gap-3">
-            {[30, 14, 7, 3, 1].map((d) => (
-              <label key={d} className="flex items-center gap-1.5 font-normal">
-                <input type="checkbox" name="deadline_reminder_days" value={d} defaultChecked={reminders.includes(d)} />
-                {d} day{d > 1 ? 's' : ''}
+          <textarea
+            id="alert_keywords"
+            name="alert_keywords"
+            rows={2}
+            maxLength={900}
+            defaultValue={(p.alert_keywords || []).join(', ')}
+            placeholder="Claude, WhatsApp beta, Nvidia, bitcoin"
+            className="w-full"
+          />
+          <p className="mt-1 text-[12.5px] text-muted">Separate them with commas. Up to {MAX_ALERT_KEYWORDS}.</p>
+        </li>
+      </SettingsGroup>
+
+      <SettingsGroup id="more" title="More">
+        <SettingsDetails icon="tune" color="gray" title="More settings" help="Types of alerts, email, regions, programmes and deadline reminders.">
+          <SubHeading>Types of alerts</SubHeading>
+          <ul className="divide-y divide-line border-y border-line">
+            {NOTIFY_GROUPS.map((g) => (
+              <SettingsSwitch key={g.key} name={`notify_${g.key}`} defaultChecked={g.kinds.some((k) => notify[k])} title={g.label} />
+            ))}
+          </ul>
+
+          {emailAvailable && (
+            <>
+              <SubHeading>Email summary</SubHeading>
+              <ul className="divide-y divide-line border-y border-line">
+                {[
+                  ['off', 'No email'],
+                  ['daily', 'Every day'],
+                  ['weekly', 'Every Monday'],
+                ].map(([key, title]) => (
+                  <SettingsChoice key={key} name="email_summary" value={key} defaultChecked={email === key} title={title} />
+                ))}
+              </ul>
+            </>
+          )}
+
+          <SubHeading>Regions</SubHeading>
+          <ul className="divide-y divide-line border-y border-line">
+            {REGION_OPTIONS.map(([key, title]) => (
+              <SettingsSwitch key={key} name="regions" value={key} defaultChecked={(p.regions || []).includes(key)} title={title} />
+            ))}
+          </ul>
+
+          <SubHeading>Programmes in Act now</SubHeading>
+          <div className="grid gap-x-6 sm:grid-cols-2">
+            {OPPORTUNITY_TYPE_OPTIONS.map(([key, title]) => (
+              <label key={key} className="flex cursor-pointer items-center gap-2.5 py-1.5 text-[14.5px] font-normal text-ink">
+                <input type="checkbox" name="opportunity_types" value={key} defaultChecked={(p.opportunity_types || []).includes(key)} className="accent-green" />
+                {title}
               </label>
             ))}
           </div>
-        </div>
-      </fieldset>
-      <SubmitButton>Save preferences</SubmitButton>
-      <FormMessage state={state} />
+          <ul className="mt-2 border-y border-line">
+            <SettingsSwitch name="india_eligible_only" defaultChecked={Boolean(p.india_eligible_only)} title="Only programmes open to people in India" />
+          </ul>
+
+          <SubHeading>Remind me before a deadline</SubHeading>
+          <div className="flex flex-wrap gap-x-5 gap-y-2">
+            {[30, 14, 7, 3, 1].map((d) => (
+              <label key={d} className="flex cursor-pointer items-center gap-2 text-[14.5px] font-normal text-ink">
+                <input type="checkbox" name="deadline_reminder_days" value={d} defaultChecked={reminders.includes(d)} className="accent-green" />
+                {d} day{d > 1 ? 's' : ''} before
+              </label>
+            ))}
+          </div>
+        </SettingsDetails>
+      </SettingsGroup>
+
+      {/* Stays in reach above the phone tab bar while the lists scroll. */}
+      <div className="sticky bottom-[calc(57px+env(safe-area-inset-bottom))] z-10 -mx-4 space-y-2 border-t border-line bg-paper px-4 py-3 sm:-mx-6 sm:px-6 lg:static lg:mx-0 lg:border-0 lg:p-0">
+        <FormMessage state={state} />
+        <SubmitButton pendingLabel="Saving…" className="btn-primary h-12 w-full !text-[16px] lg:w-auto lg:px-8">
+          Save changes
+        </SubmitButton>
+      </div>
     </form>
   );
 }

@@ -11,7 +11,7 @@ const LINKS = [
   { href: '/collections', label: 'Collections' },
   { href: '/opportunities/tracker', label: 'Opportunity tracker' },
   { href: '/following', label: 'Following' },
-  { href: '/preferences', label: 'Preferences' },
+  { href: '/preferences', label: 'Notifications & topics' },
   { href: '/account', label: 'Account' },
 ];
 

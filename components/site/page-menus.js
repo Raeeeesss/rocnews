@@ -2,7 +2,7 @@
 
 export const ACCOUNT_LINKS = [
   { href: '/account', label: 'Your account', icon: 'user' },
-  { href: '/preferences', label: 'Preferences & alerts', icon: 'settings' },
+  { href: '/preferences', label: 'Notifications & topics', icon: 'settings' },
   { href: '/notifications', label: 'Notifications', icon: 'bell' },
   { href: '/bookmarks', label: 'Bookmarks', icon: 'bookmark' },
   { href: '/collections', label: 'Collections', icon: 'layers' },

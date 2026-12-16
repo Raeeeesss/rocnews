@@ -35,7 +35,7 @@ describe('parseKeywords', () => {
 
 describe('alert levels', () => {
   it('lists the four levels the database accepts', () => {
-    expect(ALERT_LEVELS).toEqual(['actionable', 'important', 'everything', 'off']);
+    expect([...ALERT_LEVELS].sort()).toEqual(['actionable', 'everything', 'important', 'off']);
   });
   it('story pushes: everything takes all, important only top stories, others none', () => {
     const minor = { importance: IMPORTANT_MIN - 10, publisher_count: 1, is_breaking: false };

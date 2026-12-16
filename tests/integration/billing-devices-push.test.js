@@ -310,6 +310,33 @@ describe.skipIf(!hasTestDb)('billing, devices and push (integration)', () => {
       expect(sent.filter((s) => s.endpoint.endsWith(payer))).toHaveLength(0);
     });
 
+    it('breaking news and followed companies stay inside the reader’s topics; alert words match any topic', async () => {
+      const u = await newUser();
+      await subscribe(u);
+      await sql`update user_preferences set interests = '{security}', alert_categories = '{security}',
+        alert_keywords = ${[`Quuxly${tag}`]}, alert_level = 'everything' where user_id = ${u}`;
+      const offTopic = await story('brk-off', `Breaking chip deal ${tag}`, { category: 'ai' });
+      const onTopic = await story('brk-on', `Breaking breach ${tag}`, { category: 'security' });
+      await sql`update stories set is_breaking = true, publisher_count = 5 where id = any(${[offTopic, onTopic]}::uuid[])`;
+      await story('kw-off', `Quuxly${tag} raises money`, { category: 'startups' });
+      const [ent] = await sql`insert into entities (slug, name, kind) values (${`itest-${tag}-co`}, ${`Co ${tag}`}, 'company') returning id`;
+      await sql`insert into follows (user_id, entity_id) values (${u}, ${ent.id})`;
+      const followedOff = await story('fol-off', `Co ${tag} opens an office`, { category: 'industry' });
+      const followedOn = await story('fol-on', `Co ${tag} patches a flaw`, { category: 'security' });
+      await sql`insert into story_entities (story_id, entity_id) values (${followedOff}, ${ent.id}), (${followedOn}, ${ent.id})`;
+
+      await runStoryNotifications();
+      const mine = await sql`select kind, title from notifications where user_id = ${u} and title like ${`%${tag}%`} order by title`;
+      expect(mine.map((n) => `${n.kind}: ${n.title}`)).toEqual([
+        `breaking: Breaking breach ${tag}`,
+        `followed_entity: Co ${tag} patches a flaw`,
+        `keyword: Quuxly${tag} raises money`,
+      ]);
+      // These stories would otherwise count as new for the readers of the tests below.
+      await sql`delete from stories where slug = any(${['brk-off', 'brk-on', 'kw-off', 'fol-off', 'fol-on'].map((s) => `itest-${tag}-${s}`)})`;
+      await sql`delete from entities where id = ${ent.id}`;
+    });
+
     it('"important" readers also get top stories in their categories; gone endpoints are removed', async () => {
       const u = await newUser();
       await subscribe(u);

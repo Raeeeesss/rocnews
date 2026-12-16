@@ -1,60 +1,50 @@
 import { requireUser } from '@/lib/auth';
 import { getPreferences } from '@/lib/data/user';
 import { emailEnabled } from '@/lib/env';
-import { PRESETS } from '@/lib/personalization/presets';
-import PreferencesForm, { PresetPicker } from '@/components/preferences/PreferencesForm';
+import { CATEGORY_SECTIONS } from '@/lib/sections';
+import PreferencesForm from '@/components/preferences/PreferencesForm';
 import InstallButton from '@/components/pwa/InstallButton';
 import PushToggle from '@/components/pwa/PushToggle';
-import { PageHeader, SectionHeader } from '@/components/ui/Primitives';
+import { PageHeader } from '@/components/ui/Primitives';
+import { SettingsGroup, SettingsItem } from '@/components/ui/Settings';
 import SideLayout, { AsideBox } from '@/components/ui/SideLayout';
 import SideNav from '@/components/ui/SideNav';
 import { ACCOUNT_LINKS } from '@/components/site/page-menus';
-import OnThisPage from '@/components/ui/OnThisPage';
 
-export const metadata = { title: 'Preferences', robots: { index: false } };
+export const metadata = { title: 'Notifications & topics', robots: { index: false } };
 
+const LABELS = { markets: 'Markets & trading' };
+
+/**
+ * Settings → Notifications & topics. Laid out the way phone settings are
+ * (grouped lists, icon tiles, the most used settings first, rare ones folded
+ * away): this device, topics, how many notifications, alert words, more.
+ */
 export default async function PreferencesPage() {
   const user = await requireUser('/preferences');
   const prefs = await getPreferences(user.id);
+  const topics = Object.entries(CATEGORY_SECTIONS).map(([key, s]) => [key, LABELS[key] || s.title, s.description]);
   return (
     <>
-      <PageHeader kicker="Personalisation" title="Preferences" description="Personalisation is optional. Ranking always starts from importance and verification — your preferences only add boosts." />
+      <PageHeader kicker="Settings" title="Notifications & topics" description="Pick your topics and how many notifications you want. It applies on every device you use." />
       <SideLayout
         nav={<SideNav title="Your RocNews" links={ACCOUNT_LINKS} />}
         aside={
-          <>
-            <OnThisPage />
-            <AsideBox title="How your feed is ranked">
-              <p>Ranking always starts from importance and verification. Your interests, regions and follows only add boosts on top.</p>
-              <p>Alerts follow the settings below, on every device where you turn them on.</p>
-            </AsideBox>
-          </>
+          <AsideBox title="How notifications work">
+            <p>RocNews sends a notification only for stories in the topics you switch on.</p>
+            <p>Alert words are the one exception: they match stories in any topic.</p>
+            <p>Every notification also stays under Alerts, so nothing is lost if your phone was off.</p>
+          </AsideBox>
         }
       >
-        <div className="space-y-10">
-        <section id="device-alerts" className="border-y border-ink py-5">
-          <div>
-            <div className="min-w-0 space-y-3">
-              <div>
-                <h2 className="headline text-[22px]">Alerts on this device</h2>
-                <p className="text-[13.5px] text-muted">Get a notification on your phone or computer the moment something matches your alert settings below.</p>
-              </div>
-              <PushToggle />
-              <div className="border-t border-line pt-3">
-                <p className="mb-2 text-[13.5px] text-muted">RocNews works best installed as an app: it opens full screen and alerts arrive reliably.</p>
-                <InstallButton />
-              </div>
-            </div>
-          </div>
-        </section>
-        <section>
-          <SectionHeader title="Start from a preset" description="Applies interests, regions, opportunity types and a few follows. Everything stays editable." />
-          <PresetPicker presets={PRESETS} current={prefs?.preset} />
-        </section>
-        <section>
-          <SectionHeader title="Fine-tune" />
-          <PreferencesForm prefs={prefs} emailAvailable={emailEnabled()} />
-        </section>
+        <div className="max-w-[720px] space-y-9">
+          <SettingsGroup id="device-alerts" title="This device">
+            <PushToggle />
+            <SettingsItem icon="install_mobile" color="blue" title="Home Screen app" help="Opens full screen, like an app, and notifications arrive reliably.">
+              <InstallButton />
+            </SettingsItem>
+          </SettingsGroup>
+          <PreferencesForm prefs={prefs} topics={topics} emailAvailable={emailEnabled()} />
         </div>
       </SideLayout>
     </>

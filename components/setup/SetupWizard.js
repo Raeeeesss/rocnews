@@ -8,17 +8,17 @@ import { InstallSteps, promptInstall, useCanPrompt, usePlatform } from '@/compon
 import { PUSH_HELP, currentSubscription, pushSupport, turnOnPush } from '@/components/pwa/PushToggle';
 import { FormMessage, SubmitButton } from '@/components/ui/Forms';
 import Icon from '@/components/ui/Icon';
+import { SettingsChoice, SettingsGroup, SettingsSwitch, TOPIC_ICON } from '@/components/ui/Settings';
+import { ALERT_LEVEL_OPTIONS } from '@/lib/personalization/options';
 import FlowSteps from '@/components/flow/FlowSteps';
 
 const PHONES = new Set(['ios-safari', 'ios-other', 'android', 'inapp']);
 const FRAME = 'mx-auto w-full max-w-[680px] px-4 pb-14 pt-6 sm:px-6 sm:pt-10';
 const noop = () => () => {};
 
-const LEVELS = [
-  ['everything', 'Every story', 'A notification for every new story in your topics, the moment RocNews has it.'],
-  ['important', 'Important stories', 'Top stories, breaking news and anything you can act on.'],
-  ['actionable', 'Act-now only', 'Free credits, betas, early access, deadlines and breaking news.'],
-];
+/** The set-up offers every level but "off" (notifications are the point of the set-up). */
+const LEVELS = ALERT_LEVEL_OPTIONS.filter(([key]) => key !== 'off');
+const LEVEL_ICON = { everything: ['notifications_active', 'red'], important: ['local_fire_department', 'orange'], actionable: ['bolt', 'amber'] };
 
 function Steps({ step }) {
   return <FlowSteps steps={['Topics', 'Home Screen', 'Alerts']} current={step} label="Set-up steps" />;
@@ -37,46 +37,37 @@ function ChooseStep({ topics, selected, level, keywords, onDone }) {
     <form action={action} className="space-y-8">
       <div>
         <h1 className={TITLE}>What should RocNews bring you?</h1>
-        <p className="mt-2 text-[15.5px] leading-relaxed text-ink-2">Everything is ticked. Untick what you don’t want; you can change it any time in Preferences.</p>
+        <p className="mt-2 text-[15.5px] leading-relaxed text-ink-2">Switch on the topics you want. RocNews sends notifications only for these, and you can change them any time in Settings.</p>
       </div>
-      <fieldset>
-        <legend className="mb-3 text-[16px] font-extrabold">Topics</legend>
-        <div className="grid gap-px border border-line bg-line sm:grid-cols-2">
-          {topics.map(([key, title, description]) => (
-            <label key={key} className="flex cursor-pointer gap-3 bg-card p-3.5 has-[:checked]:bg-green-soft">
-              <input type="checkbox" name="interests" value={key} defaultChecked={selected.includes(key)} className="mt-1 h-4 w-4 shrink-0 accent-green" />
-              <span>
-                <span className="flex items-center gap-2 text-[15px] font-bold">
-                  <Icon name={key} size={17} /> {title}
-                </span>
-                <span className="mt-0.5 block text-[13px] leading-snug text-muted">{description}</span>
-              </span>
-            </label>
-          ))}
-        </div>
-      </fieldset>
-      <fieldset>
-        <legend className="mb-3 text-[16px] font-extrabold">Notifications on your phone</legend>
-        <div className="grid gap-px border border-line bg-line">
-          {LEVELS.map(([key, title, help]) => (
-            <label key={key} className="flex cursor-pointer gap-3 bg-card p-3.5 has-[:checked]:bg-green-soft">
-              <input type="radio" name="alert_level" value={key} defaultChecked={level === key} className="mt-1 h-4 w-4 shrink-0 accent-green" />
-              <span>
-                <span className="block text-[15px] font-bold">
-                  {title}
-                  {key === 'everything' && <span className="ml-2 text-[11px] font-bold uppercase tracking-[0.05em] text-green">Recommended</span>}
-                </span>
-                <span className="mt-0.5 block text-[13px] leading-snug text-muted">{help}</span>
-              </span>
-            </label>
-          ))}
-        </div>
-        <label className="mt-5 block">
-          <span className="mb-1.5 block text-[15px] font-semibold text-ink">Also alert me about these words</span>
-          <span className="mb-2 block text-[13.5px] text-muted">Optional. Separate them with commas.</span>
-          <textarea name="alert_keywords" rows={2} maxLength={900} defaultValue={keywords} placeholder="Claude, WhatsApp beta, Nvidia, bitcoin" className="w-full" />
-        </label>
-      </fieldset>
+      <SettingsGroup id="setup-topics" title="Topics" description="Switch on at least one. News and notifications come only from these.">
+        {topics.map(([key, title, description]) => {
+          const [icon, color] = TOPIC_ICON[key] || ['apps', 'ink'];
+          return <SettingsSwitch key={key} name="interests" value={key} defaultChecked={selected.includes(key)} icon={icon} color={color} title={title} help={description} />;
+        })}
+      </SettingsGroup>
+      <SettingsGroup id="setup-alerts" title="Notifications on your phone" description="Only ever for the topics you switched on.">
+        {LEVELS.map(([key, title, help]) => {
+          const [icon, color] = LEVEL_ICON[key];
+          return (
+            <SettingsChoice
+              key={key}
+              name="alert_level"
+              value={key}
+              defaultChecked={level === key}
+              icon={icon}
+              color={color}
+              title={title}
+              help={help}
+              badge={key === 'everything' ? 'Recommended' : null}
+            />
+          );
+        })}
+      </SettingsGroup>
+      <label className="block">
+        <span className="mb-1.5 block text-[15px] font-semibold text-ink">Also alert me about these words</span>
+        <span className="mb-2 block text-[13.5px] font-normal text-muted">Optional, in any topic. Separate them with commas.</span>
+        <textarea name="alert_keywords" rows={2} maxLength={900} defaultValue={keywords} placeholder="Claude, WhatsApp beta, Nvidia, bitcoin" className="w-full" />
+      </label>
       <FormMessage state={state} />
       {/* Stays in reach at the bottom of a phone screen while the topics scroll. */}
       <div className="sticky bottom-0 z-10 -mx-4 border-t border-line bg-paper px-4 pb-[calc(0.75rem+env(safe-area-inset-bottom))] pt-3 sm:static sm:mx-0 sm:border-0 sm:p-0">

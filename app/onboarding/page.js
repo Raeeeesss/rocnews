@@ -27,14 +27,21 @@ export default async function OnboardingPage({ searchParams }) {
 
   const prefs = await getPreferences(user.id);
   const topics = Object.entries(CATEGORY_SECTIONS).map(([key, s]) => [key, LABELS[key] || s.title, s.description]);
-  const level = state.choose ? 'everything' : prefs?.alert_level || 'everything';
+  // Nothing is switched on for the reader: they pick (the owner's rule, 2026-12-17), so
+  // notifications only come for what they chose. Topics a reader picked before stay on,
+  // unless they are every topic (the old set-up ticked them all for everyone).
+  const saved = (prefs?.interests || []).filter((k) => CATEGORY_SECTIONS[k]);
+  const selected = saved.length && saved.length < topics.length ? saved : [];
+  // A new reader starts on "Every story" (the database default is the old "actionable");
+  // a reader asked again keeps the level they chose before.
+  const level = user.onboarded && ['everything', 'important', 'actionable'].includes(prefs?.alert_level) ? prefs.alert_level : 'everything';
 
   return (
     <SetupWizard
       choose={state.choose}
       alerts={state.alerts}
       topics={topics}
-      selected={topics.map(([k]) => k)}
+      selected={selected}
       level={level}
       keywords={(prefs?.alert_keywords || []).join(', ')}
       next={next}

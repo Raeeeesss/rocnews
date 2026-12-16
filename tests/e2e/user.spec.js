@@ -71,8 +71,8 @@ test.describe.serial('signed-in reader', () => {
   test('preferences save and sign out', async ({ page }) => {
     expect(await signIn(page, email, password)).toBe(true);
     await page.goto('/preferences');
-    await page.getByRole('button', { name: 'Save preferences' }).click();
-    await expect(page.getByText(/Preferences saved/)).toBeVisible();
+    await page.getByRole('button', { name: 'Save changes' }).click();
+    await expect(page.getByText(/Saved\. News and notifications now follow these topics/)).toBeVisible();
     await page.getByRole('button', { name: 'Account menu' }).click();
     await page.getByRole('menuitem', { name: 'Sign out' }).click();
     await expect(page.getByRole('link', { name: 'Sign in' }).first()).toBeVisible();

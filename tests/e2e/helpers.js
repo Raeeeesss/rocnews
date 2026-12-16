@@ -32,9 +32,11 @@ export async function skipPush(page) {
   await page.context().addCookies([{ name: 'rn_setup_nopush', value: '1', url: new URL(page.url()).origin }]);
 }
 
-/** Finish the first-time set-up: keep the suggested topics and alerts. */
+/** Finish the first-time set-up: switch on one topic (nothing is on by itself), keep the suggested alerts. */
 export async function finishSetup(page) {
   await expect(page.getByRole('heading', { name: 'What should RocNews bring you?' })).toBeVisible();
+  const ai = page.getByRole('switch', { name: /^AI\b/ });
+  if (!(await ai.isChecked())) await ai.check();
   await page.getByRole('button', { name: 'Continue' }).click();
   await page.waitForURL((u) => !u.pathname.startsWith('/onboarding'), { timeout: 15_000 });
 }

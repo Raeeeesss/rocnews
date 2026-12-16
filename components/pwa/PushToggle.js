@@ -2,6 +2,7 @@
 
 import { useEffect, useState, useSyncExternalStore } from 'react';
 import Icon from '@/components/ui/Icon';
+import { SettingsItem } from '@/components/ui/Settings';
 
 const KEY = process.env.NEXT_PUBLIC_VAPID_PUBLIC_KEY || '';
 const noop = () => () => {};
@@ -133,7 +134,11 @@ export async function turnOnPush() {
   return { ok: false, kind: 'server', error: saved.error };
 }
 
-/** Shows whether push alerts are on for this browser (this reader’s one device) and turns them on. */
+/**
+ * Settings row: whether notifications are on for this browser (this reader’s
+ * one device), with a button to turn them on. Fewer notifications = a lower
+ * choice under “How many notifications”, not switching them off here.
+ */
 export default function PushToggle() {
   const base = useSyncExternalStore(noop, pushSupport, () => 'loading');
   const [subscribed, setSubscribed] = useState(null);
@@ -161,7 +166,6 @@ export default function PushToggle() {
         return;
       }
       setSubscribed(true);
-      setMsg({ ok: 'Alerts are on for this device.' });
     } catch (err) {
       setMsg({ error: err?.message || 'Could not turn on alerts.' });
     } finally {
@@ -169,34 +173,37 @@ export default function PushToggle() {
     }
   }
 
-  if (base === 'loading' || (base === 'ready' && subscribed === null)) {
-    return <div className="h-10 w-56 animate-pulse bg-paper-2" aria-hidden />;
+  const loading = base === 'loading' || (base === 'ready' && subscribed === null);
+  let help = '\u00a0';
+  if (!loading) {
+    if (base !== 'ready') help = PUSH_HELP[base];
+    else help = subscribed ? 'On. Stories in your topics reach this device the moment RocNews has them.' : 'Off. Turn on to get each story in your topics as it breaks.';
   }
-  if (base !== 'ready') {
-    return (
-      <p className="flex items-start gap-2 text-[13.5px] leading-relaxed text-muted">
-        <Icon name="info" size={16} className="mt-0.5 shrink-0" />
-        {PUSH_HELP[base]}
-      </p>
+  let control = null;
+  if (loading) control = <span className='block h-9 w-20 animate-pulse bg-paper-2' aria-hidden='true' />;
+  else if (base === 'ready' && subscribed) {
+    control = (
+      <span className='inline-flex items-center gap-1 text-[13px] font-bold uppercase tracking-[0.05em] text-green'>
+        <Icon name='check' size={16} strokeWidth={2.5} /> On
+      </span>
+    );
+  } else if (base === 'ready') {
+    control = (
+      <button type='button' onClick={enable} disabled={busy} className='btn-primary'>
+        <Icon name={busy ? 'refresh' : 'bell'} size={16} className={busy ? 'icon-spin' : ''} />
+        {busy ? 'Turning on…' : 'Turn on'}
+      </button>
     );
   }
   return (
-    <div className="space-y-2.5">
-      {subscribed ? (
-        <div className="space-y-1">
-          <span className="inline-flex items-center gap-1.5 text-[13px] font-bold uppercase tracking-[0.05em] text-green">
-            <Icon name="check" size={15} /> On for this device
-          </span>
-          <p className="text-[13px] text-muted">Notifications stay on for every reader. To get fewer, choose “Important” or “Act-now only” under Push alerts below.</p>
-        </div>
-      ) : (
-        <button type="button" onClick={enable} disabled={busy} className="btn-primary">
-          <Icon name={busy ? 'refresh' : 'bell'} size={16} className={busy ? 'icon-spin' : ''} />
-          {busy ? 'Turning on…' : 'Turn on alerts on this device'}
-        </button>
-      )}
-      {msg?.ok && <p role="status" className="text-[13px] font-medium text-green">{msg.ok}</p>}
-      {msg?.error && <p role="alert" className="text-[13px] font-medium text-red">{msg.error}</p>}
-    </div>
+    <SettingsItem
+      icon='notifications'
+      color='red'
+      title='Notifications on this device'
+      help={help}
+      note={msg?.error && <p role='alert' className='text-[13px] font-medium text-red'>{msg.error}</p>}
+    >
+      {control}
+    </SettingsItem>
   );
 }
