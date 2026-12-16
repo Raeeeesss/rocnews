@@ -102,17 +102,23 @@ are covered by automated tests with locally signed events.
 
 ## 2b. UPI in India: Cashfree Payments (owner decision, 16 Dec 2026)
 
-Readers in India (Vercel's `x-vercel-ip-country: IN`) see rupee plans paid by
-UPI; everyone else keeps the Dodo card checkout. `/subscribe?pay=upi` and
-`?pay=card` switch by hand. Off until `CASHFREE_APP_ID` and
+Readers in India (Vercel's `x-vercel-ip-country: IN`) always pay in rupees
+through Cashfree, by any method it offers (owner, 16 Dec 2026: no Dodo for
+India, Dodo fees are higher); everyone else pays in dollars through Dodo.
+Outside India, `/subscribe?pay=upi` opens the rupee step and `?pay=card` goes
+back; in India `?pay=card` is ignored. Off until `CASHFREE_APP_ID` and
 `CASHFREE_SECRET_KEY` are set.
 
-- **Monthly ₹99**: a UPI AutoPay subscription (`rnm_<user>_<time>`). With the
+- **Monthly ₹99**: an AutoPay subscription (UPI AutoPay or card e-mandate;
+  with the trial also a bank mandate, eNACH, which Cashfree sets up without
+  taking money, so it is not offered when the first ₹99 is due at once) (`rnm_<user>_<time>`). With the
   free trial, AutoPay is set up with ₹1 (refunded) and the first ₹99 is taken
   after 7 days; otherwise ₹99 is paid at once and the next payment is a month
   later. Cashfree takes each payment itself. Cancel: Account → Billing (two
   taps) or the reader's UPI app.
-- **Yearly ₹999**: one UPI payment (an order, `rny_…`, or `rnyt_…` with the 7
+- **Yearly ₹999**: one payment by any method switched on for the account
+  (UPI, cards, net banking, wallets…; Payment Gateway → Settings → Payment
+  Methods) (an order, `rny_…`, or `rnyt_…` with the 7
   free days added). Stored as `status = 'cancelled'` with
   `current_period_end` = order time + 365 (+7) days, so access ends on that
   date by itself and nothing renews.

@@ -24,7 +24,7 @@ function eventSummary(event, ref) {
 }
 
 /**
- * Cashfree webhook endpoint (UPI payments in India). In the Cashfree
+ * Cashfree webhook endpoint (payments in rupees in India). In the Cashfree
  * dashboard, add https://<domain>/api/billing/cashfree for payment and
  * subscription events. Each signed event only says "something changed": the
  * subscription or payment is then fetched from Cashfree and applied.
@@ -37,7 +37,7 @@ function eventSummary(event, ref) {
 export async function POST(request) {
   // Also refuses sandbox events on the production site (see cashfreeConfigured).
   if (!cashfreeConfigured() || !isDatabaseConfigured()) {
-    return Response.json({ ok: false, error: 'UPI payments are not configured' }, { status: 503 });
+    return Response.json({ ok: false, error: 'Payments in rupees are not configured' }, { status: 503 });
   }
   const raw = await request.text();
   if (raw.length > 512 * 1024) return Response.json({ ok: false, error: 'Payload too large' }, { status: 413 });

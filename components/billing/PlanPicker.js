@@ -19,7 +19,7 @@ import { usePaymentWatch } from './usePaymentWatch';
  * With a free trial (`trialDays`, first subscription only) the button starts
  * the trial and "Due today: $0" sits right above it: the card is asked for on
  * Dodo's page, so it has to be plain that nothing is charged today.
- * `upiHref`: the UPI payment step for readers in India, when it is open.
+ * `upiHref`: the rupee payment step (Cashfree) for readers in India, when it is open.
  * @param {{ plans: {key:string,label:string,price:string,per:string,note:string}[], initial?: string, doneHref?: string, trialDays?: number, trialEnds?: string|null, upiHref?: string|null }} props
  */
 export default function PlanPicker({ plans, initial = 'monthly', doneHref = '/subscribe?checkout=done', trialDays = 0, trialEnds = null, upiHref = null }) {
@@ -119,7 +119,7 @@ export default function PlanPicker({ plans, initial = 'monthly', doneHref = '/su
         <p className="mt-4 border-t border-line pt-4 text-[14.5px] text-ink-2">
           In India?{' '}
           <Link href={upiHref} className="link font-semibold">
-            Pay in rupees with UPI
+            Pay in rupees
           </Link>
         </p>
       )}

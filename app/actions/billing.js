@@ -61,10 +61,10 @@ export async function openBillingPortal() {
 }
 
 /**
- * UPI checkout for readers in India (Cashfree). Creates the AutoPay
+ * Rupee checkout for readers in India (Cashfree, any method it offers). Creates the AutoPay
  * subscription (monthly) or the one-time payment (yearly) on the server and
  * returns its session, which the browser hands to Cashfree's checkout.
- * Cashfree asks for a mobile number with every UPI payment.
+ * Cashfree asks for a mobile number with every payment.
  */
 export async function startUpiCheckout(_prev, formData) {
   const user = await getCurrentUser();
@@ -72,7 +72,7 @@ export async function startUpiCheckout(_prev, formData) {
   if (!user) redirect(`/signup?next=${encodeURIComponent('/subscribe?pay=upi')}`);
   if (!cashfreeConfigured() || !indiaPlans().some((p) => p.key === plan)) return NOT_READY;
   const phone = normalizeIndianMobile(formData.get('phone'));
-  if (!phone) return { ok: false, error: 'Enter your 10-digit mobile number. UPI payments need it.' };
+  if (!phone) return { ok: false, error: 'Enter your 10-digit mobile number. Cashfree needs it for the payment.' };
   if (!(await rateLimit(`checkout:${user.id}`, { windowSeconds: 600, max: 10 }))) {
     return { ok: false, error: 'Too many attempts. Please wait a few minutes.' };
   }
@@ -92,23 +92,23 @@ export async function startUpiCheckout(_prev, formData) {
     };
   } catch (err) {
     log.error('billing.cashfree_checkout_failed', { error: err, user: user.id, plan, code: err?.code ?? null });
-    return { ok: false, error: 'Could not open the UPI payment page. Please try again in a minute.' };
+    return { ok: false, error: 'Could not open the payment page. Please try again in a minute.' };
   }
 }
 
-/** Stops UPI AutoPay (monthly, India). Reading carries on until the date already paid for. */
+/** Stops AutoPay (monthly, India, Cashfree). Reading carries on until the date already paid for. */
 export async function cancelUpiAutopay() {
   const user = await getCurrentUser();
   if (!user) redirect('/signin?next=/account/billing');
   const sub = await getSubscription(user.id);
   const ref = sub?.provider === 'cashfree' ? parseCashfreeId(sub.subscription_id) : null;
-  if (!ref || ref.object !== 'subscription' || !cashfreeConfigured()) return { ok: false, error: 'No UPI AutoPay found on this account.' };
+  if (!ref || ref.object !== 'subscription' || !cashfreeConfigured()) return { ok: false, error: 'No AutoPay found on this account.' };
   try {
     await cancelCashfreeSubscription(ref.id);
     await syncCashfreeCheckout(user, ref.id);
   } catch (err) {
     log.error('billing.cashfree_cancel_failed', { error: err, user: user.id, code: err?.code ?? null });
-    return { ok: false, error: 'Could not cancel AutoPay just now. Please try again, or cancel it in your UPI app.' };
+    return { ok: false, error: 'Could not cancel AutoPay just now. Please try again, or stop it in your UPI app or with your bank.' };
   }
   revalidatePath('/account/billing');
   return { ok: true };

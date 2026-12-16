@@ -14,7 +14,7 @@ export default function PrivacyPage() {
         <ul>
           <li>We do not run advertising trackers or sell personal data.</li>
           <li>Your account holds what is needed to run it: your email, password hash (managed by our authentication provider), preferences, and the items you save, follow or track.</li>
-          <li>Card payments are handled by Dodo Payments, our merchant of record. UPI payments in India are handled by Cashfree Payments. RocNews never sees or stores your card, UPI or bank details.</li>
+          <li>Card payments are handled by Dodo Payments, our merchant of record. Payments in rupees in India are handled by Cashfree Payments. RocNews never sees or stores your card, UPI or bank details.</li>
           <li>You can delete your account and all associated data at any time from <Link href="/account">Account</Link>.</li>
         </ul>
         <h2>What we collect</h2>
@@ -38,7 +38,7 @@ export default function PrivacyPage() {
         <h2>Pictures from publishers</h2>
         <p>Some story pictures load directly from the publisher’s own website. When your browser shows such a picture, that website receives your IP address and browser details, as it would if you visited it, but not which RocNews page you were on (we ask browsers not to send it). Representative topic photos load from RocNews itself.</p>
         <h2>Service providers</h2>
-        <p>RocNews runs on infrastructure providers that process data on our behalf: hosting (Vercel), database and authentication (Supabase), card payments and tax (Dodo Payments, which receives your email, name and payment details directly at checkout), UPI payments in India (Cashfree Payments, which receives your email, name and the mobile number you enter from RocNews, and your UPI details directly at checkout; RocNews does not keep your mobile number), push delivery (the push service run by your browser’s maker, which receives the alert text), AI processing for summaries and Ask RocNews ({aiProviderName()}: question text and public news content only, so please keep personal details out of your questions), and email delivery when enabled (Resend). They process data under their own terms and security commitments.</p>
+        <p>RocNews runs on infrastructure providers that process data on our behalf: hosting (Vercel), database and authentication (Supabase), card payments and tax (Dodo Payments, which receives your email, name and payment details directly at checkout), payments in rupees in India (Cashfree Payments, which receives your email, name and the mobile number you enter from RocNews, and your payment details directly at checkout; RocNews does not keep your mobile number), push delivery (the push service run by your browser’s maker, which receives the alert text), AI processing for summaries and Ask RocNews ({aiProviderName()}: question text and public news content only, so please keep personal details out of your questions), and email delivery when enabled (Resend). They process data under their own terms and security commitments.</p>
         <h2>Your rights</h2>
         <p>Depending on where you live — including under India’s Digital Personal Data Protection Act, 2023 and the EU/UK GDPR — you can access, correct, export or erase your personal data, and withdraw consent. Most of this is self-service in your account; for anything else, <Link href="/contact">contact us</Link>.</p>
         <h2>Security</h2>

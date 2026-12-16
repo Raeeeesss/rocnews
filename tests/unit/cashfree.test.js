@@ -293,7 +293,7 @@ describe('what RocNews sends to Cashfree', () => {
     expect(body.subscription_id).toBe(made.id);
     expect(parseCashfreeId(made.id).userId).toBe(USER);
     expect(body.plan_details).toMatchObject({ plan_type: 'PERIODIC', plan_currency: 'INR', plan_amount: 99, plan_max_amount: 99, plan_interval_type: 'MONTH', plan_intervals: 1 });
-    expect(body.authorization_details).toEqual({ authorization_amount: 1, authorization_amount_refund: true, payment_methods: ['upi'] });
+    expect(body.authorization_details).toEqual({ authorization_amount: 1, authorization_amount_refund: true, payment_methods: ['upi', 'card', 'enach'] });
     // 16 Dec 15:30 India time + 7 days = 23 Dec 15:30; Cashfree charges by date, so from 24 Dec 00:00 India time.
     expect(body.subscription_first_charge_time).toBe('2026-12-23T18:30:00Z');
     expect(body.customer_details).toEqual({ customer_name: 'Reader', customer_email: 'reader@example.test', customer_phone: '9876543210' });
@@ -305,7 +305,7 @@ describe('what RocNews sends to Cashfree', () => {
   it('monthly without the trial: ₹99 now, the next a month later', async () => {
     await createMonthlySubscription({ user, phone: '9876543210', trial: false, now: NOW });
     const { body } = sent[0];
-    expect(body.authorization_details).toEqual({ authorization_amount: 99, authorization_amount_refund: false, payment_methods: ['upi'] });
+    expect(body.authorization_details).toEqual({ authorization_amount: 99, authorization_amount_refund: false, payment_methods: ['upi', 'card'] });
     expect(body.subscription_first_charge_time).toBe('2027-01-16T18:30:00Z');
     expect(new URL(body.subscription_meta.return_url).searchParams.get('trial')).toBeNull();
   });
@@ -318,7 +318,8 @@ describe('what RocNews sends to Cashfree', () => {
     expect(parseCashfreeId(made.id)).toMatchObject({ kind: 'rnyt', bonus: true, userId: USER });
     expect(body).toMatchObject({ order_id: made.id, order_amount: 999, order_currency: 'INR' });
     expect(body.customer_details.customer_id).toBe(USER.replace(/-/g, ''));
-    expect(body.order_meta.payment_methods).toBe('upi');
+    // Every method switched on for the account (UPI, cards, net banking, wallets).
+    expect(body.order_meta).not.toHaveProperty('payment_methods');
     expect(body.order_meta.notify_url).toBe('https://www.rocnews.org/api/billing/cashfree');
     expect(body.order_expiry_time).toBe('2026-12-16T11:00:00Z');
   });
@@ -391,16 +392,16 @@ describe('the webhook address: which key signed it', () => {
   });
 });
 
-describe('the UPI question on the FAQ', () => {
-  it('names only the UPI plans that are open', () => {
+describe('the rupee question on the FAQ', () => {
+  it('names only the plans in rupees that are open', () => {
     expect(upiFaq([])).toBeNull();
     const both = upiFaq(['monthly', 'yearly'])[1];
-    expect(both).toContain('₹99 a month by UPI AutoPay');
+    expect(both).toContain('₹99 a month by AutoPay');
     expect(both).toContain('₹999 a year');
     const yearly = upiFaq(['yearly'])[1];
-    expect(yearly).toContain('₹999 a year in one UPI payment');
+    expect(yearly).toContain('₹999 a year in one payment');
     expect(yearly).not.toContain('₹99 a month');
-    expect(yearly).toContain('pay monthly by card');
+    expect(yearly).toContain('monthly in rupees (AutoPay) is not open yet');
     expect(upiFaq(['monthly'])[1]).not.toContain('₹999');
   });
 });

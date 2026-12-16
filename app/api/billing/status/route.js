@@ -13,7 +13,7 @@ const NO_STORE = { 'cache-control': 'no-store' };
  * Has the signed-in reader's payment been confirmed yet? Asked by the payment
  * step (PlanPicker, UpiPlanPicker) after the reader went to pay, so the page
  * can move on by itself. Only yes or no for the reader's own account.
- * `?cf=<id>`: a UPI checkout of the reader's own, checked with Cashfree
+ * `?cf=<id>`: a Cashfree checkout of the reader's own, checked with Cashfree
  * directly instead of waiting for its webhook; `failed: true` when that
  * payment did not go through (nothing more to wait for).
  */

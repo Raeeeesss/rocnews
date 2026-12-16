@@ -21,7 +21,7 @@ const steps = (upi) => [
   [
     'Start your free trial',
     upi
-      ? `${TRIAL_DAYS} days free, on a secure page: Dodo Payments for cards, Cashfree for UPI in India. Then $1 a month (₹99 in India); cancel before and you pay nothing.`
+      ? `${TRIAL_DAYS} days free, on a secure page: Dodo Payments in dollars, or Cashfree Payments in rupees in India. Then $1 a month; cancel before and you pay nothing.`
       : `${TRIAL_DAYS} days free, on a secure page run by Dodo Payments. Then $1 a month; cancel before and you pay nothing.`,
   ],
   ['Set up the app', 'Pick your topics, add RocNews to your Home Screen and turn on notifications.'],

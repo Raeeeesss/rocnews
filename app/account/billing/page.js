@@ -32,13 +32,13 @@ function periodLine(sub) {
   if (!end) return null;
   if (isPrepaidYear(sub)) {
     return grantsAccess(sub.status, sub.current_period_end)
-      ? `Paid by UPI. You can read until ${end}. Nothing is taken again; renew then if you like.`
+      ? `Paid. You can read until ${end}. Nothing is taken again; renew then if you like.`
       : `Your year ended on ${end}.`;
   }
   const upi = sub.provider === 'cashfree';
-  if (upi && sub.status === 'active') return `Next payment of ₹99 on ${end}, by UPI AutoPay. Your bank tells you a day before.`;
+  if (upi && sub.status === 'active') return `Next payment of ₹99 on ${end}, by AutoPay. You are told before it is taken.`;
   if (upi && sub.status === 'cancelled' && grantsAccess(sub.status, sub.current_period_end)) return `AutoPay cancelled. You can keep reading until ${end}, and nothing more will be taken.`;
-  if (upi && sub.status === 'on_hold') return `The last UPI AutoPay payment did not go through. You can read until ${end}.`;
+  if (upi && sub.status === 'on_hold') return `The last AutoPay payment did not go through. You can read until ${end}.`;
   if (sub.status === 'active' && sub.cancel_at_period_end) return `Cancelled. You can keep reading until ${end}, and you won’t be charged again.`;
   if (sub.status === 'active') return `Renews on ${end}.`;
   if (sub.status === 'past_due') return `Your last payment didn’t go through. Update your payment method before ${end} to keep reading.`;
@@ -75,7 +75,7 @@ export default async function BillingPage({ searchParams }) {
         nav={<SideNav title="Your RocNews" links={ACCOUNT_LINKS} />}
         aside={
           <AsideBox title="How billing works">
-            <p>Card payments are handled by Dodo Payments, our merchant of record. UPI payments in India are handled by Cashfree Payments. RocNews never sees or stores your card or bank details.</p>
+            <p>Card payments are handled by Dodo Payments, our merchant of record. Payments in rupees in India are handled by Cashfree Payments. RocNews never sees or stores your card, bank or UPI details.</p>
             <p>Cancelling stops the next renewal; you keep access until the end of the period you paid for.</p>
             <p className="flex flex-wrap gap-x-3">
               <Link href="/refunds" className="link">Refund policy</Link>
@@ -120,7 +120,7 @@ export default async function BillingPage({ searchParams }) {
             )}
             {autopay && (
               <p className="mt-4 text-[13px] text-muted">
-                You can also stop AutoPay in your UPI app (look for AutoPay or Mandates). Receipts for UPI payments come from Cashfree Payments by email.
+                You can also stop AutoPay in your UPI app or with your bank (look for AutoPay, Mandates or e-mandates).
               </p>
             )}
           </section>

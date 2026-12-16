@@ -31,7 +31,7 @@ export default function PricingCard({ plans, upiPlans = [], signedIn, current = 
             <span className="text-[15px] text-muted">/ month</span>
           </div>
           {yearly && <p className="mt-1 text-[13.5px] text-muted">or {yearly.price} a year (two months free)</p>}
-          {upi && <p className="mt-1 text-[13.5px] text-muted">In India: {upi} with UPI</p>}
+          {upi && <p className="mt-1 text-[13.5px] text-muted">In India: {upi}, in rupees</p>}
         </div>
         <span className="text-right text-[12px] font-bold uppercase tracking-[0.06em] text-green">
           {TRIAL_DAYS} days free
@@ -53,7 +53,7 @@ export default function PricingCard({ plans, upiPlans = [], signedIn, current = 
         {current === 'active' ? (
           <Link href="/account/billing" className="btn-secondary w-full">Manage subscription</Link>
         ) : signedIn && upi ? (
-          // UPI is open: the payment step picks rupees by UPI (India) or dollars by card.
+          // Rupees are open: the payment step picks rupees (India, Cashfree) or dollars (Dodo).
           <Link href="/subscribe" className="btn-primary h-12 w-full !text-[15px]">
             Choose how to pay <Icon name="arrow-right" size={16} />
           </Link>
@@ -68,7 +68,7 @@ export default function PricingCard({ plans, upiPlans = [], signedIn, current = 
           </>
         )}
         <p className="text-center text-[12px] leading-relaxed text-muted">
-          One device at a time. Card payments and any applicable tax are handled by Dodo Payments, our merchant of record{upi ? '; UPI payments in India by Cashfree Payments' : ''}.
+          One device at a time. Card payments and any applicable tax are handled by Dodo Payments, our merchant of record{upi ? '; payments in rupees in India by Cashfree Payments' : ''}.
         </p>
       </div>
     </div>

@@ -34,8 +34,9 @@ function loadCashfree() {
 }
 
 /**
- * The payment step for readers in India: ₹99 a month by UPI AutoPay or ₹999
- * a year in one UPI payment, through Cashfree. Like PlanPicker: one choice,
+ * The payment step for readers in India, in rupees through Cashfree: ₹99 a
+ * month by AutoPay (UPI, card or bank mandate) or ₹999 a year in one payment
+ * (any method Cashfree offers). Like PlanPicker: one choice,
  * one button, and what is paid today written right above it.
  *
  * The server creates the subscription or payment and returns its session;
@@ -44,10 +45,10 @@ function loadCashfree() {
  * Home Screen app, usePaymentWatch does the same for the page left behind.
  * `doneHref`: "/subscribe?checkout=done…" ("&trial=1" is added for a monthly free trial).
  * @param {{ plans: {key:string,label:string,price:string,per:string,note:string}[], initial?: string, doneHref: string,
- *   trialDays?: number, trialEnds?: string|null, monthEnds?: string, yearEnds?: string, cardHref?: string|null,
- *   cardMonthly?: string|null }} props cardMonthly: the monthly card price, shown when UPI has no monthly plan
+ *   trialDays?: number, trialEnds?: string|null, monthEnds?: string, yearEnds?: string, cardHref?: string|null }} props
+ *   cardHref: back to paying in dollars (only outside India)
  */
-export default function UpiPlanPicker({ plans, initial = 'monthly', doneHref, trialDays = 0, trialEnds = null, monthEnds = '', yearEnds = '', cardHref = null, cardMonthly = null }) {
+export default function UpiPlanPicker({ plans, initial = 'monthly', doneHref, trialDays = 0, trialEnds = null, monthEnds = '', yearEnds = '', cardHref = null }) {
   const [state, action, pending] = useActionState(startUpiCheckout, null);
   const [plan, setPlan] = useState(plans.some((p) => p.key === initial) ? initial : plans[0]?.key);
   const chosen = plans.find((p) => p.key === plan) || plans[0];
@@ -85,7 +86,7 @@ export default function UpiPlanPicker({ plans, initial = 'monthly', doneHref, tr
 
   const opening = Boolean(state?.checkout) && failed !== state.checkout.id;
   const busy = pending || opening;
-  const error = state?.error || (state?.checkout && failed === state.checkout.id ? 'Could not open the UPI payment page. Check your connection and try again.' : null);
+  const error = state?.error || (state?.checkout && failed === state.checkout.id ? 'Could not open the payment page. Check your connection and try again.' : null);
   return (
     <form action={action}>
       <input type="hidden" name="app" value={app ? '1' : ''} />
@@ -139,7 +140,7 @@ export default function UpiPlanPicker({ plans, initial = 'monthly', doneHref, tr
             className="h-12 min-w-0 flex-1 !text-[16px]"
           />
         </div>
-        <p className="text-[13px] leading-snug text-muted">Cashfree needs it for UPI payments. RocNews does not keep it.</p>
+        <p className="text-[13px] leading-snug text-muted">Cashfree needs it for the payment. RocNews does not keep it.</p>
       </div>
 
       {chosen && (
@@ -154,7 +155,7 @@ export default function UpiPlanPicker({ plans, initial = 'monthly', doneHref, tr
               </dd>
               {trial && (
                 <dd className="col-span-2 mt-1 text-[13px] leading-snug text-muted">
-                  Setting up UPI AutoPay takes ₹1, which Cashfree gives back. Cancel before {trialEnds || 'the trial ends'} and you pay nothing.
+                  Setting up AutoPay can take ₹1, which Cashfree gives back. Cancel before {trialEnds || 'the trial ends'} and you pay nothing.
                 </dd>
               )}
             </>
@@ -172,12 +173,12 @@ export default function UpiPlanPicker({ plans, initial = 'monthly', doneHref, tr
 
       <button type="submit" disabled={busy || !chosen} className="btn-primary mt-6 h-[52px] w-full !text-[16px]">
         <Icon name={busy ? 'refresh' : 'lock'} size={18} className={busy ? 'icon-spin' : ''} />
-        {busy ? 'Opening UPI payment…' : trial ? `Start ${trialDays}-day free trial` : `Pay ${chosen?.price} with UPI`}
+        {busy ? 'Opening payment…' : trial ? `Start ${trialDays}-day free trial` : `Pay ${chosen?.price}`}
       </button>
       {notPaid ? (
         <div role="alert" className="mt-4 border-l-[3px] border-red py-1 pl-3 text-[14.5px] leading-snug text-ink-2">
           <p>
-            <b>The UPI payment didn’t go through.</b> You can try again with the same or another UPI app.
+            <b>The payment didn’t go through.</b> You can try again, the same way or another way.
           </p>
           <p className="mt-1.5">
             <button type="button" className="link font-semibold" onClick={() => window.location.reload()}>
@@ -207,26 +208,18 @@ export default function UpiPlanPicker({ plans, initial = 'monthly', doneHref, tr
         <Icon name="shield" size={16} className="mt-0.5 shrink-0" />
         <span>
           {chosen?.key === 'monthly'
-            ? 'Secure UPI payment by Cashfree Payments. Your UPI app asks you to approve AutoPay of ₹99 a month, and your bank tells you a day before each payment. Cancel any time from Account → Billing or in your UPI app.'
-            : 'Secure UPI payment by Cashfree Payments. Pay with any UPI app. RocNews never sees your UPI PIN or bank details.'}
+            ? 'Secure payment by Cashfree Payments. On their page you approve AutoPay of ₹99 a month (UPI, card or bank), and you are told before each payment. Cancel any time from Account → Billing.'
+            : 'Secure payment by Cashfree Payments: UPI and the other ways shown on their page. RocNews never sees your card, bank or UPI details.'}
         </span>
       </p>
-      {cardHref &&
-        (cardMonthly && !plans.some((p) => p.key === 'monthly') ? (
-          <p className="mt-4 border-t border-line pt-4 text-[14.5px] text-ink-2">
-            Rather pay monthly?{' '}
-            <Link href={cardHref} className="link font-semibold">
-              Pay {cardMonthly} a month by card
-            </Link>
-          </p>
-        ) : (
-          <p className="mt-4 border-t border-line pt-4 text-[14.5px] text-ink-2">
-            Outside India, or paying by card?{' '}
-            <Link href={cardHref} className="link font-semibold">
-              Pay in US dollars
-            </Link>
-          </p>
-        ))}
+      {cardHref && (
+        <p className="mt-4 border-t border-line pt-4 text-[14.5px] text-ink-2">
+          Outside India?{' '}
+          <Link href={cardHref} className="link font-semibold">
+            Pay in US dollars
+          </Link>
+        </p>
+      )}
     </form>
   );
 }

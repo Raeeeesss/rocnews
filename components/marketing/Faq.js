@@ -13,7 +13,7 @@ export const FAQ = [
   ['How fast are alerts?', 'Sources are checked every few minutes. An alert goes out as soon as a story is confirmed by its first source and matches what you chose to be alerted about.'],
 ];
 
-/** The questions, with the UPI one after "How do I pay?" when UPI is open. */
+/** The questions, with the rupee one after "How do I pay?" when paying in rupees is open. */
 export function faqItems() {
   const upi = upiFaq(indiaPlans().map((p) => p.key));
   if (!upi) return FAQ;

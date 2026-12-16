@@ -39,7 +39,7 @@ export default function RefundsPage() {
         <h2>How to ask</h2>
         <p>
           Use the <Link href="/contact">contact form</Link> with the email address on your account and the date of the charge. Card refunds are issued through Dodo
-          Payments, our merchant of record, and UPI refunds through Cashfree Payments, in both cases to the original payment method. Banks usually take 5–10
+          Payments, our merchant of record, and refunds of payments in rupees through Cashfree Payments, in both cases to the original payment method. Banks usually take 5–10
           business days to show a refund.
         </p>
         <h2>Service problems</h2>

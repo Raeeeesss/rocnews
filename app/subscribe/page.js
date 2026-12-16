@@ -33,9 +33,10 @@ const INCLUDED = [
  * checkout it waits for the confirmation and then opens the set-up, so a
  * new reader never has to look for the next page.
  *
- * Readers in India (Vercel's country header) pay in rupees by UPI through
- * Cashfree; everyone else by card in dollars through Dodo. ?pay=upi or
- * ?pay=card switches. Back from Cashfree (?cf=<id>), the payment is checked
+ * Readers in India (Vercel's country header) always pay in rupees through
+ * Cashfree, by any method it offers (owner, 16 Dec 2026); everyone else in
+ * dollars through Dodo. Outside India, ?pay=upi opens the rupee step and
+ * ?pay=card goes back. Back from Cashfree (?cf=<id>), the payment is checked
  * with Cashfree straight away instead of waiting for its webhook.
  */
 export default async function SubscribePage({ searchParams }) {
@@ -46,7 +47,7 @@ export default async function SubscribePage({ searchParams }) {
   const fromApp = checkout === 'done' && sp?.app === '1';
   // Back from a checkout that started a free trial (nothing was charged).
   const trialStarted = checkout === 'done' && sp?.trial === '1';
-  // Back from Cashfree's UPI page: which subscription or payment to check.
+  // Back from Cashfree's payment page: which subscription or payment to check.
   const cf = checkout === 'done' && typeof sp?.cf === 'string' && parseCashfreeId(sp.cf) ? sp.cf : null;
   const pay = sp?.pay === 'upi' || sp?.pay === 'card' ? sp.pay : null;
   let next = safeNext(typeof sp?.next === 'string' ? sp.next : '/');
@@ -119,7 +120,7 @@ export default async function SubscribePage({ searchParams }) {
           </p>
           {trialStarted ? (
             <p className="mt-2 text-[15px] leading-relaxed text-ink-2">
-              {upi ? 'The ₹1 taken to set up UPI AutoPay is given back.' : 'Nothing was charged today.'}{p ? ` From ${until || 'the end of the trial'}, RocNews ${p.label} is ${p.price} a ${p.per}.` : ''} Cancel before
+              {upi ? 'If ₹1 was taken to set up AutoPay, it is given back.' : 'Nothing was charged today.'}{p ? ` From ${until || 'the end of the trial'}, RocNews ${p.label} is ${p.price} a ${p.per}.` : ''} Cancel before
               then in Account → Billing and you pay nothing.
             </p>
           ) : (
@@ -147,16 +148,16 @@ export default async function SubscribePage({ searchParams }) {
     );
   }
 
-  // Came back from a UPI payment that did not go through: nothing to wait for.
+  // Came back from a Cashfree payment that did not go through: nothing to wait for.
   if (checkout === 'done' && upiFailed) {
     const again = `/subscribe?pay=upi${parseCashfreeId(cf).plan === 'yearly' ? '&plan=yearly' : ''}${sp?.next ? `&next=${encodeURIComponent(next)}` : ''}`;
     return (
       <FlowPage steps={<FlowSteps steps={trialStarted ? JOIN_STEPS : PAY_STEPS} current={2} />} title="Payment didn’t go through">
         {fromApp && <BackToApp />}
         <div role="alert" className="border-2 border-red p-5">
-          <p className="text-[18px] font-bold text-red">The UPI payment was not completed.</p>
+          <p className="text-[18px] font-bold text-red">The payment was not completed.</p>
           <p className="mt-2 text-[15px] leading-relaxed text-ink-2">
-            You were not charged. If your bank shows money taken, it comes back to you by itself. You can try again with the same or another UPI app.
+            You were not charged. If your bank shows money taken, it comes back to you by itself. You can try again, the same way or another way.
           </p>
         </div>
         <a href={again} className="btn-primary mt-6 h-[52px] w-full !text-[16px]">
@@ -178,10 +179,10 @@ export default async function SubscribePage({ searchParams }) {
   const cardPlans = availablePlans();
   const upiPlans = indiaPlans();
   const inIndia = (await headers()).get('x-vercel-ip-country') === 'IN';
-  // UPI for readers in India (or when asked for, or when it is the only way to pay).
-  const upi = upiPlans.length > 0 && (pay === 'upi' || (pay !== 'card' && inIndia) || !cardPlans.length);
+  // Rupees through Cashfree for readers in India (always), when asked for, or when it is the only way to pay.
+  const upi = upiPlans.length > 0 && (inIndia || pay === 'upi' || !cardPlans.length);
   const plans = upi ? upiPlans : cardPlans;
-  const switchHref = (to, keepPlan = true) => `/subscribe?pay=${to}${keepPlan && plan === 'yearly' ? '&plan=yearly' : ''}${sp?.next ? `&next=${encodeURIComponent(next)}` : ''}`;
+  const switchHref = (to) => `/subscribe?pay=${to}${plan === 'yearly' ? '&plan=yearly' : ''}${sp?.next ? `&next=${encodeURIComponent(next)}` : ''}`;
   const ended = access.reason === 'lapsed' && access.subscription?.current_period_end ? formatDate(access.subscription.current_period_end) : null;
   // A first subscription starts with the free trial; subscribing again pays from day one.
   const trial = trialEligible(access.subscription);
@@ -216,8 +217,7 @@ export default async function SubscribePage({ searchParams }) {
           trialEnds={trial ? formatDate(firstChargeTime(now, true)) : null}
           monthEnds={formatDate(firstChargeTime(now, false))}
           yearEnds={formatDate(addDays(now, YEAR_DAYS + (trial ? TRIAL_DAYS : 0)))}
-          cardHref={cardPlans.length ? switchHref('card', upiPlans.some((p) => p.key === 'monthly')) : null}
-          cardMonthly={cardPlans.find((p) => p.key === 'monthly')?.price || null}
+          cardHref={cardPlans.length && !inIndia ? switchHref('card') : null}
         />
       ) : plans.length ? (
         <PlanPicker

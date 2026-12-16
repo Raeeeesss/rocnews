@@ -5,7 +5,7 @@ import { cancelUpiAutopay } from '@/app/actions/billing';
 import Icon from '@/components/ui/Icon';
 
 /**
- * Stops UPI AutoPay (monthly, India). Two taps, so nobody cancels by
+ * Stops AutoPay (monthly, India, Cashfree). Two taps, so nobody cancels by
  * accident: the first says what happens, the second does it.
  */
 export default function CancelAutopayButton({ until = null }) {
@@ -28,7 +28,7 @@ export default function CancelAutopayButton({ until = null }) {
   return (
     <form action={action} className="w-full border-l-[3px] border-ink py-1 pl-3">
       <p className="text-[14.5px] leading-snug text-ink-2">
-        Cancel UPI AutoPay? No more payments will be taken{until ? `, and you can keep reading until ${until}` : ''}.
+        Cancel AutoPay? No more payments will be taken{until ? `, and you can keep reading until ${until}` : ''}.
       </p>
       <div className="mt-3 flex flex-wrap items-center gap-3">
         <button type="submit" disabled={pending} className="btn-primary h-12 !px-5 !text-[15px]">
