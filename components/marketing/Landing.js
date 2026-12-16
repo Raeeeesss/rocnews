@@ -8,7 +8,7 @@ import { SOURCE_LOGOS } from '@/lib/source-logos';
 import { SCREENS, SCREENS_CAPTURED } from '@/lib/product-screens';
 import Icon from '@/components/ui/Icon';
 import PricingCard from '@/components/billing/PricingCard';
-import { FAQ } from './Faq';
+import { faqItems } from './Faq';
 import CoverageIndex from './CoverageIndex';
 import FrontHero from '@/components/news/FrontHero';
 import ProductTour from './ProductTour';
@@ -63,7 +63,7 @@ const AZ = [
   ['external', 'Every source linked'],
 ];
 
-export default function Landing({ stats, publishers = [], openProgrammes = 0, plans, paywall, front = {} }) {
+export default function Landing({ stats, publishers = [], openProgrammes = 0, plans, upiPlans = [], paywall, front = {} }) {
   const join = '/signup';
   // The live bar offers "N new stories" for anything RocNews adds after this moment.
   const renderedAt = new Date().toISOString();
@@ -83,7 +83,7 @@ export default function Landing({ stats, publishers = [], openProgrammes = 0, pl
   ].filter((f) => f.n > 0);
 
   // Payment questions only matter when reading is paid.
-  const faq = paywall ? FAQ : FAQ.filter(([q]) => q.startsWith('Is it only') || q.startsWith('How fast'));
+  const faq = paywall ? faqItems() : faqItems().filter(([q]) => q.startsWith('Is it only') || q.startsWith('How fast'));
 
   const coverage = Object.entries(CATEGORY_SECTIONS).map(([key, s]) => ({
     key,
@@ -311,7 +311,7 @@ export default function Landing({ stats, publishers = [], openProgrammes = 0, pl
           </p>
           {paywall && (
             <div className="mt-8">
-              <PricingCard plans={plans} signedIn={false} />
+              <PricingCard plans={plans} upiPlans={upiPlans} signedIn={false} />
             </div>
           )}
         </div>

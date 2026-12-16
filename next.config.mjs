@@ -15,17 +15,19 @@ const supabaseOrigin = (() => {
 // (tracked in docs/operations/SECURITY.md). Everything else is locked down.
 const csp = [
   "default-src 'self'",
-  `script-src 'self' 'unsafe-inline'${isProd ? '' : " 'unsafe-eval'"}`,
+  // Cashfree's checkout script, loaded on the payment step for readers in India (UPI).
+  `script-src 'self' 'unsafe-inline' https://sdk.cashfree.com${isProd ? '' : " 'unsafe-eval'"}`,
   "style-src 'self' 'unsafe-inline'",
   "img-src 'self' data: blob: https:",
   "font-src 'self' data:",
-  `connect-src 'self'${supabaseOrigin ? ' ' + supabaseOrigin : ''}`,
+  `connect-src 'self'${supabaseOrigin ? ' ' + supabaseOrigin : ''} https://*.cashfree.com`,
   // Videos from official YouTube channels play in YouTube's privacy-enhanced player.
-  'frame-src https://www.youtube-nocookie.com',
+  'frame-src https://www.youtube-nocookie.com https://*.cashfree.com',
   "frame-ancestors 'none'",
   "base-uri 'self'",
-  // Server actions redirect to Dodo Payments' hosted checkout and customer portal.
-  "form-action 'self' https://*.dodopayments.com",
+  // Server actions redirect to Dodo Payments' hosted checkout and customer portal;
+  // Cashfree's checkout may post to its own pages.
+  "form-action 'self' https://*.dodopayments.com https://*.cashfree.com",
   "object-src 'none'",
   ...(isProd ? ['upgrade-insecure-requests'] : []),
 ].join('; ');

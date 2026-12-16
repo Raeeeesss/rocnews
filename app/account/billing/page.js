@@ -2,9 +2,10 @@ import Link from '@/components/ui/Link';
 import { redirect } from 'next/navigation';
 import { requireUser, safeNext } from '@/lib/auth';
 import { getSubscription, grantsAccess } from '@/lib/billing/access';
-import { PLANS } from '@/lib/billing/plans';
-import { paywallEnabled } from '@/lib/env';
+import { isPrepaidYear, planDetails } from '@/lib/billing/plans';
+import { cashfreeConfigured, paywallEnabled } from '@/lib/env';
 import { formatDate } from '@/lib/format';
+import CancelAutopayButton from '@/components/billing/CancelAutopayButton';
 import PortalButton from '@/components/billing/PortalButton';
 import Icon from '@/components/ui/Icon';
 import { Notice, PageHeader } from '@/components/ui/Primitives';
@@ -29,6 +30,15 @@ const STATUS = {
 function periodLine(sub) {
   const end = sub.current_period_end ? formatDate(sub.current_period_end) : null;
   if (!end) return null;
+  if (isPrepaidYear(sub)) {
+    return grantsAccess(sub.status, sub.current_period_end)
+      ? `Paid by UPI. You can read until ${end}. Nothing is taken again; renew then if you like.`
+      : `Your year ended on ${end}.`;
+  }
+  const upi = sub.provider === 'cashfree';
+  if (upi && sub.status === 'active') return `Next payment of ₹99 on ${end}, by UPI AutoPay. Your bank tells you a day before.`;
+  if (upi && sub.status === 'cancelled' && grantsAccess(sub.status, sub.current_period_end)) return `AutoPay cancelled. You can keep reading until ${end}, and nothing more will be taken.`;
+  if (upi && sub.status === 'on_hold') return `The last UPI AutoPay payment did not go through. You can read until ${end}.`;
   if (sub.status === 'active' && sub.cancel_at_period_end) return `Cancelled. You can keep reading until ${end}, and you won’t be charged again.`;
   if (sub.status === 'active') return `Renews on ${end}.`;
   if (sub.status === 'past_due') return `Your last payment didn’t go through. Update your payment method before ${end} to keep reading.`;
@@ -46,7 +56,17 @@ export default async function BillingPage({ searchParams }) {
   const covered = Boolean(sub && grantsAccess(sub.status, sub.current_period_end));
   const staff = user.role === 'editor' || user.role === 'admin';
   const next = sp?.next ? safeNext(String(sp.next)) : null;
-  const status = sub ? STATUS[sub.status] || { label: sub.status, tone: 'text-ink-2' } : null;
+  const prepaid = isPrepaidYear(sub);
+  const plan = planDetails(sub);
+  const status = !sub
+    ? null
+    : prepaid
+      ? covered
+        ? { label: 'Paid', tone: 'text-green' }
+        : STATUS.expired
+      : STATUS[sub.status] || { label: sub.status, tone: 'text-ink-2' };
+  const rupees = cashfreeConfigured() ? ' (₹99 in India)' : '';
+  const autopay = sub?.provider === 'cashfree' && sub.plan === 'monthly' && ['active', 'on_hold', 'pending'].includes(sub.status) && cashfreeConfigured();
 
   return (
     <>
@@ -55,7 +75,7 @@ export default async function BillingPage({ searchParams }) {
         nav={<SideNav title="Your RocNews" links={ACCOUNT_LINKS} />}
         aside={
           <AsideBox title="How billing works">
-            <p>Payments are handled by Dodo Payments, our merchant of record. RocNews never sees or stores your card details.</p>
+            <p>Card payments are handled by Dodo Payments, our merchant of record. UPI payments in India are handled by Cashfree Payments. RocNews never sees or stores your card or bank details.</p>
             <p>Cancelling stops the next renewal; you keep access until the end of the period you paid for.</p>
             <p className="flex flex-wrap gap-x-3">
               <Link href="/refunds" className="link">Refund policy</Link>
@@ -73,10 +93,10 @@ export default async function BillingPage({ searchParams }) {
               <div>
                 <div className="kicker">Your plan</div>
                 <div className="mt-1 text-[22px] font-bold tracking-tight">
-                  RocNews {PLANS[sub.plan]?.label || ''}{' '}
-                  {PLANS[sub.plan] && (
+                  RocNews {plan?.label || ''}{' '}
+                  {plan && (
                     <span className="text-[15px] font-medium text-muted">
-                      · {PLANS[sub.plan].price} / {PLANS[sub.plan].per}
+                      · {plan.price} / {plan.per}
                     </span>
                   )}
                 </div>
@@ -85,16 +105,22 @@ export default async function BillingPage({ searchParams }) {
             </div>
             {periodLine(sub) && <p className="mt-3 text-[14.5px] text-ink-2">{periodLine(sub)}</p>}
             <div className="mt-5 flex flex-wrap items-center gap-3">
-              {sub.customer_id && <PortalButton label={covered ? 'Manage subscription' : 'Payment history'} />}
+              {sub.provider === 'dodo' && sub.customer_id && <PortalButton label={covered ? 'Manage subscription' : 'Payment history'} />}
+              {autopay && <CancelAutopayButton until={sub.current_period_end ? formatDate(sub.current_period_end) : null} />}
               {covered && next && (
                 <Link href={next} className="btn-primary">
                   Continue reading <Icon name="arrow-right" size={16} />
                 </Link>
               )}
             </div>
-            {covered && (
+            {covered && sub.provider === 'dodo' && (
               <p className="mt-4 text-[13px] text-muted">
                 Change your card, download invoices or cancel in the billing portal, run by Dodo Payments. Cancelling stops the next renewal; you keep access until the date above.
+              </p>
+            )}
+            {autopay && (
+              <p className="mt-4 text-[13px] text-muted">
+                You can also stop AutoPay in your UPI app (look for AutoPay or Mandates). Receipts for UPI payments come from Cashfree Payments by email.
               </p>
             )}
           </section>
@@ -104,7 +130,7 @@ export default async function BillingPage({ searchParams }) {
 
         {!covered && !staff && (
           <div>
-            {paywallEnabled() && <p className="mb-3 text-[15px] text-ink-2">A subscription is needed to read RocNews: {sub ? '$1 a month' : `${TRIAL_DAYS} days free, then $1 a month`}, cancel any time.</p>}
+            {paywallEnabled() && <p className="mb-3 text-[15px] text-ink-2">A subscription is needed to read RocNews: {sub ? `$1 a month${rupees}` : `${TRIAL_DAYS} days free, then $1 a month${rupees}`}, cancel any time.</p>}
             <Link href={next ? `/subscribe?next=${encodeURIComponent(next)}` : '/subscribe'} className="btn-primary h-12 !px-6 !text-[15px]">
               Choose a plan <Icon name="arrow-right" size={16} />
             </Link>

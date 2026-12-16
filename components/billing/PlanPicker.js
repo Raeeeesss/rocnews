@@ -1,83 +1,42 @@
 'use client';
 
-import { useActionState, useEffect, useRef, useState } from 'react';
+import { useActionState, useEffect, useState } from 'react';
+import Link from '@/components/ui/Link';
 import { startCheckout } from '@/app/actions/billing';
 import { useInstalledApp } from '@/components/pwa/AppRefresh';
 import Icon from '@/components/ui/Icon';
-
-const CHECK_MS = 4000;
-/** Stop asking after this long (a payment page left open and forgotten). */
-const GIVE_UP_MS = 20 * 60 * 1000;
+import { usePaymentWatch } from './usePaymentWatch';
 
 /**
  * The payment step: pick monthly or yearly, then one button to the secure
  * checkout. One choice and one button, with the price on the button, so
  * nobody wonders what they are about to pay.
  *
- * Coming back from the payment page: in the Home Screen app, Dodo's page
- * opens in a browser window over this one, and this page is left as it was
- * ("Opening secure payment…"). So it asks /api/billing/status every few
- * seconds and when the reader comes back, and once Dodo has confirmed the
- * payment it opens `doneHref` ("Payment received") by itself. In a browser,
- * Back can bring this page back from the cache: it is loaded fresh instead.
+ * Coming back from the payment page (in the Home Screen app, Dodo's page
+ * opens in a browser window over this one): usePaymentWatch opens
+ * `doneHref` ("Payment received") by itself once Dodo has confirmed it.
  *
  * With a free trial (`trialDays`, first subscription only) the button starts
  * the trial and "Due today: $0" sits right above it: the card is asked for on
  * Dodo's page, so it has to be plain that nothing is charged today.
- * @param {{ plans: {key:string,label:string,price:string,per:string,note:string}[], initial?: string, doneHref?: string, trialDays?: number, trialEnds?: string|null }} props
+ * `upiHref`: the UPI payment step for readers in India, when it is open.
+ * @param {{ plans: {key:string,label:string,price:string,per:string,note:string}[], initial?: string, doneHref?: string, trialDays?: number, trialEnds?: string|null, upiHref?: string|null }} props
  */
-export default function PlanPicker({ plans, initial = 'monthly', doneHref = '/subscribe?checkout=done', trialDays = 0, trialEnds = null }) {
+export default function PlanPicker({ plans, initial = 'monthly', doneHref = '/subscribe?checkout=done', trialDays = 0, trialEnds = null, upiHref = null }) {
   const [state, action, pending] = useActionState(startCheckout, null);
   const [plan, setPlan] = useState(plans.some((p) => p.key === initial) ? initial : plans[0]?.key);
   const chosen = plans.find((p) => p.key === plan) || plans[0];
   const app = useInstalledApp();
-  const started = useRef(0); // when the reader went to pay (0: not yet)
-  const [back, setBack] = useState(false); // came back, payment not confirmed yet
+  const { start, stop, back } = usePaymentWatch(doneHref);
 
   useEffect(() => {
-    if (state?.error) started.current = 0;
-  }, [state]);
-
-  useEffect(() => {
-    const check = async () => {
-      if (!started.current || document.visibilityState !== 'visible') return;
-      if (Date.now() - started.current > GIVE_UP_MS) return;
-      try {
-        const res = await fetch('/api/billing/status', { cache: 'no-store' });
-        if (res.ok && (await res.json()).ok) {
-          started.current = 0;
-          window.location.replace(doneHref);
-        }
-      } catch {
-        /* offline for a moment: asked again shortly */
-      }
-    };
-    const returned = () => {
-      if (!started.current || document.visibilityState !== 'visible') return;
-      setBack(true);
-      check();
-    };
-    const restored = (e) => {
-      if (e.persisted) window.location.reload();
-    };
-    const timer = setInterval(check, CHECK_MS);
-    document.addEventListener('visibilitychange', returned);
-    window.addEventListener('focus', returned);
-    window.addEventListener('pageshow', restored);
-    return () => {
-      clearInterval(timer);
-      document.removeEventListener('visibilitychange', returned);
-      window.removeEventListener('focus', returned);
-      window.removeEventListener('pageshow', restored);
-    };
-  }, [doneHref]);
+    if (state?.error) stop();
+  }, [state, stop]);
 
   return (
     <form
       action={action}
-      onSubmit={() => {
-        started.current = Date.now();
-      }}
+      onSubmit={() => start()}
     >
       <input type="hidden" name="app" value={app ? '1' : ''} />
       <fieldset>
@@ -156,6 +115,14 @@ export default function PlanPicker({ plans, initial = 'monthly', doneHref = '/su
             : 'Payment page by Dodo Payments, our merchant of record. RocNews never sees your card. Cancel any time from your account.'}
         </span>
       </p>
+      {upiHref && (
+        <p className="mt-4 border-t border-line pt-4 text-[14.5px] text-ink-2">
+          In India?{' '}
+          <Link href={upiHref} className="link font-semibold">
+            Pay in rupees with UPI
+          </Link>
+        </p>
+      )}
     </form>
   );
 }

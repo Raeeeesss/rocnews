@@ -1,13 +1,18 @@
+import { headers } from 'next/headers';
 import { redirect } from 'next/navigation';
 import { getCurrentUser, requireUser, safeNext } from '@/lib/auth';
 import { readingAccess } from '@/lib/billing/access';
-import { PLANS, availablePlans } from '@/lib/billing/plans';
+import { YEAR_DAYS, addDays, addMonths, indiaPlans, parseCashfreeId } from '@/lib/billing/cashfree';
+import { syncCashfreeCheckout } from '@/lib/billing/cashfree-sync';
+import { availablePlans, isPrepaidYear, planDetails } from '@/lib/billing/plans';
+import { log } from '@/lib/log';
 import { formatDate } from '@/lib/format';
 import { setupState } from '@/lib/setup';
 import { signOutAction } from '@/app/actions/auth';
 import AwaitActivation from '@/components/billing/AwaitActivation';
 import BackToApp from '@/components/billing/BackToApp';
 import PlanPicker from '@/components/billing/PlanPicker';
+import UpiPlanPicker from '@/components/billing/UpiPlanPicker';
 import FlowPage from '@/components/flow/FlowPage';
 import FlowSteps, { JOIN_STEPS, PAY_STEPS } from '@/components/flow/FlowSteps';
 import { TRIAL_DAYS, trialEligible, trialEndsAt } from '@/lib/billing/trial';
@@ -25,8 +30,13 @@ const INCLUDED = [
 
 /**
  * Step 2 of 3 on the way in: choose a plan and pay. Coming back from the
- * checkout it waits for Dodo's confirmation and then opens the set-up, so a
+ * checkout it waits for the confirmation and then opens the set-up, so a
  * new reader never has to look for the next page.
+ *
+ * Readers in India (Vercel's country header) pay in rupees by UPI through
+ * Cashfree; everyone else by card in dollars through Dodo. ?pay=upi or
+ * ?pay=card switches. Back from Cashfree (?cf=<id>), the payment is checked
+ * with Cashfree straight away instead of waiting for its webhook.
  */
 export default async function SubscribePage({ searchParams }) {
   const sp = await searchParams;
@@ -36,10 +46,20 @@ export default async function SubscribePage({ searchParams }) {
   const fromApp = checkout === 'done' && sp?.app === '1';
   // Back from a checkout that started a free trial (nothing was charged).
   const trialStarted = checkout === 'done' && sp?.trial === '1';
+  // Back from Cashfree's UPI page: which subscription or payment to check.
+  const cf = checkout === 'done' && typeof sp?.cf === 'string' && parseCashfreeId(sp.cf) ? sp.cf : null;
+  const pay = sp?.pay === 'upi' || sp?.pay === 'card' ? sp.pay : null;
   let next = safeNext(typeof sp?.next === 'string' ? sp.next : '/');
   if (next.startsWith('/subscribe') || next.startsWith('/onboarding')) next = '/';
 
-  const query = new URLSearchParams({ ...(checkout ? { checkout } : {}), ...(fromApp ? { app: '1' } : {}), ...(trialStarted ? { trial: '1' } : {}), ...(sp?.next ? { next } : {}) }).toString();
+  const query = new URLSearchParams({
+    ...(checkout ? { checkout } : {}),
+    ...(cf ? { cf } : {}),
+    ...(fromApp ? { app: '1' } : {}),
+    ...(trialStarted ? { trial: '1' } : {}),
+    ...(pay ? { pay } : {}),
+    ...(sp?.next ? { next } : {}),
+  }).toString();
   const here = query ? `/subscribe?${query}` : '/subscribe';
   // That window is not signed in (on iPhone it keeps no cookies of the app's): no sign-in
   // here, just the way back. The app itself has already moved on (PlanPicker).
@@ -65,6 +85,14 @@ export default async function SubscribePage({ searchParams }) {
     );
   }
   const user = await requireUser(here);
+  if (cf && parseCashfreeId(cf).userId === user.id && indiaPlans().length) {
+    try {
+      await syncCashfreeCheckout(user, cf);
+    } catch (err) {
+      // The webhook, or the next check (AwaitActivation), applies it instead.
+      log.warn('billing.cashfree_sync_failed', { error: err, ref: cf });
+    }
+  }
   const access = await readingAccess(user);
   const setupDone = (await setupState(user)).done;
   const continueHref = setupDone ? next : `/onboarding?next=${encodeURIComponent(next)}`;
@@ -74,8 +102,9 @@ export default async function SubscribePage({ searchParams }) {
 
   if (checkout === 'done' && access.ok) {
     const sub = access.subscription;
-    const p = sub ? PLANS[sub.plan] : null;
+    const p = planDetails(sub);
     const until = sub?.current_period_end ? formatDate(sub.current_period_end) : null;
+    const prepaid = isPrepaidYear(sub);
     return (
       <FlowPage
         steps={<FlowSteps steps={trialStarted ? JOIN_STEPS : PAY_STEPS} current={setupDone ? 4 : 3} />}
@@ -95,7 +124,7 @@ export default async function SubscribePage({ searchParams }) {
             p && (
               <p className="mt-2 text-[15px] text-ink-2">
                 RocNews {p.label} · {p.price} a {p.per}
-                {until ? ` · renews on ${until}` : ''}
+                {until ? (prepaid ? ` · read until ${until}` : ` · renews on ${until}`) : ''}
               </p>
             )
           )}
@@ -124,12 +153,19 @@ export default async function SubscribePage({ searchParams }) {
     );
   }
 
-  const plans = availablePlans();
+  const cardPlans = availablePlans();
+  const upiPlans = indiaPlans();
+  const inIndia = (await headers()).get('x-vercel-ip-country') === 'IN';
+  // UPI for readers in India (or when asked for, or when it is the only way to pay).
+  const upi = upiPlans.length > 0 && (pay === 'upi' || (pay !== 'card' && inIndia) || !cardPlans.length);
+  const plans = upi ? upiPlans : cardPlans;
+  const switchHref = (to) => `/subscribe?pay=${to}${plan === 'yearly' ? '&plan=yearly' : ''}${sp?.next ? `&next=${encodeURIComponent(next)}` : ''}`;
   const ended = access.reason === 'lapsed' && access.subscription?.current_period_end ? formatDate(access.subscription.current_period_end) : null;
   // A first subscription starts with the free trial; subscribing again pays from day one.
   const trial = trialEligible(access.subscription);
-  const monthly = plans.find((p) => p.key === 'monthly') || plans[0];
+  const monthly = plans.find((p) => p.key === 'monthly');
   const doneHref = `/subscribe?checkout=done${trial ? '&trial=1' : ''}${sp?.next ? `&next=${encodeURIComponent(next)}` : ''}`;
+  const now = new Date();
   return (
     <FlowPage
       steps={<FlowSteps steps={trial ? JOIN_STEPS : PAY_STEPS} current={2} />}
@@ -147,8 +183,26 @@ export default async function SubscribePage({ searchParams }) {
           <Notice tone="warn">Payment cancelled. You were not charged. You can try again below.</Notice>
         </div>
       )}
-      {plans.length ? (
-        <PlanPicker plans={plans} initial={plan} doneHref={doneHref} trialDays={trial ? TRIAL_DAYS : 0} trialEnds={trial ? formatDate(trialEndsAt()) : null} />
+      {upi ? (
+        <UpiPlanPicker
+          plans={plans}
+          initial={plan}
+          doneHref={`/subscribe?checkout=done${sp?.next ? `&next=${encodeURIComponent(next)}` : ''}`}
+          trialDays={trial ? TRIAL_DAYS : 0}
+          trialEnds={trial ? formatDate(trialEndsAt(now)) : null}
+          monthEnds={formatDate(addMonths(now, 1))}
+          yearEnds={formatDate(addDays(now, YEAR_DAYS + (trial ? TRIAL_DAYS : 0)))}
+          cardHref={cardPlans.length ? switchHref('card') : null}
+        />
+      ) : plans.length ? (
+        <PlanPicker
+          plans={plans}
+          initial={plan}
+          doneHref={doneHref}
+          trialDays={trial ? TRIAL_DAYS : 0}
+          trialEnds={trial ? formatDate(trialEndsAt(now)) : null}
+          upiHref={upiPlans.length ? switchHref('upi') : null}
+        />
       ) : (
         <p className="border-l-[3px] border-ink py-1 pl-3 text-[15px] text-ink-2">
           Subscriptions open very soon. Your account is ready; come back to this page to subscribe.

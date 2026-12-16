@@ -100,6 +100,36 @@ are covered by automated tests with locally signed events.
 - Test mode products (2026-12-12): RocNews Monthly $1/month and RocNews Yearly
   $10/year, tax included. Live mode needs its own products, API key and webhook.
 
+## 2b. UPI in India: Cashfree Payments (owner decision, 16 Dec 2026)
+
+Readers in India (Vercel's `x-vercel-ip-country: IN`) see rupee plans paid by
+UPI; everyone else keeps the Dodo card checkout. `/subscribe?pay=upi` and
+`?pay=card` switch by hand. Off until `CASHFREE_APP_ID` and
+`CASHFREE_SECRET_KEY` are set.
+
+- **Monthly ₹99**: a UPI AutoPay subscription (`rnm_<user>_<time>`). With the
+  free trial, AutoPay is set up with ₹1 (refunded) and the first ₹99 is taken
+  after 7 days; otherwise ₹99 is paid at once and the next payment is a month
+  later. Cashfree takes each payment itself. Cancel: Account → Billing (two
+  taps) or the reader's UPI app.
+- **Yearly ₹999**: one UPI payment (an order, `rny_…`, or `rnyt_…` with the 7
+  free days added). Stored as `status = 'cancelled'` with
+  `current_period_end` = order time + 365 (+7) days, so access ends on that
+  date by itself and nothing renews.
+- Rows have `provider = 'cashfree'`, which needs **migration 0010** (run it in
+  the Supabase SQL editor before adding the keys to Vercel).
+- Webhook `https://<domain>/api/billing/cashfree`, checked with the secret key
+  (HMAC of timestamp + body). Each event is only a nudge: the subscription or
+  order is fetched from Cashfree and that state is applied. The payment step
+  also checks with Cashfree when the reader comes back (`?cf=<id>`), so it
+  never depends on webhook timing.
+- Only ids, statuses and amounts of events are stored; the mobile number the
+  reader types goes to Cashfree only.
+- Production refuses sandbox keys unless `CASHFREE_ALLOW_TEST_PAYMENTS=true`.
+- Cashfree is a payment gateway, not a merchant of record: RocNews is the
+  seller for UPI payments (GST is the owner's to check with a CA).
+- Sandbox test UPI IDs: `testsuccess@gocash` (pays) and `testfailure@gocash`.
+
 ## 3. One device per account
 
 - Signing in creates a device record and a signed, httpOnly `rn_device` cookie.

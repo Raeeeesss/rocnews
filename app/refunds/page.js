@@ -38,8 +38,9 @@ export default function RefundsPage() {
         </p>
         <h2>How to ask</h2>
         <p>
-          Use the <Link href="/contact">contact form</Link> with the email address on your account and the date of the charge. Refunds are issued through Dodo
-          Payments, our merchant of record, to the original payment method. Banks usually take 5–10 business days to show a refund.
+          Use the <Link href="/contact">contact form</Link> with the email address on your account and the date of the charge. Card refunds are issued through Dodo
+          Payments, our merchant of record, and UPI refunds through Cashfree Payments, in both cases to the original payment method. Banks usually take 5–10
+          business days to show a refund.
         </p>
         <h2>Service problems</h2>
         <p>If RocNews is unavailable for an extended period, we will extend affected subscriptions or refund the affected time on request.</p>

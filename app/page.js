@@ -4,6 +4,7 @@ import { redirect } from 'next/navigation';
 import { getSession } from '@/lib/auth';
 import { requireReader } from '@/lib/access';
 import { paywallEnabled, signInRequired } from '@/lib/env';
+import { indiaPlans } from '@/lib/billing/cashfree';
 import { availablePlans } from '@/lib/billing/plans';
 import { readingAccess } from '@/lib/billing/access';
 import { breakingStories, forYouStories, homepageSections, listStories, newStoriesSince, storyCountsSince } from '@/lib/data/stories';
@@ -56,7 +57,7 @@ export default async function HomePage({ searchParams }) {
     // Today's real front page: headlines and pictures; reading a story needs an account.
     const [lead, ...rest] = pictureFirst(top);
     const front = { lead, left: rest.slice(0, 5), under: rest.slice(5, 11), latest };
-    return <Landing stats={stats} publishers={publishers} openProgrammes={openProgrammes} plans={availablePlans()} paywall={paywallEnabled()} front={front} />;
+    return <Landing stats={stats} publishers={publishers} openProgrammes={openProgrammes} plans={availablePlans()} upiPlans={indiaPlans()} paywall={paywallEnabled()} front={front} />;
   }
 
   const { user, access } = await requireReader('/');

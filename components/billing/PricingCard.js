@@ -17,7 +17,8 @@ const INCLUDED = [
  * availablePlans(); when it is empty, payments are not switched on yet and the
  * card says so instead of showing a button that cannot work.
  */
-export default function PricingCard({ plans, signedIn, current = null, compact = false }) {
+export default function PricingCard({ plans, upiPlans = [], signedIn, current = null, compact = false }) {
+  const upi = upiPlans.map((p) => `${p.price} a ${p.per}`).join(' or ');
   const monthly = plans.find((p) => p.key === 'monthly');
   const yearly = plans.find((p) => p.key === 'yearly');
   return (
@@ -30,6 +31,7 @@ export default function PricingCard({ plans, signedIn, current = null, compact =
             <span className="text-[15px] text-muted">/ month</span>
           </div>
           {yearly && <p className="mt-1 text-[13.5px] text-muted">or {yearly.price} a year (two months free)</p>}
+          {upi && <p className="mt-1 text-[13.5px] text-muted">In India: {upi} with UPI</p>}
         </div>
         <span className="text-right text-[12px] font-bold uppercase tracking-[0.06em] text-green">
           {TRIAL_DAYS} days free
@@ -50,18 +52,23 @@ export default function PricingCard({ plans, signedIn, current = null, compact =
       <div className="mt-6 space-y-2.5">
         {current === 'active' ? (
           <Link href="/account/billing" className="btn-secondary w-full">Manage subscription</Link>
-        ) : !plans.length ? (
+        ) : signedIn && upi ? (
+          // UPI is open: the payment step picks rupees by UPI (India) or dollars by card.
+          <Link href="/subscribe" className="btn-primary h-12 w-full !text-[15px]">
+            Choose how to pay <Icon name="arrow-right" size={16} />
+          </Link>
+        ) : !plans.length && !upi ? (
           <div className="border-l-[3px] border-ink py-1 pl-3 text-[13.5px] text-muted">
             Subscriptions open very soon. {signedIn ? 'You’ll be able to subscribe from this page.' : 'You can create your account now and subscribe from this page once they open.'}
           </div>
         ) : (
           <>
-            {monthly && <CheckoutButton plan="monthly" signedIn={signedIn} label={`Start ${TRIAL_DAYS}-day free trial`} primary />}
+            {(monthly || (!signedIn && upi)) && <CheckoutButton plan="monthly" signedIn={signedIn} label={`Start ${TRIAL_DAYS}-day free trial`} primary />}
             {yearly && <CheckoutButton plan="yearly" signedIn={signedIn} label={`Pay yearly · ${yearly.price}`} />}
           </>
         )}
         <p className="text-center text-[12px] leading-relaxed text-muted">
-          One device at a time. Payment and any applicable tax are handled by Dodo Payments, our merchant of record.
+          One device at a time. Card payments and any applicable tax are handled by Dodo Payments, our merchant of record{upi ? '; UPI payments in India by Cashfree Payments' : ''}.
         </p>
       </div>
     </div>

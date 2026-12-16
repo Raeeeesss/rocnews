@@ -9,8 +9,8 @@ const EVERY_MS = 3000;
 const TRIES = 50; // about two and a half minutes
 
 /**
- * Shown after returning from checkout while Dodo's confirmation (the webhook)
- * has not arrived yet: checks again every few seconds, and the page moves on
+ * Shown after returning from checkout while the confirmation (Dodo's webhook,
+ * or Cashfree's answer to the check made on each refresh) has not arrived yet: checks again every few seconds, and the page moves on
  * by itself once the subscription is active. Nothing here can buy again.
  */
 export default function AwaitActivation() {
@@ -43,7 +43,7 @@ export default function AwaitActivation() {
     <div role="status" className="border-2 border-ink p-5">
       <p className="text-[18px] font-bold text-ink">Still waiting for the payment confirmation</p>
       <p className="mt-2 text-[15px] leading-relaxed text-ink-2">
-        If you completed the payment, your subscription turns on as soon as Dodo Payments confirms it, usually within a few minutes. You won’t be charged twice.
+        If you completed the payment, your subscription turns on as soon as the payment is confirmed, usually within a few minutes. You won’t be charged twice.
       </p>
       <div className="mt-4 flex flex-wrap items-center gap-x-5 gap-y-3">
         <button type="button" onClick={() => setTries(0)} className="btn-primary h-12 !px-5 !text-[15px]">

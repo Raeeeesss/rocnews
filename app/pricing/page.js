@@ -2,6 +2,7 @@ import Link from '@/components/ui/Link';
 import { redirect } from 'next/navigation';
 import { getSession, redirectForDevice, safeNext } from '@/lib/auth';
 import { readingAccess } from '@/lib/billing/access';
+import { indiaPlans } from '@/lib/billing/cashfree';
 import { availablePlans } from '@/lib/billing/plans';
 import PricingCard from '@/components/billing/PricingCard';
 import Faq from '@/components/marketing/Faq';
@@ -15,9 +16,14 @@ export const metadata = {
 };
 
 // The real order a new reader goes through (account, payment, set-up).
-const STEPS = [
+const steps = (upi) => [
   ['Create your account', 'Just your email and a password.'],
-  ['Start your free trial', `${TRIAL_DAYS} days free, on a secure page run by Dodo Payments. Then $1 a month; cancel before and you pay nothing.`],
+  [
+    'Start your free trial',
+    upi
+      ? `${TRIAL_DAYS} days free, on a secure page: Dodo Payments for cards, Cashfree for UPI in India. Then $1 a month (₹99 in India); cancel before and you pay nothing.`
+      : `${TRIAL_DAYS} days free, on a secure page run by Dodo Payments. Then $1 a month; cancel before and you pay nothing.`,
+  ],
   ['Set up the app', 'Pick your topics, add RocNews to your Home Screen and turn on notifications.'],
 ];
 
@@ -27,6 +33,8 @@ export default async function PricingPage({ searchParams }) {
   const user = redirectForDevice(await getSession(), plan ? `/pricing?plan=${plan}` : '/pricing');
   const access = user ? await readingAccess(user) : null;
   const plans = availablePlans();
+  const upiPlans = indiaPlans();
+  const STEPS = steps(upiPlans.length > 0);
   const current = access?.reason === 'subscribed' ? 'active' : null;
   // Signed in without a subscription: the payment step is the page for that.
   if (user && access && !access.ok && plans.length) {
@@ -71,7 +79,7 @@ export default async function PricingPage({ searchParams }) {
         </div>
         {/* On phones the price and the button come first, before the explanations. */}
         <div className="order-first lg:sticky lg:top-[84px] lg:order-none">
-          <PricingCard plans={plans} signedIn={Boolean(user)} current={current} />
+          <PricingCard plans={plans} upiPlans={upiPlans} signedIn={Boolean(user)} current={current} />
           {!user && (
             <p className="mt-3 text-center text-[13.5px] text-muted">
               Already subscribed? <Link href="/signin" className="link">Sign in</Link>
