@@ -123,6 +123,17 @@ UPI; everyone else keeps the Dodo card checkout. `/subscribe?pay=upi` and
   order is fetched from Cashfree and that state is applied. The payment step
   also checks with Cashfree when the reader comes back (`?cf=<id>`), so it
   never depends on webhook timing.
+- Cashfree sends the reader back with a **POST** from its own site, which
+  carries no sign-in cookie, so the return address is
+  `/api/billing/cashfree/return`; it forwards (303) to
+  `/subscribe?checkout=done&cf=<id>`. A set-up that was refused (Cashfree keeps
+  it `INITIALIZED` with the authorisation `FAILED`) or a yearly order whose
+  every try failed shows "Payment didn't go through" with Try again, instead
+  of waiting.
+- Cashfree charges AutoPay by date (India time), so the first ₹99 is set for
+  India midnight after the trial or month ends: never a few hours early.
+- Tested in the sandbox on 16 Dec 2026: AutoPay approved, refused, cancelled;
+  yearly paid (checked on return).
 - Only ids, statuses and amounts of events are stored; the mobile number the
   reader types goes to Cashfree only.
 - Production refuses sandbox keys unless `CASHFREE_ALLOW_TEST_PAYMENTS=true`.

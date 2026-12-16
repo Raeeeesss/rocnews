@@ -13,13 +13,15 @@ const GIVE_UP_MS = 20 * 60 * 1000;
  * seconds and whenever the reader comes back, and opens `doneHref` by itself
  * as soon as the payment is confirmed. In a browser, Back can bring this
  * page back from the cache: it is loaded fresh instead.
- * @returns {{ start: (statusUrl?: string) => void, stop: () => void, back: boolean }}
- *   back: the reader came back and the payment is not confirmed yet
+ * @returns {{ start: (statusUrl?: string) => void, stop: () => void, back: boolean, failed: boolean }}
+ *   back: the reader came back and the payment is not confirmed yet;
+ *   failed: the status URL says the payment did not go through (it stops asking)
  */
 export function usePaymentWatch(doneHref) {
   const started = useRef(0); // when the reader went to pay (0: not yet)
   const statusUrl = useRef('/api/billing/status');
   const [back, setBack] = useState(false);
+  const [failed, setFailed] = useState(false);
 
   useEffect(() => {
     const check = async () => {
@@ -27,9 +29,13 @@ export function usePaymentWatch(doneHref) {
       if (Date.now() - started.current > GIVE_UP_MS) return;
       try {
         const res = await fetch(statusUrl.current, { cache: 'no-store' });
-        if (res.ok && (await res.json()).ok) {
+        const answer = res.ok ? await res.json() : null;
+        if (answer?.ok) {
           started.current = 0;
           window.location.replace(doneHref);
+        } else if (answer?.failed) {
+          started.current = 0;
+          setFailed(true);
         }
       } catch {
         /* offline for a moment: asked again shortly */
@@ -58,9 +64,10 @@ export function usePaymentWatch(doneHref) {
   const start = useCallback((url = '/api/billing/status') => {
     statusUrl.current = url;
     started.current = Date.now();
+    setFailed(false);
   }, []);
   const stop = useCallback(() => {
     started.current = 0;
   }, []);
-  return useMemo(() => ({ start, stop, back }), [start, stop, back]);
+  return useMemo(() => ({ start, stop, back, failed }), [start, stop, back, failed]);
 }

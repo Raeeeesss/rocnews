@@ -2,7 +2,7 @@ import { headers } from 'next/headers';
 import { redirect } from 'next/navigation';
 import { getCurrentUser, requireUser, safeNext } from '@/lib/auth';
 import { readingAccess } from '@/lib/billing/access';
-import { YEAR_DAYS, addDays, addMonths, indiaPlans, parseCashfreeId } from '@/lib/billing/cashfree';
+import { YEAR_DAYS, addDays, firstChargeTime, indiaPlans, parseCashfreeId } from '@/lib/billing/cashfree';
 import { syncCashfreeCheckout } from '@/lib/billing/cashfree-sync';
 import { availablePlans, isPrepaidYear, planDetails } from '@/lib/billing/plans';
 import { log } from '@/lib/log';
@@ -85,9 +85,10 @@ export default async function SubscribePage({ searchParams }) {
     );
   }
   const user = await requireUser(here);
+  let upiFailed = false;
   if (cf && parseCashfreeId(cf).userId === user.id && indiaPlans().length) {
     try {
-      await syncCashfreeCheckout(user, cf);
+      upiFailed = (await syncCashfreeCheckout(user, cf)).outcome === 'failed';
     } catch (err) {
       // The webhook, or the next check (AwaitActivation), applies it instead.
       log.warn('billing.cashfree_sync_failed', { error: err, ref: cf });
@@ -105,6 +106,7 @@ export default async function SubscribePage({ searchParams }) {
     const p = planDetails(sub);
     const until = sub?.current_period_end ? formatDate(sub.current_period_end) : null;
     const prepaid = isPrepaidYear(sub);
+    const upi = sub?.provider === 'cashfree';
     return (
       <FlowPage
         steps={<FlowSteps steps={trialStarted ? JOIN_STEPS : PAY_STEPS} current={setupDone ? 4 : 3} />}
@@ -117,7 +119,7 @@ export default async function SubscribePage({ searchParams }) {
           </p>
           {trialStarted ? (
             <p className="mt-2 text-[15px] leading-relaxed text-ink-2">
-              Nothing was charged today.{p ? ` From ${until || 'the end of the trial'}, RocNews ${p.label} is ${p.price} a ${p.per}.` : ''} Cancel before
+              {upi ? 'The ₹1 taken to set up UPI AutoPay is given back.' : 'Nothing was charged today.'}{p ? ` From ${until || 'the end of the trial'}, RocNews ${p.label} is ${p.price} a ${p.per}.` : ''} Cancel before
               then in Account → Billing and you pay nothing.
             </p>
           ) : (
@@ -138,8 +140,28 @@ export default async function SubscribePage({ searchParams }) {
           {setupDone ? 'Start reading' : 'Set up RocNews'} <Icon name="arrow-right" size={18} />
         </a>
         <p className="mt-4 text-[13.5px] text-muted">
-          {trialStarted ? `A confirmation is on its way to ${user.email}.` : `A receipt is on its way to ${user.email}.`} Manage or cancel any time from Account → Billing.
+          {upi ? '' : trialStarted ? `A confirmation is on its way to ${user.email}. ` : `A receipt is on its way to ${user.email}. `}
+          {prepaid ? 'See it any time in Account → Billing.' : 'Manage or cancel any time from Account → Billing.'}
         </p>
+      </FlowPage>
+    );
+  }
+
+  // Came back from a UPI payment that did not go through: nothing to wait for.
+  if (checkout === 'done' && upiFailed) {
+    const again = `/subscribe?pay=upi${parseCashfreeId(cf).plan === 'yearly' ? '&plan=yearly' : ''}${sp?.next ? `&next=${encodeURIComponent(next)}` : ''}`;
+    return (
+      <FlowPage steps={<FlowSteps steps={trialStarted ? JOIN_STEPS : PAY_STEPS} current={2} />} title="Payment didn’t go through">
+        {fromApp && <BackToApp />}
+        <div role="alert" className="border-2 border-red p-5">
+          <p className="text-[18px] font-bold text-red">The UPI payment was not completed.</p>
+          <p className="mt-2 text-[15px] leading-relaxed text-ink-2">
+            You were not charged. If your bank shows money taken, it comes back to you by itself. You can try again with the same or another UPI app.
+          </p>
+        </div>
+        <a href={again} className="btn-primary mt-6 h-[52px] w-full !text-[16px]">
+          Try again <Icon name="arrow-right" size={18} />
+        </a>
       </FlowPage>
     );
   }
@@ -189,8 +211,8 @@ export default async function SubscribePage({ searchParams }) {
           initial={plan}
           doneHref={`/subscribe?checkout=done${sp?.next ? `&next=${encodeURIComponent(next)}` : ''}`}
           trialDays={trial ? TRIAL_DAYS : 0}
-          trialEnds={trial ? formatDate(trialEndsAt(now)) : null}
-          monthEnds={formatDate(addMonths(now, 1))}
+          trialEnds={trial ? formatDate(firstChargeTime(now, true)) : null}
+          monthEnds={formatDate(firstChargeTime(now, false))}
           yearEnds={formatDate(addDays(now, YEAR_DAYS + (trial ? TRIAL_DAYS : 0)))}
           cardHref={cardPlans.length ? switchHref('card') : null}
         />

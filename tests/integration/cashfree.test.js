@@ -151,12 +151,51 @@ describe.skipIf(!hasTestDb)('UPI payments in India: Cashfree (integration)', () 
         );
       }),
     );
-    expect(await syncCashfreeCheckout(reader(other), id)).toEqual({ result: 'not_yours' });
+    expect(await syncCashfreeCheckout(reader(other), id)).toEqual({ result: 'not_yours', outcome: null });
     expect(fetched).toEqual([]);
-    expect(await syncCashfreeCheckout(reader(u), id)).toMatchObject({ result: 'applied', status: 'active' });
+    expect(await syncCashfreeCheckout(reader(u), id)).toMatchObject({ result: 'applied', status: 'active', outcome: 'paid' });
     expect(fetched).toEqual([`https://sandbox.cashfree.com/pg/subscriptions/${id}`]);
     expect((await readingAccess(reader(u))).reason).toBe('subscribed');
     expect((await readingAccess(reader(other))).reason).toBe('no_subscription');
+  });
+
+  it('back from a refused AutoPay approval: says it failed and writes nothing', async () => {
+    const u = await newUser();
+    const id = subId(u);
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(
+        async () =>
+          new Response(
+            JSON.stringify({
+              subscription_id: id,
+              subscription_status: 'INITIALIZED',
+              authorization_details: { authorization_status: 'FAILED' },
+              plan_details: { plan_currency: 'INR', plan_recurring_amount: 99 },
+            }),
+            { status: 200 },
+          ),
+      ),
+    );
+    expect(await syncCashfreeCheckout(reader(u), id)).toMatchObject({ result: 'not_started', outcome: 'failed' });
+    expect(await sql`select 1 from subscriptions where user_id = ${u}`).toHaveLength(0);
+  });
+
+  it('back from an unpaid yearly checkout: failed only when every try failed', async () => {
+    const u = await newUser();
+    const id = cf.makeCashfreeId('rny', u);
+    const answers = {
+      [`/orders/${id}`]: { order_id: id, order_status: 'ACTIVE', order_amount: 999, order_currency: 'INR' },
+      [`/orders/${id}/payments`]: [{ payment_status: 'USER_DROPPED' }, { payment_status: 'FAILED' }],
+    };
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async (url) => new Response(JSON.stringify(answers[new URL(url).pathname.replace(/^\/pg/, '')]), { status: 200 })),
+    );
+    expect(await syncCashfreeCheckout(reader(u), id)).toEqual({ result: 'not_paid', outcome: 'failed' });
+    answers[`/orders/${id}/payments`] = [{ payment_status: 'PENDING' }];
+    expect(await syncCashfreeCheckout(reader(u), id)).toEqual({ result: 'not_paid', outcome: 'waiting' });
+    expect(await sql`select 1 from subscriptions where user_id = ${u}`).toHaveLength(0);
   });
 
   it('a payment for an account that no longer exists is logged without a row', async () => {

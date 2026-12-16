@@ -53,7 +53,7 @@ export default function UpiPlanPicker({ plans, initial = 'monthly', doneHref, tr
   const app = useInstalledApp();
   // Only the monthly AutoPay starts a free trial; a yearly payment is "Payment received".
   const trial = trialDays > 0 && chosen?.key === 'monthly';
-  const { start, stop, back } = usePaymentWatch(trial ? `${doneHref}&trial=1` : doneHref);
+  const { start, stop, back, failed: notPaid } = usePaymentWatch(trial ? `${doneHref}&trial=1` : doneHref);
   // The checkout whose Cashfree page could not be opened (its error is shown).
   const [failed, setFailed] = useState(null);
 
@@ -173,7 +173,18 @@ export default function UpiPlanPicker({ plans, initial = 'monthly', doneHref, tr
         <Icon name={busy ? 'refresh' : 'lock'} size={18} className={busy ? 'icon-spin' : ''} />
         {busy ? 'Opening UPI payment…' : trial ? `Start ${trialDays}-day free trial` : `Pay ${chosen?.price} with UPI`}
       </button>
-      {back && (
+      {notPaid ? (
+        <div role="alert" className="mt-4 border-l-[3px] border-red py-1 pl-3 text-[14.5px] leading-snug text-ink-2">
+          <p>
+            <b>The UPI payment didn’t go through.</b> You can try again with the same or another UPI app.
+          </p>
+          <p className="mt-1.5">
+            <button type="button" className="link font-semibold" onClick={() => window.location.reload()}>
+              Try again
+            </button>
+          </p>
+        </div>
+      ) : back && (
         <div role="status" className="mt-4 border-l-[3px] border-ink py-1 pl-3 text-[14.5px] leading-snug text-ink-2">
           <p>
             <b>{trial ? 'Approved AutoPay?' : 'Paid?'}</b> This page moves on by itself as soon as Cashfree confirms it, usually within a few seconds.

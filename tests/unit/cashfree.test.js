@@ -5,14 +5,17 @@ import {
   addMonths,
   createMonthlySubscription,
   createYearlyOrder,
+  firstChargeTime,
   indiaPlans,
   makeCashfreeId,
   mapSubscriptionStatus,
   normalizeIndianMobile,
+  orderOutcome,
   parseCashfreeId,
   referenceFromEvent,
   rowFromOrder,
   rowFromSubscription,
+  subscriptionOutcome,
   verifyCashfreeWebhook,
 } from '../../lib/billing/cashfree.js';
 import { INDIA_PLANS, isPrepaidYear, planDetails } from '../../lib/billing/plans.js';
@@ -60,6 +63,20 @@ describe('normalizeIndianMobile', () => {
 
   it.each(['', '12345', '5876543210', '98765432101', 'abcdefghij', null])('refuses %s', (input) => {
     expect(normalizeIndianMobile(input)).toBeNull();
+  });
+});
+
+describe('firstChargeTime', () => {
+  it('is India midnight after the trial or month ends, so no day is cut short', () => {
+    expect(firstChargeTime(new Date('2026-12-16T10:00:00Z'), true).toISOString()).toBe('2026-12-23T18:30:00.000Z');
+    // Late evening in India (already the next day there): still a full 7 days.
+    expect(firstChargeTime(new Date('2026-12-16T20:00:00Z'), true).toISOString()).toBe('2026-12-24T18:30:00.000Z');
+    expect(firstChargeTime(new Date('2026-12-16T10:00:00Z'), false).toISOString()).toBe('2027-01-16T18:30:00.000Z');
+    for (const start of ['2026-12-16T00:00:00Z', '2026-12-16T18:29:00Z', '2026-12-16T18:31:00Z']) {
+      const days = (firstChargeTime(new Date(start), true) - new Date(start)) / 86400000;
+      expect(days).toBeGreaterThanOrEqual(7);
+      expect(days).toBeLessThan(8);
+    }
   });
 });
 
@@ -142,6 +159,31 @@ describe('Cashfree order → our row', () => {
     expect(planDetails(stored)).toBe(INDIA_PLANS.yearly);
     expect(planDetails({ provider: 'dodo', plan: 'yearly' }).price).toBe('$10');
     expect(isPrepaidYear({ provider: 'dodo', plan: 'yearly' })).toBe(false);
+  });
+});
+
+describe('did the payment go through?', () => {
+  it('AutoPay: running, refused (as the sandbox reports it) or still open', () => {
+    expect(subscriptionOutcome({ subscription_status: 'ACTIVE' })).toBe('paid');
+    // A refused approval stays INITIALIZED, with the authorisation marked FAILED.
+    expect(
+      subscriptionOutcome({ subscription_status: 'INITIALIZED', authorization_details: { authorization_status: 'FAILED' } }),
+    ).toBe('failed');
+    expect(subscriptionOutcome({ subscription_status: 'LINK_EXPIRED' })).toBe('failed');
+    expect(subscriptionOutcome({ subscription_status: 'INITIALIZED', authorization_details: { authorization_status: 'PENDING' } })).toBe(
+      'waiting',
+    );
+    expect(subscriptionOutcome({ subscription_status: 'INITIALIZED' })).toBe('waiting');
+    expect(subscriptionOutcome(null)).toBe('waiting');
+  });
+
+  it('yearly: paid, ran out, every try failed, or still open', () => {
+    expect(orderOutcome({ order_status: 'PAID' })).toBe('paid');
+    expect(orderOutcome({ order_status: 'EXPIRED' })).toBe('failed');
+    expect(orderOutcome({ order_status: 'ACTIVE' }, [{ payment_status: 'FAILED' }, { payment_status: 'USER_DROPPED' }])).toBe('failed');
+    expect(orderOutcome({ order_status: 'ACTIVE' }, [{ payment_status: 'FAILED' }, { payment_status: 'PENDING' }])).toBe('waiting');
+    expect(orderOutcome({ order_status: 'ACTIVE' }, [])).toBe('waiting');
+    expect(orderOutcome({ order_status: 'ACTIVE' })).toBe('waiting');
   });
 });
 
@@ -251,18 +293,19 @@ describe('what RocNews sends to Cashfree', () => {
     expect(parseCashfreeId(made.id).userId).toBe(USER);
     expect(body.plan_details).toMatchObject({ plan_type: 'PERIODIC', plan_currency: 'INR', plan_amount: 99, plan_max_amount: 99, plan_interval_type: 'MONTH', plan_intervals: 1 });
     expect(body.authorization_details).toEqual({ authorization_amount: 1, authorization_amount_refund: true, payment_methods: ['upi'] });
-    expect(body.subscription_first_charge_time).toBe('2026-12-23T10:00:00Z');
+    // 16 Dec 15:30 India time + 7 days = 23 Dec 15:30; Cashfree charges by date, so from 24 Dec 00:00 India time.
+    expect(body.subscription_first_charge_time).toBe('2026-12-23T18:30:00Z');
     expect(body.customer_details).toEqual({ customer_name: 'Reader', customer_email: 'reader@example.test', customer_phone: '9876543210' });
     const back = new URL(body.subscription_meta.return_url);
-    expect(back.origin + back.pathname).toBe('https://www.rocnews.org/subscribe');
-    expect(Object.fromEntries(back.searchParams)).toEqual({ checkout: 'done', cf: made.id, app: '1', trial: '1' });
+    expect(back.origin + back.pathname).toBe('https://www.rocnews.org/api/billing/cashfree/return');
+    expect(Object.fromEntries(back.searchParams)).toEqual({ cf: made.id, app: '1', trial: '1' });
   });
 
   it('monthly without the trial: ₹99 now, the next a month later', async () => {
     await createMonthlySubscription({ user, phone: '9876543210', trial: false, now: NOW });
     const { body } = sent[0];
     expect(body.authorization_details).toEqual({ authorization_amount: 99, authorization_amount_refund: false, payment_methods: ['upi'] });
-    expect(body.subscription_first_charge_time).toBe('2027-01-16T10:00:00Z');
+    expect(body.subscription_first_charge_time).toBe('2027-01-16T18:30:00Z');
     expect(new URL(body.subscription_meta.return_url).searchParams.get('trial')).toBeNull();
   });
 
@@ -290,5 +333,23 @@ describe('what RocNews sends to Cashfree', () => {
     const err = await createYearlyOrder({ user, phone: '9876543210', now: NOW }).catch((e) => e);
     expect(err).toBeInstanceOf(CashfreeError);
     expect(err).toMatchObject({ status: 400, code: 'customer_phone_invalid', message: 'bad phone' });
+  });
+});
+
+describe('the way back from Cashfree', () => {
+  it('turns Cashfree’s POST into a GET of the payment step (so the sign-in cookie is sent)', async () => {
+    const { GET, POST } = await import('../../app/api/billing/cashfree/return/route.js');
+    const id = makeCashfreeId('rnm', USER, NOW);
+    for (const handler of [POST, GET]) {
+      const res = await handler(new Request(`https://www.rocnews.org/api/billing/cashfree/return?cf=${id}&app=1&trial=1`, { method: handler === POST ? 'POST' : 'GET' }));
+      expect(res.status).toBe(303);
+      expect(res.headers.get('location')).toBe(`/subscribe?checkout=done&cf=${id}&app=1&trial=1`);
+    }
+  });
+
+  it('passes on only our own ids and flags', async () => {
+    const { POST } = await import('../../app/api/billing/cashfree/return/route.js');
+    const res = await POST(new Request('https://www.rocnews.org/api/billing/cashfree/return?cf=https://evil.example&next=//evil.example&app=2', { method: 'POST' }));
+    expect(res.headers.get('location')).toBe('/subscribe?checkout=done');
   });
 });
