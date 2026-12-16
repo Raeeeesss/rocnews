@@ -1,6 +1,20 @@
+import { execSync } from 'node:child_process';
+
 /** @type {import('next').NextConfig} */
 
 const isProd = process.env.NODE_ENV === 'production';
+
+// One id per release (the git commit). The Home Screen app compares it with
+// /api/version and offers "Update" when a newer RocNews is live.
+const appVersion = (() => {
+  const sha = process.env.VERCEL_GIT_COMMIT_SHA;
+  if (sha) return sha.slice(0, 12);
+  try {
+    return execSync('git rev-parse --short=12 HEAD', { stdio: ['ignore', 'pipe', 'ignore'] }).toString().trim();
+  } catch {
+    return '';
+  }
+})();
 
 const supabaseOrigin = (() => {
   try {
@@ -42,6 +56,7 @@ const securityHeaders = [
 ];
 
 const nextConfig = {
+  env: { NEXT_PUBLIC_APP_VERSION: appVersion },
   poweredByHeader: false,
   reactStrictMode: true,
   serverExternalPackages: ['postgres'],

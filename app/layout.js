@@ -8,6 +8,7 @@ import ServiceWorker from '@/components/pwa/ServiceWorker';
 import InstallNudge from '@/components/pwa/InstallNudge';
 import AppAlertsPrompt from '@/components/pwa/AppAlertsPrompt';
 import { PullToRefresh } from '@/components/pwa/AppRefresh';
+import UpdateNotice from '@/components/pwa/UpdateNotice';
 import SeasonalEffects from '@/components/site/SeasonalEffects';
 import NavProgress from '@/components/site/NavProgress';
 import { getCurrentUser, isStaff } from '@/lib/auth';
@@ -78,6 +79,8 @@ export default async function RootLayout({ children }) {
         <AppAlertsPrompt signedIn={Boolean(user)} />
         {/* Pull down to refresh, header refresh button and same-tab refresh (Home Screen app). */}
         <PullToRefresh />
+        {/* Home Screen app left open: a small bar when a newer RocNews is live. */}
+        <UpdateNotice tabBar={!visitor} />
         <ServiceWorker />
         <SeasonalEffects theme={season.id} />
       </body>
