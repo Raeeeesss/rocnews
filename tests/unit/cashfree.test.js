@@ -355,6 +355,42 @@ describe('the way back from Cashfree', () => {
   });
 });
 
+describe('the webhook address: which key signed it', () => {
+  const keys = { CASHFREE_APP_ID: 'app', CASHFREE_SECRET_KEY: 'api-secret', CASHFREE_ENV: 'sandbox', DATABASE_URL: 'postgres://unused' };
+  const saved = {};
+  beforeEach(() => {
+    for (const k of [...Object.keys(keys), 'CASHFREE_WEBHOOK_SECRET']) saved[k] = process.env[k];
+    Object.assign(process.env, keys);
+    delete process.env.CASHFREE_WEBHOOK_SECRET;
+  });
+  afterEach(() => {
+    for (const [k, v] of Object.entries(saved)) {
+      if (v === undefined) delete process.env[k];
+      else process.env[k] = v;
+    }
+  });
+  // A test event from the dashboard: about no RocNews checkout, so nothing is fetched or stored.
+  const body = JSON.stringify({ type: 'WEBHOOK', data: { test_object: { test: 'yes' } } });
+  const send = async (key) => {
+    const { POST } = await import('../../app/api/billing/cashfree/route.js');
+    const ts = String(Date.now());
+    const sig = createHmac('sha256', key).update(ts + body).digest('base64');
+    return POST(new Request('https://www.rocnews.org/api/billing/cashfree', { method: 'POST', body, headers: { 'x-webhook-timestamp': ts, 'x-webhook-signature': sig } }));
+  };
+
+  it('accepts the API secret key (Cashfree’s docs)', async () => {
+    expect((await send('api-secret')).status).toBe(200);
+  });
+
+  it('accepts the endpoint’s own secret once it is set, and nothing else', async () => {
+    expect((await send('endpoint-secret')).status).toBe(401);
+    process.env.CASHFREE_WEBHOOK_SECRET = 'endpoint-secret';
+    expect((await send('endpoint-secret')).status).toBe(200);
+    expect((await send('api-secret')).status).toBe(200);
+    expect((await send('someone-else')).status).toBe(401);
+  });
+});
+
 describe('the UPI question on the FAQ', () => {
   it('names only the UPI plans that are open', () => {
     expect(upiFaq([])).toBeNull();
