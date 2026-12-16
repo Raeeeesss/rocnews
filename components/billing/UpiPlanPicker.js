@@ -34,28 +34,28 @@ function loadCashfree() {
 }
 
 /**
- * The payment step for readers in India, in rupees through Cashfree: ₹99 a
- * month by AutoPay (UPI, card or bank mandate) or ₹999 a year in one payment
- * (any method Cashfree offers). Like PlanPicker: one choice,
+ * The payment step for readers in India, in rupees through Cashfree, paid
+ * ahead: ₹99 for a month or ₹999 for a year, one payment by any method
+ * Cashfree offers (UPI, card, net banking, wallet). Nothing is taken by
+ * itself; the reader pays again for more time. Like PlanPicker: one choice,
  * one button, and what is paid today written right above it.
  *
- * The server creates the subscription or payment and returns its session;
- * Cashfree's checkout then opens. Coming back, the payment step checks the
- * payment with Cashfree (`?cf=` in the return address) and moves on; in the
- * Home Screen app, usePaymentWatch does the same for the page left behind.
- * `doneHref`: "/subscribe?checkout=done…" ("&trial=1" is added for a monthly free trial).
+ * The server creates the payment and returns its session; Cashfree's
+ * checkout then opens. Coming back, the payment step checks the payment with
+ * Cashfree (`?cf=` in the return address) and moves on; in the Home Screen
+ * app, usePaymentWatch does the same for the page left behind.
  * @param {{ plans: {key:string,label:string,price:string,per:string,note:string}[], initial?: string, doneHref: string,
- *   trialDays?: number, trialEnds?: string|null, monthEnds?: string, yearEnds?: string, cardHref?: string|null }} props
- *   cardHref: back to paying in dollars (only outside India)
+ *   trialDays?: number, monthEnds?: string, yearEnds?: string, renew?: boolean, cardHref?: string|null }} props
+ *   doneHref: "/subscribe?checkout=done…" (the payment's id is added);
+ *   trialDays: extra days on a first subscription; monthEnds / yearEnds: read until, for each plan;
+ *   renew: paying for more time while still reading; cardHref: back to paying in dollars (only outside India)
  */
-export default function UpiPlanPicker({ plans, initial = 'monthly', doneHref, trialDays = 0, trialEnds = null, monthEnds = '', yearEnds = '', cardHref = null }) {
+export default function UpiPlanPicker({ plans, initial = 'monthly', doneHref, trialDays = 0, monthEnds = '', yearEnds = '', renew = false, cardHref = null }) {
   const [state, action, pending] = useActionState(startUpiCheckout, null);
   const [plan, setPlan] = useState(plans.some((p) => p.key === initial) ? initial : plans[0]?.key);
   const chosen = plans.find((p) => p.key === plan) || plans[0];
   const app = useInstalledApp();
-  // Only the monthly AutoPay starts a free trial; a yearly payment is "Payment received".
-  const trial = trialDays > 0 && chosen?.key === 'monthly';
-  const { start, stop, back, failed: notPaid } = usePaymentWatch(trial ? `${doneHref}&trial=1` : doneHref);
+  const { start, stop, back, failed: notPaid } = usePaymentWatch(doneHref);
   // The checkout whose Cashfree page could not be opened (its error is shown).
   const [failed, setFailed] = useState(null);
 
@@ -63,15 +63,11 @@ export default function UpiPlanPicker({ plans, initial = 'monthly', doneHref, tr
     const c = state?.checkout;
     if (!c) return undefined;
     let gone = false;
-    start(`/api/billing/status?cf=${encodeURIComponent(c.id)}`);
+    start(`/api/billing/status?cf=${encodeURIComponent(c.id)}`, `${doneHref}&cf=${encodeURIComponent(c.id)}`);
     loadCashfree()
       .then(async (Cashfree) => {
         if (gone) return;
-        const cashfree = Cashfree({ mode: c.mode });
-        const result =
-          c.kind === 'subscription'
-            ? await cashfree.subscriptionsCheckout({ subsSessionId: c.sessionId, redirectTarget: '_self' })
-            : await cashfree.checkout({ paymentSessionId: c.sessionId, redirectTarget: '_self' });
+        const result = await Cashfree({ mode: c.mode }).checkout({ paymentSessionId: c.sessionId, redirectTarget: '_self' });
         if (result?.error) throw new Error(result.error.message || 'Checkout failed');
       })
       .catch(() => {
@@ -82,16 +78,17 @@ export default function UpiPlanPicker({ plans, initial = 'monthly', doneHref, tr
     return () => {
       gone = true;
     };
-  }, [state, start, stop]);
+  }, [state, start, stop, doneHref]);
 
   const opening = Boolean(state?.checkout) && failed !== state.checkout.id;
   const busy = pending || opening;
   const error = state?.error || (state?.checkout && failed === state.checkout.id ? 'Could not open the payment page. Check your connection and try again.' : null);
+  const until = chosen?.key === 'yearly' ? yearEnds : monthEnds;
   return (
     <form action={action}>
       <input type="hidden" name="app" value={app ? '1' : ''} />
       <fieldset>
-        <legend className="mb-3 text-[15px] font-semibold text-ink">Choose how to pay</legend>
+        <legend className="mb-3 text-[15px] font-semibold text-ink">{renew ? 'How much time to add' : 'Choose your plan'}</legend>
         <div className="grid gap-3">
           {plans.map((p) => (
             <label
@@ -108,14 +105,14 @@ export default function UpiPlanPicker({ plans, initial = 'monthly', doneHref, tr
               />
               <span className="min-w-0 flex-1">
                 <span className="flex flex-wrap items-baseline gap-x-2">
-                  <span className="text-[17px] font-bold text-ink">{p.label}</span>
+                  <span className="text-[17px] font-bold text-ink">{p.key === 'yearly' ? 'One year' : 'One month'}</span>
                   {p.key === 'yearly' && <span className="text-[12.5px] font-bold uppercase tracking-[0.05em] text-green">2 months free</span>}
                 </span>
                 <span className="mt-0.5 block text-[14px] leading-snug text-muted">{p.note}</span>
               </span>
               <span className="shrink-0 text-right">
                 <span className="block font-serif text-[24px] font-bold leading-none text-ink">{p.price}</span>
-                <span className="mt-1 block text-[13px] text-muted">a {p.per}</span>
+                <span className="mt-1 block text-[13px] text-muted">for a {p.per}</span>
               </span>
             </label>
           ))}
@@ -146,34 +143,23 @@ export default function UpiPlanPicker({ plans, initial = 'monthly', doneHref, tr
       {chosen && (
         <dl className="mt-5 grid grid-cols-[1fr_auto] gap-x-4 gap-y-1.5 border-t border-line pt-4 text-[15px]">
           <dt className="font-bold text-ink">Due today</dt>
-          <dd className={`text-right font-bold ${trial ? 'text-green' : 'text-ink'}`}>{trial ? '₹0' : chosen.price}</dd>
-          {chosen.key === 'monthly' ? (
-            <>
-              <dt className="text-ink-2">From {trial ? trialEnds || `day ${trialDays + 1}` : monthEnds}</dt>
-              <dd className="text-right text-ink-2">
-                {chosen.price} a {chosen.per}
-              </dd>
-              {trial && (
-                <dd className="col-span-2 mt-1 text-[13px] leading-snug text-muted">
-                  Setting up AutoPay can take ₹1, which Cashfree gives back. Cancel before {trialEnds || 'the trial ends'} and you pay nothing.
-                </dd>
-              )}
-            </>
-          ) : (
-            <>
-              <dt className="text-ink-2">Read until</dt>
-              <dd className="text-right text-ink-2">{yearEnds}</dd>
-              <dd className="col-span-2 mt-1 text-[13px] leading-snug text-muted">
-                {trialDays > 0 ? `A full year plus your ${trialDays} free days. ` : ''}Nothing is taken again; you choose whether to renew.
-              </dd>
-            </>
-          )}
+          <dd className="text-right font-bold text-ink">{chosen.price}</dd>
+          <dt className="text-ink-2">Read until</dt>
+          <dd className="text-right text-ink-2">{until}</dd>
+          <dd className="col-span-2 mt-1 text-[13px] leading-snug text-muted">
+            {renew
+              ? `Added after the date you have already paid for. `
+              : trialDays > 0
+                ? `A full ${chosen.per} plus your ${trialDays} free days. `
+                : ''}
+            Nothing is taken by itself: pay again when you want more time.
+          </dd>
         </dl>
       )}
 
       <button type="submit" disabled={busy || !chosen} className="btn-primary mt-6 h-[52px] w-full !text-[16px]">
         <Icon name={busy ? 'refresh' : 'lock'} size={18} className={busy ? 'icon-spin' : ''} />
-        {busy ? 'Opening payment…' : trial ? `Start ${trialDays}-day free trial` : `Pay ${chosen?.price}`}
+        {busy ? 'Opening payment…' : `Pay ${chosen?.price}`}
       </button>
       {notPaid ? (
         <div role="alert" className="mt-4 border-l-[3px] border-red py-1 pl-3 text-[14.5px] leading-snug text-ink-2">
@@ -189,7 +175,7 @@ export default function UpiPlanPicker({ plans, initial = 'monthly', doneHref, tr
       ) : back && (
         <div role="status" className="mt-4 border-l-[3px] border-ink py-1 pl-3 text-[14.5px] leading-snug text-ink-2">
           <p>
-            <b>{trial ? 'Approved AutoPay?' : 'Paid?'}</b> This page moves on by itself as soon as Cashfree confirms it, usually within a few seconds.
+            <b>Paid?</b> This page moves on by itself as soon as Cashfree confirms it, usually within a few seconds.
           </p>
           <p className="mt-1.5">
             Closed the payment page without finishing?{' '}
@@ -206,11 +192,7 @@ export default function UpiPlanPicker({ plans, initial = 'monthly', doneHref, tr
       )}
       <p className="mt-4 flex items-start gap-2 text-[13.5px] leading-relaxed text-muted">
         <Icon name="shield" size={16} className="mt-0.5 shrink-0" />
-        <span>
-          {chosen?.key === 'monthly'
-            ? 'Secure payment by Cashfree Payments. On their page you approve AutoPay of ₹99 a month (UPI, card or bank), and you are told before each payment. Cancel any time from Account → Billing.'
-            : 'Secure payment by Cashfree Payments: UPI and the other ways shown on their page. RocNews never sees your card, bank or UPI details.'}
-        </span>
+        <span>Secure payment by Cashfree Payments: UPI, card, net banking or wallet, as shown on their page. RocNews never sees your card, bank or UPI details.</span>
       </p>
       {cardHref && (
         <p className="mt-4 border-t border-line pt-4 text-[14.5px] text-ink-2">

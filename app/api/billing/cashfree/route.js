@@ -15,7 +15,6 @@ function eventSummary(event, ref) {
     type: event?.type ?? null,
     event_time: event?.event_time ?? null,
     ref: ref.id,
-    subscription_status: d.subscription_details?.subscription_status ?? null,
     order_status: d.order?.order_status ?? null,
     payment_status: payment.payment_status ?? null,
     payment_amount: payment.payment_amount ?? d.order?.order_amount ?? null,
@@ -25,9 +24,9 @@ function eventSummary(event, ref) {
 
 /**
  * Cashfree webhook endpoint (payments in rupees in India). In the Cashfree
- * dashboard, add https://<domain>/api/billing/cashfree for payment and
- * subscription events. Each signed event only says "something changed": the
- * subscription or payment is then fetched from Cashfree and applied.
+ * dashboard, add https://<domain>/api/billing/cashfree for payment events.
+ * Each signed event only says "something changed": the payment is then
+ * fetched from Cashfree and applied (counted once, however often it comes).
  * Unsigned or tampered requests get 401; errors get 500 so Cashfree retries.
  * Cashfree's docs sign payment webhooks with the API secret key; the
  * dashboard also shows a secret for each endpoint, accepted as well when set

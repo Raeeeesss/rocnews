@@ -2,9 +2,9 @@ import { headers } from 'next/headers';
 import { redirect } from 'next/navigation';
 import { getCurrentUser, requireUser, safeNext } from '@/lib/auth';
 import { readingAccess } from '@/lib/billing/access';
-import { YEAR_DAYS, addDays, firstChargeTime, indiaPlans, parseCashfreeId } from '@/lib/billing/cashfree';
-import { syncCashfreeCheckout } from '@/lib/billing/cashfree-sync';
-import { availablePlans, isPrepaidYear, planDetails } from '@/lib/billing/plans';
+import { indiaPlans, paidUntil, parseCashfreeId } from '@/lib/billing/cashfree';
+import { paymentState } from '@/lib/billing/cashfree-sync';
+import { availablePlans, isPaidAhead, planDetails } from '@/lib/billing/plans';
 import { log } from '@/lib/log';
 import { formatDate } from '@/lib/format';
 import { setupState } from '@/lib/setup';
@@ -34,10 +34,12 @@ const INCLUDED = [
  * new reader never has to look for the next page.
  *
  * Readers in India (Vercel's country header) always pay in rupees through
- * Cashfree, by any method it offers (owner, 16 Dec 2026); everyone else in
- * dollars through Dodo. Outside India, ?pay=upi opens the rupee step and
- * ?pay=card goes back. Back from Cashfree (?cf=<id>), the payment is checked
- * with Cashfree straight away instead of waiting for its webhook.
+ * Cashfree, by any method it offers (owner, 16 Dec 2026), paid ahead for a
+ * month or a year; everyone else in dollars through Dodo. Outside India,
+ * ?pay=upi opens the rupee step and ?pay=card goes back. ?renew=1: a reader
+ * whose rupee payment still runs pays for more time. Back from Cashfree
+ * (?cf=<id>), that payment itself is checked with Cashfree straight away
+ * instead of waiting for its webhook.
  */
 export default async function SubscribePage({ searchParams }) {
   const sp = await searchParams;
@@ -50,6 +52,7 @@ export default async function SubscribePage({ searchParams }) {
   // Back from Cashfree's payment page: which subscription or payment to check.
   const cf = checkout === 'done' && typeof sp?.cf === 'string' && parseCashfreeId(sp.cf) ? sp.cf : null;
   const pay = sp?.pay === 'upi' || sp?.pay === 'card' ? sp.pay : null;
+  const renewAsked = sp?.renew === '1';
   let next = safeNext(typeof sp?.next === 'string' ? sp.next : '/');
   if (next.startsWith('/subscribe') || next.startsWith('/onboarding')) next = '/';
 
@@ -59,6 +62,7 @@ export default async function SubscribePage({ searchParams }) {
     ...(fromApp ? { app: '1' } : {}),
     ...(trialStarted ? { trial: '1' } : {}),
     ...(pay ? { pay } : {}),
+    ...(renewAsked ? { renew: '1' } : {}),
     ...(sp?.next ? { next } : {}),
   }).toString();
   const here = query ? `/subscribe?${query}` : '/subscribe';
@@ -86,27 +90,34 @@ export default async function SubscribePage({ searchParams }) {
     );
   }
   const user = await requireUser(here);
-  let upiFailed = false;
+  // This Cashfree payment: 'paid', 'failed' or 'waiting' (null: none, or not this reader's).
+  let cfState = null;
   if (cf && parseCashfreeId(cf).userId === user.id && indiaPlans().length) {
     try {
-      upiFailed = (await syncCashfreeCheckout(user, cf)).outcome === 'failed';
+      cfState = await paymentState(user, cf);
     } catch (err) {
       // The webhook, or the next check (AwaitActivation), applies it instead.
       log.warn('billing.cashfree_sync_failed', { error: err, ref: cf });
+      cfState = 'waiting';
     }
   }
   const access = await readingAccess(user);
   const setupDone = (await setupState(user)).done;
   const continueHref = setupDone ? next : `/onboarding?next=${encodeURIComponent(next)}`;
+  // Paid ahead in rupees and still reading: may pay for more time.
+  const renew = renewAsked && access.reason === 'subscribed' && isPaidAhead(access.subscription) && indiaPlans().length > 0;
 
   // Nothing to pay here: already subscribed, staff, or the paywall is off.
-  if (access.ok && checkout !== 'done') redirect(access.reason === 'subscribed' && !sp?.next ? '/account/billing' : continueHref);
+  if (access.ok && checkout !== 'done' && !renew) redirect(access.reason === 'subscribed' && !sp?.next ? '/account/billing' : continueHref);
 
-  if (checkout === 'done' && access.ok) {
+  // Back from paying: a Cashfree payment counts once it is itself through (the reader may
+  // have been able to read already); a Dodo checkout once the subscription gives access.
+  const paid = cf ? cfState === 'paid' && access.ok : access.ok;
+  if (checkout === 'done' && paid) {
     const sub = access.subscription;
     const p = planDetails(sub);
     const until = sub?.current_period_end ? formatDate(sub.current_period_end) : null;
-    const prepaid = isPrepaidYear(sub);
+    const prepaid = isPaidAhead(sub);
     const upi = sub?.provider === 'cashfree';
     return (
       <FlowPage
@@ -120,14 +131,15 @@ export default async function SubscribePage({ searchParams }) {
           </p>
           {trialStarted ? (
             <p className="mt-2 text-[15px] leading-relaxed text-ink-2">
-              {upi ? 'If ₹1 was taken to set up AutoPay, it is given back.' : 'Nothing was charged today.'}{p ? ` From ${until || 'the end of the trial'}, RocNews ${p.label} is ${p.price} a ${p.per}.` : ''} Cancel before
+              Nothing was charged today.{p ? ` From ${until || 'the end of the trial'}, RocNews ${p.label} is ${p.price} a ${p.per}.` : ''} Cancel before
               then in Account → Billing and you pay nothing.
             </p>
           ) : (
             p && (
               <p className="mt-2 text-[15px] text-ink-2">
-                RocNews {p.label} · {p.price} a {p.per}
-                {until ? (prepaid ? ` · read until ${until}` : ` · renews on ${until}`) : ''}
+                {prepaid
+                  ? `Paid ${p.price}${until ? `. You can read until ${until}` : ''}. Nothing is taken by itself.`
+                  : `RocNews ${p.label} · ${p.price} a ${p.per}${until ? ` · renews on ${until}` : ''}`}
               </p>
             )
           )}
@@ -149,8 +161,8 @@ export default async function SubscribePage({ searchParams }) {
   }
 
   // Came back from a Cashfree payment that did not go through: nothing to wait for.
-  if (checkout === 'done' && upiFailed) {
-    const again = `/subscribe?pay=upi${parseCashfreeId(cf).plan === 'yearly' ? '&plan=yearly' : ''}${sp?.next ? `&next=${encodeURIComponent(next)}` : ''}`;
+  if (checkout === 'done' && cfState === 'failed') {
+    const again = `/subscribe?pay=upi${parseCashfreeId(cf).plan === 'yearly' ? '&plan=yearly' : ''}${access.ok ? '&renew=1' : ''}${sp?.next ? `&next=${encodeURIComponent(next)}` : ''}`;
     return (
       <FlowPage steps={<FlowSteps steps={trialStarted ? JOIN_STEPS : PAY_STEPS} current={2} />} title="Payment didn’t go through">
         {fromApp && <BackToApp />}
@@ -184,23 +196,31 @@ export default async function SubscribePage({ searchParams }) {
   const plans = upi ? upiPlans : cardPlans;
   const switchHref = (to) => `/subscribe?pay=${to}${plan === 'yearly' ? '&plan=yearly' : ''}${sp?.next ? `&next=${encodeURIComponent(next)}` : ''}`;
   const ended = access.reason === 'lapsed' && access.subscription?.current_period_end ? formatDate(access.subscription.current_period_end) : null;
-  // A first subscription starts with the free trial; subscribing again pays from day one.
+  // A first subscription starts with the free trial (by card: free days, then Dodo charges;
+  // in rupees: the free days are added to the first month or year paid); subscribing again pays from day one.
   const trial = trialEligible(access.subscription);
   const monthly = plans.find((p) => p.key === 'monthly');
-  // The free trial starts with the monthly plan; with only a yearly payment on this page it is not a "free trial" step.
-  const freeStart = trial && Boolean(monthly);
+  const freeStart = trial && !upi && Boolean(monthly);
   const doneHref = `/subscribe?checkout=done${trial ? '&trial=1' : ''}${sp?.next ? `&next=${encodeURIComponent(next)}` : ''}`;
   const now = new Date();
+  // A payment starts now, or for more time, where the time already paid for ends.
+  const paidEnd = renew ? new Date(access.subscription.current_period_end) : null;
+  const from = paidEnd && paidEnd > now ? paidEnd : now;
+  const endsFor = (key) => formatDate(paidUntil(key, from, { bonus: trial }));
   return (
     <FlowPage
-      steps={<FlowSteps steps={freeStart ? JOIN_STEPS : PAY_STEPS} current={2} />}
-      title={access.reason === 'lapsed' ? 'Subscribe again' : freeStart ? 'Start your free trial' : 'Choose your plan'}
+      steps={renew ? null : <FlowSteps steps={freeStart ? JOIN_STEPS : PAY_STEPS} current={2} />}
+      title={renew ? 'Pay for more time' : access.reason === 'lapsed' ? 'Subscribe again' : freeStart ? 'Start your free trial' : 'Choose your plan'}
       subtitle={
-        access.reason === 'lapsed'
-          ? `Your subscription ended${ended ? ` on ${ended}` : ''}. Subscribe again to keep reading.`
-          : freeStart
-            ? `${TRIAL_DAYS} days free, then ${monthly.price} a ${monthly.per}. Cancel before the trial ends and you pay nothing.`
-            : 'Every important tech story the moment it breaks, with alerts on your phone.'
+        renew
+          ? `You can read until ${formatDate(paidEnd)}. Pay now and the new month or year is added after that.`
+          : access.reason === 'lapsed'
+            ? `Your subscription ended${ended ? ` on ${ended}` : ''}. Subscribe again to keep reading.`
+            : freeStart
+              ? `${TRIAL_DAYS} days free, then ${monthly.price} a ${monthly.per}. Cancel before the trial ends and you pay nothing.`
+              : upi && trial
+                ? `Pay ahead for a month or a year, in rupees. Your first payment gets ${TRIAL_DAYS} extra days free.`
+                : 'Every important tech story the moment it breaks, with alerts on your phone.'
       }
     >
       {checkout === 'cancelled' && (
@@ -214,10 +234,10 @@ export default async function SubscribePage({ searchParams }) {
           initial={plan}
           doneHref={`/subscribe?checkout=done${sp?.next ? `&next=${encodeURIComponent(next)}` : ''}`}
           trialDays={trial ? TRIAL_DAYS : 0}
-          trialEnds={trial ? formatDate(firstChargeTime(now, true)) : null}
-          monthEnds={formatDate(firstChargeTime(now, false))}
-          yearEnds={formatDate(addDays(now, YEAR_DAYS + (trial ? TRIAL_DAYS : 0)))}
-          cardHref={cardPlans.length && !inIndia ? switchHref('card') : null}
+          monthEnds={endsFor('monthly')}
+          yearEnds={endsFor('yearly')}
+          renew={renew}
+          cardHref={cardPlans.length && !inIndia && !renew ? switchHref('card') : null}
         />
       ) : plans.length ? (
         <PlanPicker

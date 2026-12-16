@@ -18,7 +18,7 @@ const INCLUDED = [
  * card says so instead of showing a button that cannot work.
  */
 export default function PricingCard({ plans, upiPlans = [], signedIn, current = null, compact = false }) {
-  const upi = upiPlans.map((p) => `${p.price} a ${p.per}`).join(' or ');
+  const upi = upiPlans.map((p) => `${p.price} for a ${p.per}`).join(' or ');
   const monthly = plans.find((p) => p.key === 'monthly');
   const yearly = plans.find((p) => p.key === 'yearly');
   return (
@@ -31,7 +31,7 @@ export default function PricingCard({ plans, upiPlans = [], signedIn, current = 
             <span className="text-[15px] text-muted">/ month</span>
           </div>
           {yearly && <p className="mt-1 text-[13.5px] text-muted">or {yearly.price} a year (two months free)</p>}
-          {upi && <p className="mt-1 text-[13.5px] text-muted">In India: {upi}, in rupees</p>}
+          {upi && <p className="mt-1 text-[13.5px] text-muted">In India: {upi}, paid ahead in rupees</p>}
         </div>
         <span className="text-right text-[12px] font-bold uppercase tracking-[0.06em] text-green">
           {TRIAL_DAYS} days free

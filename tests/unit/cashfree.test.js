@@ -3,22 +3,19 @@ import { createHmac } from 'node:crypto';
 import {
   CashfreeError,
   addMonths,
-  createMonthlySubscription,
-  createYearlyOrder,
-  firstChargeTime,
+  createCashfreeOrder,
   indiaPlans,
   makeCashfreeId,
-  mapSubscriptionStatus,
   normalizeIndianMobile,
   orderOutcome,
+  paidUntil,
   parseCashfreeId,
   referenceFromEvent,
   rowFromOrder,
-  rowFromSubscription,
-  subscriptionOutcome,
   verifyCashfreeWebhook,
 } from '../../lib/billing/cashfree.js';
-import { INDIA_PLANS, isPrepaidYear, planDetails } from '../../lib/billing/plans.js';
+import { INDIA_PLANS, isPaidAhead, planDetails } from '../../lib/billing/plans.js';
+import { renewalReminder } from '../../lib/billing/renewal-reminders.js';
 import { cashfreeConfigured } from '../../lib/env.js';
 import { upiFaq } from '../../lib/billing/upi-faq.js';
 
@@ -27,7 +24,7 @@ const NOW = new Date('2026-12-16T10:00:00Z');
 
 describe('our Cashfree ids', () => {
   it('carry the user and the time, and fit Cashfree’s 45-character order id', () => {
-    for (const kind of ['rnm', 'rny', 'rnyt']) {
+    for (const kind of ['rnp', 'rnpt', 'rny', 'rnyt']) {
       const id = makeCashfreeId(kind, USER, NOW);
       expect(id.length).toBeLessThanOrEqual(45);
       expect(id).toMatch(/^[a-z0-9_]+$/);
@@ -38,17 +35,18 @@ describe('our Cashfree ids', () => {
   });
 
   it('say what they are for', () => {
-    expect(parseCashfreeId(makeCashfreeId('rnm', USER, NOW))).toMatchObject({ object: 'subscription', plan: 'monthly' });
-    expect(parseCashfreeId(makeCashfreeId('rny', USER, NOW))).toMatchObject({ object: 'order', plan: 'yearly', bonus: false });
-    expect(parseCashfreeId(makeCashfreeId('rnyt', USER, NOW))).toMatchObject({ object: 'order', plan: 'yearly', bonus: true });
+    expect(parseCashfreeId(makeCashfreeId('rnp', USER, NOW))).toMatchObject({ plan: 'monthly', bonus: false });
+    expect(parseCashfreeId(makeCashfreeId('rnpt', USER, NOW))).toMatchObject({ plan: 'monthly', bonus: true });
+    expect(parseCashfreeId(makeCashfreeId('rny', USER, NOW))).toMatchObject({ plan: 'yearly', bonus: false });
+    expect(parseCashfreeId(makeCashfreeId('rnyt', USER, NOW))).toMatchObject({ plan: 'yearly', bonus: true });
   });
 
-  it('refuse anything else (another product on the same account)', () => {
-    for (const id of ['order_123', 'rnm_123_abc', 'rnx_7d0f4b8e2c554b4e9a532f7f1f0c6a11_abc', '', null, `rnm_${'g'.repeat(32)}_abc`]) {
+  it('refuse anything else (another product on the same account, or the AutoPay ids never used)', () => {
+    for (const id of ['order_123', 'rnp_123_abc', 'rnx_7d0f4b8e2c554b4e9a532f7f1f0c6a11_abc', 'rnm_7d0f4b8e2c554b4e9a532f7f1f0c6a11_abc', '', null, `rnp_${'g'.repeat(32)}_abc`]) {
       expect(parseCashfreeId(id)).toBeNull();
     }
-    expect(() => makeCashfreeId('rnm', 'not-a-user', NOW)).toThrow();
-    expect(() => makeCashfreeId('zzz', USER, NOW)).toThrow();
+    expect(() => makeCashfreeId('rnp', 'not-a-user', NOW)).toThrow();
+    expect(() => makeCashfreeId('rnm', USER, NOW)).toThrow();
   });
 });
 
@@ -67,20 +65,6 @@ describe('normalizeIndianMobile', () => {
   });
 });
 
-describe('firstChargeTime', () => {
-  it('is India midnight after the trial or month ends, so no day is cut short', () => {
-    expect(firstChargeTime(new Date('2026-12-16T10:00:00Z'), true).toISOString()).toBe('2026-12-23T18:30:00.000Z');
-    // Late evening in India (already the next day there): still a full 7 days.
-    expect(firstChargeTime(new Date('2026-12-16T20:00:00Z'), true).toISOString()).toBe('2026-12-24T18:30:00.000Z');
-    expect(firstChargeTime(new Date('2026-12-16T10:00:00Z'), false).toISOString()).toBe('2027-01-16T18:30:00.000Z');
-    for (const start of ['2026-12-16T00:00:00Z', '2026-12-16T18:29:00Z', '2026-12-16T18:31:00Z']) {
-      const days = (firstChargeTime(new Date(start), true) - new Date(start)) / 86400000;
-      expect(days).toBeGreaterThanOrEqual(7);
-      expect(days).toBeLessThan(8);
-    }
-  });
-});
-
 describe('addMonths', () => {
   it('keeps the day, or the month’s last day', () => {
     expect(addMonths(new Date('2026-12-16T10:00:00Z'), 1).toISOString()).toBe('2027-01-16T10:00:00.000Z');
@@ -88,47 +72,12 @@ describe('addMonths', () => {
   });
 });
 
-describe('Cashfree subscription → our row', () => {
-  const sub = (over = {}) => ({
-    subscription_id: makeCashfreeId('rnm', USER, NOW),
-    subscription_status: 'ACTIVE',
-    next_schedule_date: '2026-12-23T10:00:00Z',
-    subscription_first_charge_time: '2026-12-23T10:00:00Z',
-    plan_details: { plan_currency: 'INR', plan_amount: 99, plan_type: 'PERIODIC' },
-    ...over,
-  });
-
-  it('active: runs to the next payment date', () => {
-    const row = rowFromSubscription(sub(), NOW);
-    expect(row).toMatchObject({ userId: USER, plan: 'monthly', status: 'active', product_id: 'cashfree_upi_monthly' });
-    expect(row.current_period_end.toISOString()).toBe('2026-12-23T10:00:00.000Z');
-  });
-
-  it('without a next date: the first payment date while it is ahead, else none (the stored date is kept)', () => {
-    expect(rowFromSubscription(sub({ next_schedule_date: null }), NOW).current_period_end.toISOString()).toBe('2026-12-23T10:00:00.000Z');
-    expect(rowFromSubscription(sub({ next_schedule_date: null }), new Date('2027-01-01T00:00:00Z')).current_period_end).toBeNull();
-  });
-
-  it('maps every status', () => {
-    expect(mapSubscriptionStatus('ACTIVE')).toBe('active');
-    expect(mapSubscriptionStatus('INITIALIZED')).toBe('pending');
-    expect(mapSubscriptionStatus('BANK_APPROVAL_PENDING')).toBe('pending');
-    expect(mapSubscriptionStatus('ON_HOLD')).toBe('on_hold');
-    expect(mapSubscriptionStatus('CUSTOMER_PAUSED')).toBe('paused');
-    expect(mapSubscriptionStatus('CUSTOMER_CANCELLED')).toBe('cancelled');
-    expect(mapSubscriptionStatus('CANCELLED')).toBe('cancelled');
-    expect(mapSubscriptionStatus('EXPIRED')).toBe('expired');
-    expect(mapSubscriptionStatus('COMPLETED')).toBe('expired');
-    expect(mapSubscriptionStatus('LINK_EXPIRED')).toBe('failed');
-    expect(mapSubscriptionStatus('SOMETHING_NEW')).toBeNull();
-    expect(rowFromSubscription(sub({ subscription_status: 'SOMETHING_NEW' }), NOW)).toBeNull();
-  });
-
-  it('ignores ids, currencies and amounts that are not ours', () => {
-    expect(rowFromSubscription(sub({ subscription_id: 'sub_other' }), NOW)).toBeNull();
-    expect(rowFromSubscription(sub({ subscription_id: makeCashfreeId('rny', USER, NOW) }), NOW)).toBeNull();
-    expect(rowFromSubscription(sub({ plan_details: { plan_currency: 'USD', plan_amount: 99 } }), NOW)).toBeNull();
-    expect(rowFromSubscription(sub({ plan_details: { plan_currency: 'INR', plan_amount: 1 } }), NOW)).toBeNull();
+describe('paidUntil', () => {
+  it('a month, a year, and the free days on a first subscription', () => {
+    expect(paidUntil('monthly', NOW).toISOString()).toBe('2027-01-16T10:00:00.000Z');
+    expect(paidUntil('monthly', NOW, { bonus: true }).toISOString()).toBe('2027-01-23T10:00:00.000Z');
+    expect(paidUntil('yearly', NOW).toISOString()).toBe('2027-12-16T10:00:00.000Z');
+    expect(paidUntil('yearly', NOW, { bonus: true }).toISOString()).toBe('2027-12-23T10:00:00.000Z');
   });
 });
 
@@ -137,8 +86,16 @@ describe('Cashfree order → our row', () => {
 
   it('a paid year ends 365 days after the order, and nothing renews', () => {
     const row = rowFromOrder(order());
-    expect(row).toMatchObject({ userId: USER, plan: 'yearly', status: 'cancelled', cancel_at_period_end: true, product_id: 'cashfree_upi_yearly' });
+    expect(row).toMatchObject({ userId: USER, plan: 'yearly', status: 'cancelled', cancel_at_period_end: true, product_id: 'cashfree_upi_yearly', bonus: false });
+    expect(row.paid_at.toISOString()).toBe(NOW.toISOString());
     expect(row.current_period_end.toISOString()).toBe('2027-12-16T10:00:00.000Z');
+  });
+
+  it('a paid month ends the same day next month, and nothing renews', () => {
+    const row = rowFromOrder(order({ order_id: makeCashfreeId('rnp', USER, NOW), order_amount: 99 }));
+    expect(row).toMatchObject({ plan: 'monthly', status: 'cancelled', cancel_at_period_end: true, product_id: 'cashfree_upi_monthly' });
+    expect(row.current_period_end.toISOString()).toBe('2027-01-16T10:00:00.000Z');
+    expect(rowFromOrder(order({ order_id: makeCashfreeId('rnpt', USER, NOW), order_amount: 99 })).current_period_end.toISOString()).toBe('2027-01-23T10:00:00.000Z');
   });
 
   it('a first subscription gets the 7 free days on top', () => {
@@ -151,34 +108,21 @@ describe('Cashfree order → our row', () => {
     expect(rowFromOrder(order({ order_amount: 99 }))).toBeNull();
     expect(rowFromOrder(order({ order_currency: 'USD' }))).toBeNull();
     expect(rowFromOrder(order({ order_id: 'order_123' }))).toBeNull();
-    expect(rowFromOrder(order({ order_id: makeCashfreeId('rnm', USER, NOW) }))).toBeNull();
+    expect(rowFromOrder(order({ order_id: makeCashfreeId('rnp', USER, NOW), order_amount: 50 }))).toBeNull();
   });
 
-  it('shows as a paid year, in rupees', () => {
-    const stored = { provider: 'cashfree', plan: 'yearly' };
-    expect(isPrepaidYear(stored)).toBe(true);
-    expect(planDetails(stored)).toBe(INDIA_PLANS.yearly);
+  it('shows as paid ahead, in rupees', () => {
+    expect(isPaidAhead({ provider: 'cashfree', plan: 'yearly' })).toBe(true);
+    expect(isPaidAhead({ provider: 'cashfree', plan: 'monthly' })).toBe(true);
+    expect(planDetails({ provider: 'cashfree', plan: 'yearly' })).toBe(INDIA_PLANS.yearly);
+    expect(planDetails({ provider: 'cashfree', plan: 'monthly' }).price).toBe('₹99');
     expect(planDetails({ provider: 'dodo', plan: 'yearly' }).price).toBe('$10');
-    expect(isPrepaidYear({ provider: 'dodo', plan: 'yearly' })).toBe(false);
+    expect(isPaidAhead({ provider: 'dodo', plan: 'yearly' })).toBe(false);
   });
 });
 
 describe('did the payment go through?', () => {
-  it('AutoPay: running, refused (as the sandbox reports it) or still open', () => {
-    expect(subscriptionOutcome({ subscription_status: 'ACTIVE' })).toBe('paid');
-    // A refused approval stays INITIALIZED, with the authorisation marked FAILED.
-    expect(
-      subscriptionOutcome({ subscription_status: 'INITIALIZED', authorization_details: { authorization_status: 'FAILED' } }),
-    ).toBe('failed');
-    expect(subscriptionOutcome({ subscription_status: 'LINK_EXPIRED' })).toBe('failed');
-    expect(subscriptionOutcome({ subscription_status: 'INITIALIZED', authorization_details: { authorization_status: 'PENDING' } })).toBe(
-      'waiting',
-    );
-    expect(subscriptionOutcome({ subscription_status: 'INITIALIZED' })).toBe('waiting');
-    expect(subscriptionOutcome(null)).toBe('waiting');
-  });
-
-  it('yearly: paid, ran out, every try failed, or still open', () => {
+  it('paid, ran out, every try failed, or still open', () => {
     expect(orderOutcome({ order_status: 'PAID' })).toBe('paid');
     expect(orderOutcome({ order_status: 'EXPIRED' })).toBe('failed');
     expect(orderOutcome({ order_status: 'ACTIVE' }, [{ payment_status: 'FAILED' }, { payment_status: 'USER_DROPPED' }])).toBe('failed');
@@ -209,17 +153,15 @@ describe('verifyCashfreeWebhook', () => {
 });
 
 describe('referenceFromEvent', () => {
-  const subId = makeCashfreeId('rnm', USER, NOW);
-  const orderId = makeCashfreeId('rny', USER, NOW);
-  it('finds our subscription or order', () => {
-    expect(referenceFromEvent({ type: 'SUBSCRIPTION_STATUS_CHANGED', data: { subscription_details: { subscription_id: subId } } }).id).toBe(subId);
-    expect(referenceFromEvent({ type: 'SUBSCRIPTION_PAYMENT_SUCCESS', data: { subscription_id: subId } }).id).toBe(subId);
-    expect(referenceFromEvent({ type: 'PAYMENT_SUCCESS_WEBHOOK', data: { order: { order_id: orderId } } }).id).toBe(orderId);
+  const monthId = makeCashfreeId('rnp', USER, NOW);
+  const yearId = makeCashfreeId('rny', USER, NOW);
+  it('finds our payment', () => {
+    expect(referenceFromEvent({ type: 'PAYMENT_SUCCESS_WEBHOOK', data: { order: { order_id: monthId } } }).id).toBe(monthId);
+    expect(referenceFromEvent({ type: 'PAYMENT_FAILED_WEBHOOK', data: { order: { order_id: yearId } } }).id).toBe(yearId);
   });
-  it('ignores other ids and mismatched kinds', () => {
+  it('ignores other ids and subscription events', () => {
     expect(referenceFromEvent({ type: 'PAYMENT_SUCCESS_WEBHOOK', data: { order: { order_id: 'order_1' } } })).toBeNull();
-    expect(referenceFromEvent({ type: 'SUBSCRIPTION_STATUS_CHANGED', data: { subscription_details: { subscription_id: orderId } } })).toBeNull();
-    expect(referenceFromEvent({ type: 'PAYMENT_SUCCESS_WEBHOOK', data: { order: { order_id: subId } } })).toBeNull();
+    expect(referenceFromEvent({ type: 'SUBSCRIPTION_STATUS_CHANGED', data: { order: { order_id: monthId } } })).toBeNull();
     expect(referenceFromEvent({})).toBeNull();
   });
 });
@@ -253,10 +195,10 @@ describe('when UPI is open', () => {
     expect(cashfreeConfigured()).toBe(true);
   });
 
-  it('CASHFREE_PLANS=yearly offers only the yearly payment (before AutoPay is approved)', () => {
+  it('both plans, whatever the old CASHFREE_PLANS switch still says', () => {
     keys();
     vi.stubEnv('CASHFREE_PLANS', 'yearly');
-    expect(indiaPlans().map((p) => p.key)).toEqual(['yearly']);
+    expect(indiaPlans().map((p) => p.key)).toEqual(['monthly', 'yearly']);
   });
 });
 
@@ -273,8 +215,7 @@ describe('what RocNews sends to Cashfree', () => {
       'fetch',
       vi.fn(async (url, init) => {
         sent.push({ url, init, body: init.body ? JSON.parse(init.body) : null });
-        const reply = url.endsWith('/subscriptions') ? { subscription_session_id: 'sub_session_1' } : { payment_session_id: 'pay_session_1' };
-        return new Response(JSON.stringify(reply), { status: 200 });
+        return new Response(JSON.stringify({ payment_session_id: 'pay_session_1' }), { status: 200 });
       }),
     );
   });
@@ -283,56 +224,42 @@ describe('what RocNews sends to Cashfree', () => {
     vi.unstubAllGlobals();
   });
 
-  it('monthly with the trial: ₹1 AutoPay set-up, given back, first ₹99 after 7 days', async () => {
-    const made = await createMonthlySubscription({ user, phone: '9876543210', trial: true, fromApp: true, now: NOW });
-    expect(made.sessionId).toBe('sub_session_1');
+  it('a month: one payment of ₹99 that expires in an hour, with the way back and the webhook address', async () => {
+    const made = await createCashfreeOrder({ user, phone: '9876543210', plan: 'monthly', bonus: true, fromApp: true, now: NOW });
+    expect(made.sessionId).toBe('pay_session_1');
     const { url, init, body } = sent[0];
-    expect(url).toBe('https://sandbox.cashfree.com/pg/subscriptions');
+    expect(url).toBe('https://sandbox.cashfree.com/pg/orders');
     expect(init.headers['x-client-id']).toBe('app-id');
     expect(init.headers['x-api-version']).toBeTruthy();
-    expect(body.subscription_id).toBe(made.id);
-    expect(parseCashfreeId(made.id).userId).toBe(USER);
-    expect(body.plan_details).toMatchObject({ plan_type: 'PERIODIC', plan_currency: 'INR', plan_amount: 99, plan_max_amount: 99, plan_interval_type: 'MONTH', plan_intervals: 1 });
-    expect(body.authorization_details).toEqual({ authorization_amount: 1, authorization_amount_refund: true, payment_methods: ['upi', 'card', 'enach'] });
-    // 16 Dec 15:30 India time + 7 days = 23 Dec 15:30; Cashfree charges by date, so from 24 Dec 00:00 India time.
-    expect(body.subscription_first_charge_time).toBe('2026-12-23T18:30:00Z');
-    expect(body.customer_details).toEqual({ customer_name: 'Reader', customer_email: 'reader@example.test', customer_phone: '9876543210' });
-    const back = new URL(body.subscription_meta.return_url);
-    expect(back.origin + back.pathname).toBe('https://www.rocnews.org/api/billing/cashfree/return');
-    expect(Object.fromEntries(back.searchParams)).toEqual({ cf: made.id, app: '1', trial: '1' });
-  });
-
-  it('monthly without the trial: ₹99 now, the next a month later', async () => {
-    await createMonthlySubscription({ user, phone: '9876543210', trial: false, now: NOW });
-    const { body } = sent[0];
-    expect(body.authorization_details).toEqual({ authorization_amount: 99, authorization_amount_refund: false, payment_methods: ['upi', 'card'] });
-    expect(body.subscription_first_charge_time).toBe('2027-01-16T18:30:00Z');
-    expect(new URL(body.subscription_meta.return_url).searchParams.get('trial')).toBeNull();
-  });
-
-  it('yearly: one UPI payment of ₹999 that expires in an hour, with the webhook address', async () => {
-    const made = await createYearlyOrder({ user, phone: '9876543210', bonus: true, now: NOW });
-    expect(made.sessionId).toBe('pay_session_1');
-    const { url, body } = sent[0];
-    expect(url).toBe('https://sandbox.cashfree.com/pg/orders');
-    expect(parseCashfreeId(made.id)).toMatchObject({ kind: 'rnyt', bonus: true, userId: USER });
-    expect(body).toMatchObject({ order_id: made.id, order_amount: 999, order_currency: 'INR' });
-    expect(body.customer_details.customer_id).toBe(USER.replace(/-/g, ''));
+    expect(init.headers['x-idempotency-key']).toBe(made.id);
+    expect(parseCashfreeId(made.id)).toMatchObject({ kind: 'rnpt', plan: 'monthly', bonus: true, userId: USER });
+    expect(body).toMatchObject({ order_id: made.id, order_amount: 99, order_currency: 'INR', order_note: 'RocNews Monthly', order_tags: { user_id: USER, plan: 'monthly' } });
+    expect(body.customer_details).toEqual({ customer_id: USER.replace(/-/g, ''), customer_email: 'reader@example.test', customer_phone: '9876543210', customer_name: 'Reader' });
     // Every method switched on for the account (UPI, cards, net banking, wallets).
     expect(body.order_meta).not.toHaveProperty('payment_methods');
     expect(body.order_meta.notify_url).toBe('https://www.rocnews.org/api/billing/cashfree');
+    const back = new URL(body.order_meta.return_url);
+    expect(back.origin + back.pathname).toBe('https://www.rocnews.org/api/billing/cashfree/return');
+    expect(Object.fromEntries(back.searchParams)).toEqual({ cf: made.id, app: '1' });
     expect(body.order_expiry_time).toBe('2026-12-16T11:00:00Z');
+  });
+
+  it('a year: one payment of ₹999; the free days only on a first subscription', async () => {
+    const made = await createCashfreeOrder({ user, phone: '9876543210', plan: 'yearly', now: NOW });
+    expect(parseCashfreeId(made.id)).toMatchObject({ kind: 'rny', bonus: false });
+    expect(sent[0].body).toMatchObject({ order_amount: 999, order_note: 'RocNews Yearly', order_tags: { plan: 'yearly' } });
+    await expect(createCashfreeOrder({ user, phone: '9876543210', plan: 'weekly', now: NOW })).rejects.toThrow();
   });
 
   it('production keys go to Cashfree’s production address', async () => {
     vi.stubEnv('CASHFREE_ENV', 'production');
-    await createYearlyOrder({ user, phone: '9876543210', now: NOW });
+    await createCashfreeOrder({ user, phone: '9876543210', plan: 'yearly', now: NOW });
     expect(sent[0].url).toBe('https://api.cashfree.com/pg/orders');
   });
 
   it('a refusal from Cashfree becomes a CashfreeError with its code', async () => {
     vi.stubGlobal('fetch', vi.fn(async () => new Response(JSON.stringify({ message: 'bad phone', code: 'customer_phone_invalid', type: 'invalid_request_error' }), { status: 400 })));
-    const err = await createYearlyOrder({ user, phone: '9876543210', now: NOW }).catch((e) => e);
+    const err = await createCashfreeOrder({ user, phone: '9876543210', plan: 'monthly', now: NOW }).catch((e) => e);
     expect(err).toBeInstanceOf(CashfreeError);
     expect(err).toMatchObject({ status: 400, code: 'customer_phone_invalid', message: 'bad phone' });
   });
@@ -341,7 +268,7 @@ describe('what RocNews sends to Cashfree', () => {
 describe('the way back from Cashfree', () => {
   it('turns Cashfree’s POST into a GET of the payment step (so the sign-in cookie is sent)', async () => {
     const { GET, POST } = await import('../../app/api/billing/cashfree/return/route.js');
-    const id = makeCashfreeId('rnm', USER, NOW);
+    const id = makeCashfreeId('rnp', USER, NOW);
     for (const handler of [POST, GET]) {
       const res = await handler(new Request(`https://www.rocnews.org/api/billing/cashfree/return?cf=${id}&app=1&trial=1`, { method: handler === POST ? 'POST' : 'GET' }));
       expect(res.status).toBe(303);
@@ -393,15 +320,38 @@ describe('the webhook address: which key signed it', () => {
 });
 
 describe('the rupee question on the FAQ', () => {
-  it('names only the plans in rupees that are open', () => {
+  it('says the payment is ahead, with a reminder, and is off without rupees', () => {
     expect(upiFaq([])).toBeNull();
-    const both = upiFaq(['monthly', 'yearly'])[1];
-    expect(both).toContain('₹99 a month by AutoPay');
-    expect(both).toContain('₹999 a year');
-    const yearly = upiFaq(['yearly'])[1];
-    expect(yearly).toContain('₹999 a year in one payment');
-    expect(yearly).not.toContain('₹99 a month');
-    expect(yearly).toContain('monthly in rupees (AutoPay) is not open yet');
-    expect(upiFaq(['monthly'])[1]).not.toContain('₹999');
+    const answer = upiFaq(['monthly', 'yearly'])[1];
+    expect(answer).toContain('₹99 for a month or ₹999 for a year');
+    expect(answer).toContain('Nothing is taken by itself');
+    expect(answer).toContain('reminder');
+    expect(answer).not.toContain('AutoPay');
+  });
+});
+
+describe('renewalReminder', () => {
+  const month = { subscription_id: makeCashfreeId('rnp', USER, NOW), plan: 'monthly', current_period_end: '2026-12-19T09:00:00Z' };
+
+  it('3 days before the end, then on the last day, each once per payment', () => {
+    const early = renewalReminder(month, NOW);
+    expect(early.dedupeKey).toBe(`renew:${month.subscription_id}:3d`);
+    expect(early.title).toBe('Your RocNews month ends on 19 Dec 2026');
+    expect(early.body).toBe('Pay ₹99 for another month, or ₹999 for a year, to keep reading. Nothing is taken by itself.');
+    expect(early.url).toBe('/subscribe?pay=upi&renew=1');
+    const last = renewalReminder(month, new Date('2026-12-18T12:00:00Z'));
+    expect(last.dedupeKey).toBe(`renew:${month.subscription_id}:1d`);
+    expect(last.title).toBe('Your RocNews time ends tomorrow');
+  });
+
+  it('nothing before the last 3 days or after the end', () => {
+    expect(renewalReminder(month, new Date('2026-12-15T00:00:00Z'))).toBeNull();
+    expect(renewalReminder(month, new Date('2026-12-19T09:00:01Z'))).toBeNull();
+  });
+
+  it('a year names the yearly price first', () => {
+    const year = { ...month, plan: 'yearly' };
+    expect(renewalReminder(year, NOW).title).toBe('Your RocNews year ends on 19 Dec 2026');
+    expect(renewalReminder(year, NOW).body).toMatch(/^Pay ₹999 for another year, or ₹99 for a month/);
   });
 });

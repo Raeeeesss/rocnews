@@ -100,7 +100,7 @@ are covered by automated tests with locally signed events.
 - Test mode products (2026-12-12): RocNews Monthly $1/month and RocNews Yearly
   $10/year, tax included. Live mode needs its own products, API key and webhook.
 
-## 2b. UPI in India: Cashfree Payments (owner decision, 16 Dec 2026)
+## 2b. Rupees in India: Cashfree Payments (owner decision, 16 Dec 2026)
 
 Readers in India (Vercel's `x-vercel-ip-country: IN`) always pay in rupees
 through Cashfree, by any method it offers (owner, 16 Dec 2026: no Dodo for
@@ -109,42 +109,52 @@ Outside India, `/subscribe?pay=upi` opens the rupee step and `?pay=card` goes
 back; in India `?pay=card` is ignored. Off until `CASHFREE_APP_ID` and
 `CASHFREE_SECRET_KEY` are set.
 
-- **Monthly ₹99**: an AutoPay subscription (UPI AutoPay or card e-mandate;
-  with the trial also a bank mandate, eNACH, which Cashfree sets up without
-  taking money, so it is not offered when the first ₹99 is due at once) (`rnm_<user>_<time>`). With the
-  free trial, AutoPay is set up with ₹1 (refunded) and the first ₹99 is taken
-  after 7 days; otherwise ₹99 is paid at once and the next payment is a month
-  later. Cashfree takes each payment itself. Cancel: Account → Billing (two
-  taps) or the reader's UPI app.
-- **Yearly ₹999**: one payment by any method switched on for the account
-  (UPI, cards, net banking, wallets…; Payment Gateway → Settings → Payment
-  Methods) (an order, `rny_…`, or `rnyt_…` with the 7
-  free days added). Stored as `status = 'cancelled'` with
-  `current_period_end` = order time + 365 (+7) days, so access ends on that
-  date by itself and nothing renews.
+**Paid ahead, never taken by itself.** Cashfree refused to switch on
+Subscriptions (UPI AutoPay) for the account (16 Dec 2026, "business profile
+does not comply with internal policy", no reason given), so the owner chose
+one-time payments: **₹99 for a month** (`rnp_<user>_<time>`) or **₹999 for a
+year** (`rny_…`); `rnpt_…` / `rnyt_…` add the 7 free trial days on a
+first subscription. Each is one Cashfree order, by any method switched on for
+the account (Payment Gateway → Settings → Payment Methods: UPI, cards, net
+banking, wallets…), expiring after an hour.
+
+- Stored as `status = 'cancelled'`, `cancel_at_period_end = true`, with
+  `current_period_end` = order time + 1 month (same day next month) or 365
+  days (+7 days with the trial), so access ends on that date by itself.
+- **Paying again while still reading** (Account → Billing → *Pay for more
+  time*, `/subscribe?pay=upi&renew=1`) adds the new month or year after the
+  date already paid for: no day is lost. After it has ended, a payment counts
+  from when it was made.
+- Each payment counts once, however often it is applied (webhook, the way
+  back, the status check): a marker row `cf_paid_<id>` in `billing_events`.
+  A payment whose time is already over (a very late event) writes nothing. A
+  reader still covered by a Dodo card subscription is sent to Billing instead
+  of paying, and a payment that arrives anyway is logged
+  (`billing.cashfree_paid_not_counted`) for a manual refund.
+- **Reminders**: the `renewal_reminders` job (hourly) writes an in-app
+  notification 3 days before the end and again on the last day
+  (`renew:<payment id>:3d|1d`, so once each per payment); the push job sends
+  it to the reader's phone. It links to the renewal page.
 - Rows have `provider = 'cashfree'`, which needs **migration 0010** (run it in
   the Supabase SQL editor before adding the keys to Vercel).
 - Webhook `https://<domain>/api/billing/cashfree`, checked with the secret key
-  (HMAC of timestamp + body). Each event is only a nudge: the subscription or
-  order is fetched from Cashfree and that state is applied. The payment step
-  also checks with Cashfree when the reader comes back (`?cf=<id>`), so it
-  never depends on webhook timing.
+  or the endpoint's own secret (`CASHFREE_WEBHOOK_SECRET`) (HMAC of timestamp
+  + body). Each event is only a nudge: the order is fetched from Cashfree and
+  that state is applied. The payment step also checks with Cashfree when the
+  reader comes back (`?cf=<id>`), and waits for **that payment** (not just for
+  reading access, which a renewing reader already has).
 - Cashfree sends the reader back with a **POST** from its own site, which
   carries no sign-in cookie, so the return address is
   `/api/billing/cashfree/return`; it forwards (303) to
-  `/subscribe?checkout=done&cf=<id>`. A set-up that was refused (Cashfree keeps
-  it `INITIALIZED` with the authorisation `FAILED`) or a yearly order whose
-  every try failed shows "Payment didn't go through" with Try again, instead
-  of waiting.
-- Cashfree charges AutoPay by date (India time), so the first ₹99 is set for
-  India midnight after the trial or month ends: never a few hours early.
-- Tested in the sandbox on 16 Dec 2026: AutoPay approved, refused, cancelled;
-  yearly paid (checked on return).
+  `/subscribe?checkout=done&cf=<id>`. An order whose every try failed shows
+  "Payment didn't go through" with Try again, instead of waiting.
+- `CASHFREE_PLANS` (used while AutoPay was awaited) is no longer read: both
+  plans are open whenever the keys are set. It can be deleted from Vercel.
 - Only ids, statuses and amounts of events are stored; the mobile number the
   reader types goes to Cashfree only.
 - Production refuses sandbox keys unless `CASHFREE_ALLOW_TEST_PAYMENTS=true`.
 - Cashfree is a payment gateway, not a merchant of record: RocNews is the
-  seller for UPI payments (GST is the owner's to check with a CA).
+  seller for rupee payments (GST is the owner's to check with a CA).
 - Sandbox test UPI IDs: `testsuccess@gocash` (pays) and `testfailure@gocash`.
 
 ## 3. One device per account
