@@ -9,6 +9,7 @@ import { requestRefresh } from '@/components/pwa/AppRefresh';
 
 const TABS = [
   { href: '/', label: 'Home', icon: 'home' },
+  { href: '/latest', label: 'Latest', icon: 'live' },
   { href: '/opportunities', label: 'Act now', icon: 'bolt' },
   { href: '/notifications', label: 'Alerts', icon: 'bell' },
   { href: '/account', label: 'You', icon: 'user' },
@@ -30,7 +31,7 @@ export default function MobileTabBar({ unread = 0 }) {
   if (pathname.startsWith('/admin') || isFlowPath(pathname)) return null;
   return (
     <nav aria-label="Primary" className="fixed inset-x-0 bottom-0 z-40 border-t border-line-2 bg-paper pb-[env(safe-area-inset-bottom)] lg:hidden">
-      <ul className="mx-auto grid max-w-lg grid-cols-4">
+      <ul className="mx-auto grid max-w-lg grid-cols-5">
         {TABS.map((t) => {
           const active = isActive(pathname, t.href) || (t.href === '/account' && ['/preferences', '/following', '/bookmarks'].some((p) => pathname.startsWith(p)));
           return (

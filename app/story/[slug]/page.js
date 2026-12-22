@@ -212,13 +212,13 @@ export default async function StoryPage({ params }) {
         {latest.length > 0 && (
           <aside aria-label="Latest news" className="hidden xl:block">
             <StickyRail>
-              <LatestList stories={latest} moreHref="/" className="border-t-[3px] border-ink pt-2" />
+              <LatestList stories={latest} moreHref="/latest" moreLabel="All the latest news" className="border-t-[3px] border-ink pt-2" />
             </StickyRail>
           </aside>
         )}
         <div className="min-w-0">
           <nav className="mb-3 flex flex-wrap items-center gap-x-2 text-[12.5px] font-bold uppercase tracking-[0.06em]" aria-label="Breadcrumb">
-            <Link href={CATEGORY_HREF[story.category] || '/'} className="text-green hover:underline">
+            <Link href={CATEGORY_HREF[story.category] || '/latest'} className="text-green hover:underline">
               {CATEGORY_LABELS[story.category] || story.category}
             </Link>
             {story.regions
@@ -465,7 +465,7 @@ export default async function StoryPage({ params }) {
                 </>
               )}
               {/* Below the related news when there is no left column (narrower screens). */}
-              <LatestList stories={latest} moreHref="/" className={`xl:hidden ${related.length > 0 ? 'mt-8' : ''} border-t-[3px] border-ink pt-2`} />
+              <LatestList stories={latest} moreHref="/latest" moreLabel="All the latest news" className={`xl:hidden ${related.length > 0 ? 'mt-8' : ''} border-t-[3px] border-ink pt-2`} />
             </StickyRail>
           </aside>
         )}

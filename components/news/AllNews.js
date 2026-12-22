@@ -3,9 +3,9 @@ import MoreNews from './MoreNews';
 
 /**
  * "All news" on the front page: every story, newest first, each with its own
- * picture when it has one, in the reader's topics. This is where the newest
- * news lives: there is no separate Latest page (owner, 16 Dec 2026). Stories
- * already shown higher up are left out; "Show more news" adds older ones here.
+ * picture when it has one, in the reader's topics. Latest (/latest) has the
+ * same newest-first list on a page of its own. Stories already shown higher up
+ * are left out; "Show more news" adds older ones here.
  */
 export default function AllNews({ stories = [], topics = null, more = true, saved = () => false }) {
   if (!stories.length) return null;

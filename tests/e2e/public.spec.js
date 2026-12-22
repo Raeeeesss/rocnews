@@ -126,8 +126,6 @@ test.describe('reading (signed in)', () => {
   test('removed sections redirect into the tech feed', async ({ page }) => {
     await page.goto('/sports');
     await expect(page).toHaveURL(/\/$/);
-    await page.goto('/latest');
-    await expect(page).toHaveURL(/\/$/);
     await page.goto('/kerala');
     await expect(page).toHaveURL(/\/india$/);
   });

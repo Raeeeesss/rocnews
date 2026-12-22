@@ -4,6 +4,7 @@ import { CATEGORY_SECTIONS } from '@/lib/sections';
 /** The section bar under the masthead, in newspaper order. */
 export const TOP_NAV = [
   { href: '/', label: 'Home' },
+  { href: '/latest', label: 'Latest' },
   { href: '/world', label: 'World' },
   ...Object.entries(CATEGORY_SECTIONS).map(([slug, s]) => ({ href: `/${slug}`, label: s.short })),
   { href: '/india', label: 'India' },
@@ -12,6 +13,7 @@ export const TOP_NAV = [
 
 export const MAIN_NAV = [
   { href: '/', label: 'Top stories', short: 'Home', icon: 'home' },
+  { href: '/latest', label: 'Latest', short: 'Latest', icon: 'live' },
   { href: '/opportunities', label: 'Act now', short: 'Act now', icon: 'bolt' },
   { href: '/for-you', label: 'For you', short: 'For you', icon: 'star' },
 ];

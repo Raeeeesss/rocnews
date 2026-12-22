@@ -4,8 +4,8 @@ import Icon from '@/components/ui/Icon';
 
 /**
  * "Newest" with red times, as in the right rail of The Hindu's front page.
- * There is no separate Latest page (the newest news is on Home), so the rail
- * links to Home only when `moreHref` is given.
+ * The heading and the link under the list go to `moreHref` when it is given
+ * (Latest on story pages).
  */
 export default function LatestList({ stories = [], excludeId = null, className = '', moreHref = null, moreLabel = 'More news on Home' }) {
   const list = stories.filter((s) => s.id !== excludeId);
