@@ -261,6 +261,33 @@ export const OPPORTUNITIES = [
     history: [{ to: 'OPEN', reason: 'Short proposals accepted any time; 2027 full-proposal cut-offs published on the official page.' }],
   },
 
+  // Added after the first seed: each carries its own verified_at, and the news
+  // fetch adds it to the live site by itself (lib/opportunities/seed-sync.js).
+  {
+    slug: 'openai-codex-for-open-source',
+    name: 'Codex for Open Source',
+    organisation: 'OpenAI',
+    official_url: 'https://developers.openai.com/codex/community/codex-for-oss',
+    application_url: 'https://openai.com/form/codex-for-oss/',
+    type: 'ai_credits',
+    summary: 'OpenAI gives selected open-source maintainers six months of ChatGPT Pro with Codex, API credits, and in some cases Codex Security.',
+    benefits: 'Six months of ChatGPT Pro with Codex for day-to-day coding, triage, review and maintainer workflows. API credits through the Codex Open Source Fund for projects that use Codex in pull request review, maintainer automation, release workflows or other core open-source work. Conditional access to Codex Security for core maintainers with write access, reviewed case by case.',
+    benefit_value_text: 'Six months of ChatGPT Pro with Codex, plus API credits',
+    duration_text: 'Six months of ChatGPT Pro',
+    is_rolling: true,
+    manual_status: 'OPEN',
+    status_note: 'The official page says applications are reviewed on a rolling basis and selected applicants are notified by email. No closing date is shown.',
+    geographic_eligibility: 'Not stated on the official page (checked 2026-12-22).',
+    india_eligible: 'unknown',
+    team_requirements: 'Primary or core maintainers of active open-source projects. OpenAI says it looks for projects with meaningful usage, broad adoption, or clear importance to the software ecosystem. No star count is stated. Being selected is not guaranteed.',
+    how_to_apply: 'Fill in the form on openai.com: your name, the email of your ChatGPT account, your public profile URL, the public repository URL, and whether you are the primary or a core maintainer. You can also nominate another maintainer.',
+    confidence: 'high',
+    verified_at: '2026-12-22T14:00:00Z',
+    verification_notes: 'Facts taken from the official programme page and the application form on 2026-12-22.',
+    tags: ['ai', 'open-source', 'chatgpt', 'codex'],
+    history: [{ to: 'OPEN', reason: 'Official page: applications are reviewed on a rolling basis; no closing date shown.' }],
+  },
+
   // ── Drafts: official URLs, details NOT yet verified (hidden from public) ──
   {
     slug: 'posthog-for-startups', draft: true,

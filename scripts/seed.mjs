@@ -13,7 +13,8 @@ import { loadEnv } from './load-env.mjs';
 import { ENTITIES } from '../db/seed/taxonomy.js';
 import { SOURCES } from '../db/seed/sources.js';
 import { upsertRegistry } from '../lib/sources/registry-sync.js';
-import { OPPORTUNITIES, VERIFIED_AT } from '../db/seed/opportunities.js';
+import { OPPORTUNITIES } from '../db/seed/opportunities.js';
+import { insertOpportunity, opportunityRow } from '../lib/opportunities/seed-sync.js';
 
 loadEnv();
 
@@ -53,60 +54,13 @@ export async function seed(url, { log = console.log } = {}) {
       // Opportunities
       let created = 0;
       for (const o of OPPORTUNITIES) {
-        const isDraft = Boolean(o.draft);
-        const row = {
-          slug: o.slug,
-          name: o.name,
-          organisation: o.organisation,
-          official_url: o.official_url,
-          application_url: o.application_url ?? null,
-          type: o.type,
-          summary: o.summary ?? null,
-          benefits: o.benefits ?? null,
-          benefit_value_usd: o.benefit_value_usd ?? null,
-          benefit_value_text: o.benefit_value_text ?? null,
-          duration_text: o.duration_text ?? null,
-          is_rolling: Boolean(o.is_rolling),
-          manual_status: o.manual_status ?? 'UNKNOWN',
-          status_note: o.status_note ?? null,
-          geographic_eligibility: o.geographic_eligibility ?? null,
-          countries: o.countries ?? [],
-          india_eligible: o.india_eligible ?? 'unknown',
-          kerala_specific: Boolean(o.kerala_specific),
-          company_age_max_years: o.company_age_max_years ?? null,
-          funding_requirements: o.funding_requirements ?? null,
-          revenue_requirements: o.revenue_requirements ?? null,
-          team_requirements: o.team_requirements ?? null,
-          industry_restrictions: o.industry_restrictions ?? null,
-          required_documents: o.required_documents ?? null,
-          terms_restrictions: o.terms_restrictions ?? null,
-          how_to_apply: o.how_to_apply ?? null,
-          last_verified_at: isDraft ? null : VERIFIED_AT,
-          confidence: isDraft ? 'low' : o.confidence ?? 'medium',
-          verification_notes: isDraft ? null : (o.verification_notes ?? 'Facts taken from the official programme page on 2026-12-10.'),
-          needs_review: isDraft,
-          review_reason: o.review_reason ?? null,
-          editorial_status: isDraft ? 'draft' : 'published',
-          tags: o.tags ?? [],
-        };
         const [existing] = await tx`select id from opportunities where slug = ${o.slug}`;
-        let id = existing?.id;
-        if (!id) {
-          [{ id }] = await tx`insert into opportunities ${tx(row)} returning id`;
+        if (!existing) {
+          await insertOpportunity(tx, o);
           created++;
-          for (const d of o.deadlines || []) {
-            await tx`insert into opportunity_deadlines (opportunity_id, label, due_at, timezone, notes)
-                     values (${id}, ${d.label}, ${d.due_at}, ${d.timezone ?? null}, ${d.notes ?? null})`;
-          }
-          for (const h of o.history || []) {
-            await tx`insert into opportunity_status_history (opportunity_id, from_status, to_status, reason, source_url, changed_at)
-                     values (${id}, null, ${h.to}, ${h.reason}, ${o.official_url}, ${VERIFIED_AT})`;
-          }
-          await tx`insert into opportunity_versions (opportunity_id, version, snapshot, change_summary)
-                   values (${id}, 1, ${tx.json(row)}, ${o.versionNote ?? (isDraft ? 'Draft created from official URL (unverified).' : 'Initial verified record.')})`;
         } else {
-          const { slug: _slug, ...updatable } = row;
-          await tx`update opportunities set ${tx(updatable)} where id = ${id}`;
+          const { slug: _slug, ...updatable } = opportunityRow(o);
+          await tx`update opportunities set ${tx(updatable)} where id = ${existing.id}`;
         }
       }
       log(`[seed] ${OPPORTUNITIES.length} opportunities (${created} new)`);
