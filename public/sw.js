@@ -49,17 +49,22 @@ self.addEventListener('push', (event) => {
     data = { title: 'RocNews', body: event.data ? event.data.text() : '' };
   }
   const url = typeof data.url === 'string' && data.url.startsWith('/') ? data.url : '/notifications';
-  event.waitUntil(
-    self.registration.showNotification(data.title || 'RocNews', {
+  // Special days (lib/special-days.js) send their own icon; anything else keeps the RocNews one.
+  const icon = typeof data.icon === 'string' && /^\/icons\/days\/[a-z]+\.png$/.test(data.icon) ? data.icon : '/icons/icon-192.png';
+  const shown = self.registration.showNotification(data.title || 'RocNews', {
       body: data.body || '',
       tag: data.tag || undefined,
       renotify: Boolean(data.tag),
-      icon: '/icons/icon-192.png',
+      icon,
       badge: '/icons/badge-96.png',
       data: { url },
       timestamp: data.ts || Date.now(),
-    }),
-  );
+    });
+  // A notification cannot choose its own sound, so an open RocNews window plays the day's tune.
+  const tune = typeof data.tune === 'string'
+    ? self.clients.matchAll({ type: 'window' }).then((wins) => wins.find((w) => w.visibilityState === 'visible')?.postMessage({ type: 'rocnews:tune', tune: data.tune }))
+    : null;
+  event.waitUntil(Promise.all([shown, tune]));
 });
 
 self.addEventListener('notificationclick', (event) => {
