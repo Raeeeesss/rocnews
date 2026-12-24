@@ -9,6 +9,7 @@ import InstallNudge from '@/components/pwa/InstallNudge';
 import AppAlertsPrompt from '@/components/pwa/AppAlertsPrompt';
 import { PullToRefresh } from '@/components/pwa/AppRefresh';
 import UpdateNotice from '@/components/pwa/UpdateNotice';
+import SpecialDayTune from '@/components/pwa/SpecialDayTune';
 import SeasonalEffects from '@/components/site/SeasonalEffects';
 import NavProgress from '@/components/site/NavProgress';
 import { getCurrentUser, isStaff } from '@/lib/auth';
@@ -82,6 +83,7 @@ export default async function RootLayout({ children }) {
         {/* Home Screen app left open: a small bar when a newer RocNews is live. */}
         <UpdateNotice tabBar={!visitor} />
         <ServiceWorker />
+        <SpecialDayTune />
         <SeasonalEffects theme={season.id} />
       </body>
     </html>

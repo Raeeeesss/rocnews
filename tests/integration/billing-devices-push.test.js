@@ -385,6 +385,33 @@ describe.skipIf(!hasTestDb)('billing, devices and push (integration)', () => {
       }
     });
 
+    it('greets readers with access once on a special day, and dresses that day’s alerts', async () => {
+      const { runSpecialDayGreeting } = await import('../../lib/notifications/index.js');
+      const reader = await newUser();
+      const ended = await newUser();
+      await subscribe(reader);
+      await sql`insert into subscriptions (user_id, provider, subscription_id, status, current_period_end)
+        values (${ended}, 'manual', ${`sub_${ended}`}, 'expired', now() - interval '1 day')`;
+      await sql`insert into push_subscriptions (user_id, endpoint, p256dh, auth) values (${reader}, ${`https://push.example/ok-${reader}`}, 'k', 'a')`;
+      const count = async (u) => (await sql`select count(*)::int as n from notifications where user_id = ${u} and dedupe_key = 'day:christmas:2030'`)[0].n;
+      try {
+        expect(await runSpecialDayGreeting({ now: new Date('2030-12-24T06:30:00Z') })).toBe(0);
+        const christmas = new Date('2030-12-25T06:30:00Z');
+        expect(await runSpecialDayGreeting({ now: christmas })).toBeGreaterThan(0);
+        expect(await runSpecialDayGreeting({ now: christmas })).toBe(0);
+        expect(await count(reader)).toBe(1);
+        expect(await count(ended)).toBe(0);
+        const { dressPush, specialDay } = await import('../../lib/special-days.js');
+        sent.length = 0;
+        await runPushAlerts();
+        const push = sent.find((s) => s.endpoint.endsWith(reader) && s.payload.url === '/?wish=christmas');
+        expect(push.payload.title).toBe('🎄 Merry Christmas');
+        expect(dressPush(push.payload, specialDay(christmas))).toMatchObject({ icon: '/icons/days/christmas.png', tune: 'christmas' });
+      } finally {
+        await sql`delete from notifications where dedupe_key = 'day:christmas:2030'`;
+      }
+    });
+
     it('no push for lapsed readers or level "off"', async () => {
       const lapsed = await newUser();
       const off = await newUser();

@@ -12,7 +12,7 @@ export default function EffectsToggle() {
   if (state === 'none') return null;
   return (
     <button type="button" onClick={() => setEffectsOff(state === 'on')} className="underline hover:text-ink" aria-pressed={state === 'on'}>
-      {state === 'on' ? 'Turn off seasonal effects' : 'Turn on seasonal effects'}
+      {state === 'on' ? 'Turn off seasonal effects and sounds' : 'Turn on seasonal effects and sounds'}
     </button>
   );
 }
