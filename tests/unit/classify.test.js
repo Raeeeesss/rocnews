@@ -119,6 +119,24 @@ describe('classify', () => {
     expect(ACTIONABLE_SIGNALS).toContain('early_access');
   });
 
+  it('never tells a reader to apply for a trade truce or a court date', () => {
+    const summary = 'The deadline extended by six months gives both sides time. The deadline for a deal was January 10.';
+    for (const title of ['US-China trade truce extended by six months, Bessent says', 'Judge sets deadline for Google to share search data', 'EU AI Act compliance deadline nears']) {
+      const { signals } = classify({ title, summary }, src());
+      for (const s of ['opportunity', 'deadline', 'actionable']) expect(signals).not.toContain(s);
+    }
+    const real = classify({ title: 'Google for Startups accelerator: applications close soon', summary: 'Apply by 30 January.' }, src());
+    expect(real.signals).toEqual(expect.arrayContaining(['opportunity', 'deadline', 'actionable']));
+  });
+
+  it('leaves bank tax demands and trade diplomacy out of general outlets’ feeds', () => {
+    const bbc = src({ slug: 'bbc-technology' });
+    const summary = 'It could affect AI companies.';
+    expect(classify({ title: 'ICICI Bank faces ₹17.16 crore tax demand from West Bengal revenue department', summary }, bbc).skip).toBe('off_topic');
+    expect(classify({ title: 'US-China trade truce extended by six months, Bessent says', summary }, bbc).skip).toBe('off_topic');
+    expect(classify({ title: 'What the trade truce means for Nvidia and AI chips' }, bbc).skip).toBeUndefined();
+  });
+
   it('marks rumours and plain launches without making them actionable', () => {
     const rumour = classify({ title: 'Apple reportedly in talks to buy AI startup' }, src());
     expect(rumour.signals).toContain('rumour');

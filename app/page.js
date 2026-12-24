@@ -46,18 +46,19 @@ export default async function HomePage({ searchParams }) {
     // The Home Screen app opens here (manifest start_url). Signed out there means a reader
     // who has to sign in again (an iPhone Home Screen app keeps its own sign-in): no prices.
     if ((await searchParams)?.source === 'pwa') redirect('/signin?app=1');
-    const [stats, publishers, programmes, top, latest] = await Promise.all([
+    const [stats, publishers, programmes, top, latest, offers] = await Promise.all([
       storyCountsSince(24),
       activePublishers(),
       opportunityStatusCounts(),
       listStories({ limit: 12, days: 2 }),
       listStories({ sort: 'latest', limit: 8, days: 1 }),
+      listOpportunities({ status: 'open', sort: 'value', limit: 3 }),
     ]);
     const openProgrammes = programmes.filter((r) => OPEN_STATUSES.includes(r.status)).reduce((n, r) => n + r.n, 0);
     // Today's real front page: headlines and pictures; reading a story needs an account.
     const [lead, ...rest] = pictureFirst(top);
     const front = { lead, left: rest.slice(0, 5), under: rest.slice(5, 11), latest };
-    return <Landing stats={stats} publishers={publishers} openProgrammes={openProgrammes} plans={availablePlans()} upiPlans={indiaPlans()} paywall={paywallEnabled()} front={front} />;
+    return <Landing stats={stats} publishers={publishers} openProgrammes={openProgrammes} plans={availablePlans()} upiPlans={indiaPlans()} paywall={paywallEnabled()} front={front} offers={offers} />;
   }
 
   const { user, access } = await requireReader('/');
@@ -236,7 +237,7 @@ export default async function HomePage({ searchParams }) {
             </section>
           )}
 
-          {showSubscribe && <SubscribeStrip signedIn={Boolean(user)} />}
+          {showSubscribe && <SubscribeStrip signedIn={Boolean(user)} trial={membership?.trial} />}
 
           {user && forYou.length > 0 && (
             <section className="mt-10">
@@ -326,12 +327,12 @@ export default async function HomePage({ searchParams }) {
   );
 }
 
-function SubscribeStrip({ signedIn }) {
+function SubscribeStrip({ signedIn, trial = null }) {
   return (
     <section className="mt-10 flex flex-col items-start gap-3 border-y border-ink py-5 sm:flex-row sm:items-center">
       <div className="flex-1">
-        <div className="headline text-[22px]">Get alerts the moment it happens</div>
-        <p className="mt-1 text-[14.5px] text-muted">Push alerts for credits, betas and big launches on your phone or computer. {TRIAL_DAYS} days free, then $1 a month.</p>
+        <div className="headline text-[22px]">{trial ? `${trial.daysLeft} free ${trial.daysLeft === 1 ? 'day' : 'days'} left` : 'Get alerts the moment it happens'}</div>
+        <p className="mt-1 text-[14.5px] text-muted">{trial ? 'Subscribe to keep your credits feed, deadline reminders and alerts.' : `Push alerts for credits, betas and big launches on your phone or computer. ${TRIAL_DAYS} days free, no card needed.`}</p>
       </div>
       <Link href={signedIn ? '/subscribe' : '/signup'} className="btn-primary h-11 !px-6">
         Subscribe

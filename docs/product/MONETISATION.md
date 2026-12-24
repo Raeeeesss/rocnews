@@ -11,6 +11,8 @@ The owner chose a **paid-only** model for the IT-only relaunch:
 
 This replaces the earlier proposal below ("RocNews Pro" alongside free access), which is kept for reference. Two earlier principles change: news access is now paid (principle 2 and the "not recommended" line below no longer apply), and Razorpay/Stripe are replaced by Dodo.
 
+**Changed 2026-12-24:** every new account reads everything free for 7 days, in India too, with no card and no payment page (`lib/billing/trial.js`, `freeDays()` in `lib/billing/access.js`). Accounts made earlier without paying get their 7 days from that date. Subscribing by card during the free days charges only when they end. The yearly plan comes chosen, because fees take almost half of a $1 payment.
+
 ### What a $1 payment is worth after fees
 
 Dodo's published rates (checked 2026-12-11 at https://dodopayments.com/pricing; confirm before launch): **4% + $0.40** per payment, **+0.5%** for subscriptions, **+1.5%** for cards issued outside the US, **$1 per refund**, $30 per dispute.

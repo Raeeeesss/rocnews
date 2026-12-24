@@ -11,20 +11,20 @@ import { TRIAL_DAYS } from '@/lib/billing/trial';
 
 export const metadata = {
   title: 'Pricing',
-  description: `Try RocNews free for ${TRIAL_DAYS} days, then $1 a month: every important tech story within minutes, the act-now feed and instant alerts. Cancel any time.`,
+  description: `Free startup credits, betas and programmes before they close, plus every important tech story. ${TRIAL_DAYS} days free, no card needed.`,
   alternates: { canonical: '/pricing' },
 };
 
-// The real order a new reader goes through (account, payment, set-up).
+// The real order a new reader goes through (account, set-up, then paying).
 const steps = (upi) => [
-  ['Create your account', 'Just your email and a password.'],
+  ['Create your account', 'Just your email and a password. No card.'],
+  ['Set up the app', `Pick your topics and turn on notifications. Everything is open for ${TRIAL_DAYS} days.`],
   [
-    'Start your free trial',
+    'Keep it if you like it',
     upi
-      ? `${TRIAL_DAYS} days free, on a secure page run by Dodo Payments, then $1 a month; cancel before and you pay nothing. In India, pay ahead in rupees through Cashfree Payments: ₹99 for a month or ₹999 for a year, with ${TRIAL_DAYS} extra days the first time.`
-      : `${TRIAL_DAYS} days free, on a secure page run by Dodo Payments. Then $1 a month; cancel before and you pay nothing.`,
+      ? 'After the free days: $10 a year or $1 a month by card through Dodo Payments. In India, ₹999 for a year or ₹99 for a month through Cashfree Payments.'
+      : 'After the free days: $10 a year or $1 a month by card, on a secure page run by Dodo Payments. Cancel any time.',
   ],
-  ['Set up the app', 'Pick your topics, add RocNews to your Home Screen and turn on notifications.'],
 ];
 
 export default async function PricingPage({ searchParams }) {
@@ -46,14 +46,14 @@ export default async function PricingPage({ searchParams }) {
     <div className="container-page py-8 sm:py-12">
       <div className="max-w-2xl">
         <div className="kicker">Pricing</div>
-        <h1 className="mt-2 text-[32px] font-bold leading-tight tracking-tight sm:text-[40px]">One plan. Every tech story that matters, the moment it happens.</h1>
+        <h1 className="mt-2 text-[32px] font-bold leading-tight tracking-tight sm:text-[40px]">One plan. Credits and programmes before they close.</h1>
         <p className="mt-3 text-[16px] leading-relaxed text-muted">
           AI launches, app updates rolling out, developer tools, security alerts, and the free credits and programmes most people find out about too late.
         </p>
       </div>
 
       <div className="mt-6 max-w-2xl space-y-3">
-        {sp?.next && !user && <Notice tone="info">RocNews is for subscribers. Create an account or sign in to continue.</Notice>}
+        {sp?.next && !user && <Notice tone="info">Create a free account to continue: {TRIAL_DAYS} days free, no card needed. Already have one? Sign in.</Notice>}
         {access?.reason === 'staff' && <Notice tone="info">You have staff access, so no subscription is needed.</Notice>}
       </div>
 

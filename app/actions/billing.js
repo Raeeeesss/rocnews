@@ -2,11 +2,11 @@
 
 import { redirect } from 'next/navigation';
 import { getCurrentUser } from '@/lib/auth';
-import { getSubscription, grantsAccess } from '@/lib/billing/access';
+import { freeDays, getSubscription, grantsAccess } from '@/lib/billing/access';
 import { createCashfreeOrder, indiaPlans, normalizeIndianMobile } from '@/lib/billing/cashfree';
 import { createCheckoutUrl, customerPortalUrl } from '@/lib/billing/dodo';
 import { PLANS, productIdFor } from '@/lib/billing/plans';
-import { TRIAL_DAYS, trialEligible } from '@/lib/billing/trial';
+import { trialEligible } from '@/lib/billing/trial';
 import { billingConfigured, cashfreeConfigured, cashfreeEnvironment } from '@/lib/env';
 import { log } from '@/lib/log';
 import { rateLimit } from '@/lib/security/rate-limit';
@@ -32,8 +32,8 @@ export async function startCheckout(_prev, formData) {
       plan,
       existingCustomerId: current?.customer_id || null,
       fromApp: formData.get('app') === '1',
-      // First subscription on this account: free for TRIAL_DAYS, then Dodo charges.
-      trialDays: trialEligible(current) ? TRIAL_DAYS : 0,
+      // Subscribing during the free days keeps the ones left: Dodo charges when they end.
+      trialDays: (await freeDays(user.id, current))?.daysLeft ?? 0,
     });
   } catch (err) {
     log.error('billing.checkout_failed', { error: err, user: user.id });

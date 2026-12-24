@@ -14,16 +14,16 @@ export default async function SignUpPage({ searchParams }) {
   const sp = await searchParams;
   const next = safeNext(sp.next, '/');
   const paywall = paywallEnabled();
-  if (await getCurrentUser()) redirect(paywall ? '/subscribe' : '/for-you');
+  if (await getCurrentUser()) redirect(paywall ? '/' : '/for-you');
   const google = await googleLoginEnabled();
   return (
     <AuthShell
-      steps={<FlowSteps steps={paywall ? JOIN_STEPS : ['Account', 'Set up']} current={1} />}
+      steps={<FlowSteps steps={JOIN_STEPS} current={1} />}
       title="Create your account"
-      subtitle={paywall ? `Next: your ${TRIAL_DAYS}-day free trial. Then $1 a month, cancel any time.` : 'Just your email and a password.'}
+      subtitle={paywall ? `${TRIAL_DAYS} days free. No card needed, and nothing is charged when they end.` : 'Just your email and a password.'}
     >
       {google && <GoogleSignIn next={next} />}
-      <SignUpForm next={next} cta={paywall ? 'Continue' : 'Create account'} />
+      <SignUpForm next={next} cta={paywall ? 'Start my free days' : 'Create account'} />
     </AuthShell>
   );
 }

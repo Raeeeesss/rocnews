@@ -1,7 +1,7 @@
 import Link from '@/components/ui/Link';
 import { redirect } from 'next/navigation';
 import { requireUser, safeNext } from '@/lib/auth';
-import { getSubscription, grantsAccess } from '@/lib/billing/access';
+import { freeDays, getSubscription, grantsAccess } from '@/lib/billing/access';
 import { isPaidAhead, planDetails } from '@/lib/billing/plans';
 import { cashfreeConfigured, paywallEnabled } from '@/lib/env';
 import { formatDate } from '@/lib/format';
@@ -49,6 +49,7 @@ export default async function BillingPage({ searchParams }) {
   const user = await requireUser('/account/billing');
   const sub = await getSubscription(user.id);
   const covered = Boolean(sub && grantsAccess(sub.status, sub.current_period_end));
+  const free = covered ? null : await freeDays(user.id, sub);
   const staff = user.role === 'editor' || user.role === 'admin';
   const next = sp?.next ? safeNext(String(sp.next)) : null;
   const prepaid = isPaidAhead(sub);
@@ -127,8 +128,9 @@ export default async function BillingPage({ searchParams }) {
           <div>
             {paywallEnabled() && (
               <p className="mb-3 text-[15px] text-ink-2">
-                A subscription is needed to read RocNews: {sub ? '$1 a month by card' : `$1 a month by card, the first ${TRIAL_DAYS} days free`}
-                {inRupees ? (sub ? ', or ₹99 for a month in India' : `; in India ₹99 for a month, with ${TRIAL_DAYS} extra days the first time`) : ''}.
+                {free?.daysLeft > 0 ? `You are reading free until ${formatDate(free.endsAt)}. After that: ` : 'A subscription is needed to read RocNews: '}
+                $10 a year or $1 a month by card
+                {inRupees ? (sub ? '; in India ₹999 for a year or ₹99 for a month' : `; in India ₹999 for a year or ₹99 for a month, with ${TRIAL_DAYS} extra days the first time`) : ''}.
               </p>
             )}
             <Link href={next ? `/subscribe?next=${encodeURIComponent(next)}` : '/subscribe'} className="btn-primary h-12 !px-6 !text-[15px]">

@@ -27,16 +27,16 @@ export default function PricingCard({ plans, upiPlans = [], signedIn, current = 
         <div>
           <div className="kicker">RocNews</div>
           <div className="mt-1 flex items-baseline gap-1.5">
-            <span className="font-serif text-[48px] font-bold leading-none">$1</span>
-            <span className="text-[15px] text-muted">/ month</span>
+            <span className="font-serif text-[48px] font-bold leading-none">{(yearly || monthly)?.price || '$1'}</span>
+            <span className="text-[15px] text-muted">/ {(yearly || monthly)?.per || 'month'}</span>
           </div>
-          {yearly && <p className="mt-1 text-[13.5px] text-muted">or {yearly.price} a year (two months free)</p>}
+          {yearly && monthly && <p className="mt-1 text-[13.5px] text-muted">or {monthly.price} a month. Yearly gives you two months free.</p>}
           {upi && <p className="mt-1 text-[13.5px] text-muted">In India: {upi}, paid ahead in rupees</p>}
         </div>
         <span className="text-right text-[12px] font-bold uppercase tracking-[0.06em] text-green">
           {TRIAL_DAYS} days free
           <br />
-          Cancel any time
+          No card needed
         </span>
       </div>
       {!compact && (
@@ -63,8 +63,13 @@ export default function PricingCard({ plans, upiPlans = [], signedIn, current = 
           </div>
         ) : (
           <>
-            {(monthly || (!signedIn && upi)) && <CheckoutButton plan="monthly" signedIn={signedIn} label={`Start ${TRIAL_DAYS}-day free trial`} primary />}
-            {yearly && <CheckoutButton plan="yearly" signedIn={signedIn} label={`Pay yearly · ${yearly.price}`} />}
+            {!signedIn && (
+              <Link href="/signup" className="btn-primary h-12 w-full !text-[15px]">
+                Try {TRIAL_DAYS} days free
+              </Link>
+            )}
+            {signedIn && yearly && <CheckoutButton plan="yearly" signedIn label={`Yearly · ${yearly.price}`} primary />}
+            {signedIn && monthly && <CheckoutButton plan="monthly" signedIn label={`Monthly · ${monthly.price}`} primary={!yearly} />}
           </>
         )}
         <p className="text-center text-[12px] leading-relaxed text-muted">

@@ -150,7 +150,7 @@ export default function UpiPlanPicker({ plans, initial = 'monthly', doneHref, tr
             {renew
               ? `Added after the date you have already paid for. `
               : trialDays > 0
-                ? `A full ${chosen.per} plus your ${trialDays} free days. `
+                ? `A full ${chosen.per} plus ${trialDays} extra days. `
                 : ''}
             Nothing is taken by itself: pay again when you want more time.
           </dd>

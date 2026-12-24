@@ -16,13 +16,12 @@ import { usePaymentWatch } from './usePaymentWatch';
  * opens in a browser window over this one): usePaymentWatch opens
  * `doneHref` ("Payment received") by itself once Dodo has confirmed it.
  *
- * With a free trial (`trialDays`, first subscription only) the button starts
- * the trial and "Due today: $0" sits right above it: the card is asked for on
+ * During the free days (`trialDays` left) the button subscribes and "Due today: $0" sits right above it: the card is asked for on
  * Dodo's page, so it has to be plain that nothing is charged today.
  * `upiHref`: the rupee payment step (Cashfree) for readers in India, when it is open.
  * @param {{ plans: {key:string,label:string,price:string,per:string,note:string}[], initial?: string, doneHref?: string, trialDays?: number, trialEnds?: string|null, upiHref?: string|null }} props
  */
-export default function PlanPicker({ plans, initial = 'monthly', doneHref = '/subscribe?checkout=done', trialDays = 0, trialEnds = null, upiHref = null }) {
+export default function PlanPicker({ plans, initial = 'yearly', doneHref = '/subscribe?checkout=done', trialDays = 0, trialEnds = null, upiHref = null }) {
   const [state, action, pending] = useActionState(startCheckout, null);
   const [plan, setPlan] = useState(plans.some((p) => p.key === initial) ? initial : plans[0]?.key);
   const chosen = plans.find((p) => p.key === plan) || plans[0];
@@ -87,12 +86,12 @@ export default function PlanPicker({ plans, initial = 'monthly', doneHref = '/su
 
       <button type="submit" disabled={pending || !chosen} className="btn-primary mt-6 h-[52px] w-full !text-[16px]">
         <Icon name={pending ? 'refresh' : 'lock'} size={18} className={pending ? 'icon-spin' : ''} />
-        {pending ? 'Opening secure page…' : trialDays > 0 ? `Start ${trialDays}-day free trial` : `Continue to payment · ${chosen?.price}`}
+        {pending ? 'Opening secure page…' : trialDays > 0 ? `Subscribe · $0 today` : `Continue to payment · ${chosen?.price}`}
       </button>
       {back && (
         <div role="status" className="mt-4 border-l-[3px] border-ink py-1 pl-3 text-[14.5px] leading-snug text-ink-2">
           <p>
-            <b>{trialDays > 0 ? 'Started the trial?' : 'Paid?'}</b> This page moves on by itself as soon as Dodo confirms it, usually within a few seconds.
+            <b>{trialDays > 0 ? 'Subscribed?' : 'Paid?'}</b> This page moves on by itself as soon as Dodo confirms it, usually within a few seconds.
           </p>
           <p className="mt-1.5">
             Closed the payment page without finishing?{' '}
@@ -111,7 +110,7 @@ export default function PlanPicker({ plans, initial = 'monthly', doneHref = '/su
         <Icon name="shield" size={16} className="mt-0.5 shrink-0" />
         <span>
           {trialDays > 0
-            ? `Dodo Payments, our merchant of record, asks for your card on its secure page so RocNews can carry on after the trial. Nothing is charged today; cancel before ${trialEnds || 'the trial ends'} and you pay nothing. RocNews never sees your card.`
+            ? `Dodo Payments, our merchant of record, asks for your card on its secure page so RocNews can carry on after your free days. Nothing is charged today; cancel before ${trialEnds || 'they end'} and you pay nothing. RocNews never sees your card.`
             : 'Payment page by Dodo Payments, our merchant of record. RocNews never sees your card. Cancel any time from your account.'}
         </span>
       </p>

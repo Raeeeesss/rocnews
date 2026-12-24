@@ -7,6 +7,7 @@ import { TOPIC_PHOTOS } from '@/lib/topic-photos';
 import { SOURCE_LOGOS } from '@/lib/source-logos';
 import { SCREENS, SCREENS_CAPTURED } from '@/lib/product-screens';
 import Icon from '@/components/ui/Icon';
+import { DeadlineText } from '@/components/opportunities/OpportunityCard';
 import PricingCard from '@/components/billing/PricingCard';
 import { faqItems } from './Faq';
 import CoverageIndex from './CoverageIndex';
@@ -63,7 +64,7 @@ const AZ = [
   ['external', 'Every source linked'],
 ];
 
-export default function Landing({ stats, publishers = [], openProgrammes = 0, plans, upiPlans = [], paywall, front = {} }) {
+export default function Landing({ stats, publishers = [], openProgrammes = 0, plans, upiPlans = [], paywall, front = {}, offers = [] }) {
   const join = '/signup';
   // The live bar offers "N new stories" for anything RocNews adds after this moment.
   const renderedAt = new Date().toISOString();
@@ -100,9 +101,7 @@ export default function Landing({ stats, publishers = [], openProgrammes = 0, pl
       {/* ── Front page: today's real top stories, set like The Hindu and The Indian Express ── */}
       <section className="container-page pt-4 sm:pt-5" aria-labelledby="lp-title">
         <LiveUpdates key={renderedAt} since={renderedAt} />
-        <h1 id="lp-title" className="sr-only">
-          RocNews: tech news before you miss it
-        </h1>
+        <Offer join={join} joinLabel={joinLabel} paywall={paywall} offers={offers} more={openProgrammes - offers.length} />
         <div className="mb-5 flex flex-wrap items-center gap-x-4 gap-y-1 border-b border-line pb-3 text-[12.5px]">
           <span className="inline-flex items-center gap-2 font-bold uppercase tracking-[0.1em] text-red">
             <span className="live-dot" aria-hidden /> Live
@@ -124,7 +123,7 @@ export default function Landing({ stats, publishers = [], openProgrammes = 0, pl
               <div className="mt-6 bg-ink p-5 text-white">
                 <p className="font-display text-[22px] font-black leading-tight">Read every story from A to Z.</p>
                 <p className="mt-2 text-[13.5px] leading-relaxed text-white/80">
-                  Key points, how to get it, price, timeline, videos and answers, on one page. {paywall ? '$1 a month, no ads.' : 'No ads.'}
+                  Key points, how to get it, price, timeline, videos and answers, on one page. {paywall ? `${TRIAL_DAYS} days free, no card needed.` : 'No ads.'}
                 </p>
                 <Link href={join} className="btn mt-4 h-11 w-full bg-red text-[14px] font-bold text-white hover:bg-[#9e1016]">
                   {joinLabel}
@@ -253,7 +252,7 @@ export default function Landing({ stats, publishers = [], openProgrammes = 0, pl
 
       {/* ── Everything inside ──────────────────────────────────────────── */}
       <section className="container-page mt-20 sm:mt-28" aria-labelledby="lp-get">
-        <SectionTitle id="lp-get" kicker="What you get" aside={paywall ? `All of it in one plan: ${TRIAL_DAYS} days free, then $1 a month. No ads, cancel any time.` : 'All of it with one account. No ads.'}>
+        <SectionTitle id="lp-get" kicker="What you get" aside={paywall ? `All of it in one plan: ${TRIAL_DAYS} days free with no card, then $10 a year or $1 a month. No ads.` : 'All of it with one account. No ads.'}>
           Sixteen ways RocNews keeps you ahead.
         </SectionTitle>
         {FEATURE_GROUPS.map((g, gi) => (
@@ -284,7 +283,7 @@ export default function Landing({ stats, publishers = [], openProgrammes = 0, pl
       {/* ── What we cover ──────────────────────────────────────────────── */}
       <section className="container-page mt-20 sm:mt-28" aria-labelledby="lp-cover">
         <SectionTitle id="lp-cover" kicker="What we cover" aside="Tech only: no politics, sport or celebrity news.">
-          Nine sections. Nothing else.
+          {coverage.length} sections. All tech.
         </SectionTitle>
         <div className="mt-10 sm:mt-14">
           <CoverageIndex items={coverage} />
@@ -349,6 +348,51 @@ export default function Landing({ stats, publishers = [], openProgrammes = 0, pl
           </div>
         </div>
       </section>
+    </div>
+  );
+}
+
+/** What RocNews is for, first thing on every screen: the offer, one button, and real programmes open today. */
+function Offer({ join, joinLabel, paywall, offers, more }) {
+  return (
+    <div className="mb-6 grid gap-x-12 gap-y-6 border-b-[3px] border-ink pb-6 lg:grid-cols-12 lg:items-center">
+      <div className={offers.length ? 'lg:col-span-6' : 'lg:col-span-9'}>
+        <h1 id="lp-title" className="font-display text-[32px] font-black leading-[1.05] tracking-[-0.02em] text-ink sm:text-[46px]">
+          Free credits, betas and startup programmes. Before they close.
+        </h1>
+        <p className="mt-3 max-w-[52ch] text-[15.5px] leading-relaxed text-ink-2">
+          RocNews finds the offers founders and developers hear about too late, reminds you of the deadline, and brings you the tech news that matters.
+        </p>
+        <div className="mt-4 flex flex-wrap items-center gap-x-4 gap-y-2">
+          <Link href={join} className="btn h-12 bg-red !px-6 text-[15px] font-bold text-white hover:bg-[#9e1016]">
+            {joinLabel}
+          </Link>
+          {paywall && <span className="text-[14px] font-semibold text-ink-2">No card needed</span>}
+        </div>
+      </div>
+      {offers.length > 0 && (
+        <div className="lg:col-span-6">
+          <h2 className="border-t border-line pt-3 text-[14px] font-bold text-green lg:border-t-0 lg:pt-0">Open to apply today</h2>
+          <ul>
+            {offers.map((o) => (
+              <li key={o.id} className="border-b border-line py-2.5 last:border-0">
+                <Link href={join} className="group block">
+                  <span className="headline block text-[17px] leading-snug group-hover:underline">{o.name}</span>
+                  {o.benefit_value_text && <span className="mt-0.5 line-clamp-1 text-[14px] font-semibold text-ink-2">{o.benefit_value_text}</span>}
+                  <span className="mt-0.5 block text-[13px] text-muted">
+                    {o.next_deadline_at ? <DeadlineText at={o.next_deadline_at} label={o.next_deadline_label} compact /> : o.is_rolling ? 'Rolling applications' : o.organisation}
+                  </span>
+                </Link>
+              </li>
+            ))}
+          </ul>
+          {more > 0 && (
+            <Link href={join} className="link text-[14px] font-semibold">
+              See {more} more
+            </Link>
+          )}
+        </div>
+      )}
     </div>
   );
 }

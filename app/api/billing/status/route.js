@@ -32,5 +32,5 @@ export async function GET(request) {
     return Response.json({ ok: state === 'paid', ...(state === 'failed' ? { failed: true } : {}) }, { headers: NO_STORE });
   }
   const access = await readingAccess(user);
-  return Response.json({ ok: Boolean(access.ok) }, { headers: NO_STORE });
+  return Response.json({ ok: Boolean(access.ok) && access.reason !== 'trial' }, { headers: NO_STORE });
 }
