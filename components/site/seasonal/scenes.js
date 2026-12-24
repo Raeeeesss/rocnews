@@ -214,7 +214,7 @@ const sky = (ctx, w, h, id) => {
 /* ----------------------------------------------------------------- scenes */
 
 function winter(w, h, u) {
-  const snow = snowfall(w, h, u, 0.75);
+  const snow = snowfall(w, h, u, 1.2);
   const night = stars(w, h, u, { count: 26, bottom: 0.45 });
   return {
     still(ctx) {
@@ -229,7 +229,7 @@ function winter(w, h, u) {
 function christmas(w, h, u) {
   const lights = fairyLights(w, h, u, [WARM, WARM, '255,96,84', WARM, '255,214,150', '96,214,140']);
   const back = farLights(w, h, u, { colours: [WARM, '255,150,90', '255,110,96', '255,220,160'], count: 15, top: 0.35, bottom: 0.82, size: [7, 24], alpha: [0.1, 0.3] });
-  const snow = snowfall(w, h, u);
+  const snow = snowfall(w, h, u, 1.7);
   return {
     still(ctx) {
       sky(ctx, w, h, 'christmas');
