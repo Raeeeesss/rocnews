@@ -71,7 +71,7 @@ export default function ImageCreditsPage() {
         <section className="mt-12">
           <h2 className="section-rule mb-4 text-[15px] font-extrabold uppercase tracking-[0.05em]">Seasonal decorations</h2>
           <p className="max-w-3xl text-[14.5px] leading-relaxed text-muted">
-            Some seasonal pictures (Santa, the tree, the snowman, the penguin, the skier, the reindeer, gifts, party poppers and balloons) are from{' '}
+            The small pictures on special-day notifications are from{' '}
             <a href="https://github.com/microsoft/fluentui-emoji" target="_blank" rel="noopener noreferrer nofollow" className="link">
               Fluent Emoji
             </a>{' '}
@@ -79,7 +79,7 @@ export default function ImageCreditsPage() {
             <a href="https://github.com/microsoft/fluentui-emoji/blob/main/LICENSE" target="_blank" rel="noopener noreferrer nofollow" className="link">
               MIT licence
             </a>
-            . The pookalam, kanikkonna, lanterns, kasavu borders, mailanchi-style corners, tricolour lines, lights, diyas, rain drops, snow and the other drawings were made for RocNews.
+            . The seasonal scenes behind the RocNews name were made for RocNews.
           </p>
         </section>
       </div>

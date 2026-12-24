@@ -2,7 +2,7 @@
 /**
  * Makes the notification icons for special days (lib/special-days.js): the
  * RocNews icon with a picture in the corner, saved in public/icons/days/.
- * Pictures are Microsoft's Fluent Emoji (MIT, see public/seasonal/LICENSE-fluent-emoji.txt);
+ * Pictures are Microsoft's Fluent Emoji (MIT, see public/icons/days/LICENSE-fluent-emoji.txt);
  * the Indian flag is drawn here. Run again only to change the set:
  *   node scripts/make-day-icons.mjs
  */

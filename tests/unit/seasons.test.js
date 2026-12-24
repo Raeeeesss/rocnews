@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { readFileSync } from 'node:fs';
 import { THEME_IDS, currentTheme, dayOf, diwaliDay, greetingFor, isoDay, onamDay, vishuDay } from '../../lib/seasons.js';
+import { SKIES } from '../../components/site/seasonal/skies.js';
 
 // Noon IST on an Indian calendar day.
 const at = (iso) => new Date(`${iso}T06:30:00Z`);
@@ -102,16 +103,13 @@ describe('greetings and drawings', () => {
     expect(greetingFor('newyear', at('2027-01-02'))).toBe('Happy New Year 2027');
   });
 
-  it('every theme has a scene in the client', () => {
-    const scene = readFileSync(new URL('../../components/site/seasonal/Scene.js', import.meta.url), 'utf8');
+  it('every theme has a scene and a sky', () => {
+    const scenes = readFileSync(new URL('../../components/site/seasonal/scenes.js', import.meta.url), 'utf8');
+    const list = scenes.slice(scenes.indexOf('export const SCENES'));
     expect(THEME_IDS).toHaveLength(10);
-    for (const id of THEME_IDS) expect(scene).toMatch(new RegExp(`\\n  ${id}: \\{`));
-  });
-
-  it('every picture the scenes use is in public/seasonal', () => {
-    const files = ['components/site/seasonal/Scene.js'].map((f) => readFileSync(new URL(`../../${f}`, import.meta.url), 'utf8')).join('\n');
-    const names = new Set([...files.matchAll(/(?:pic|name=)\(?['"]([a-z]+)['"]/g)].map((m) => m[1]));
-    expect(names.size).toBeGreaterThanOrEqual(9);
-    for (const name of names) expect(() => readFileSync(new URL(`../../public/seasonal/${name}.webp`, import.meta.url))).not.toThrow();
+    for (const id of THEME_IDS) {
+      expect(list).toMatch(new RegExp(`\\n  ${id}[,:]`));
+      expect(SKIES[id].length).toBeGreaterThan(1);
+    }
   });
 });

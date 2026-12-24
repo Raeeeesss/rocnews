@@ -7,7 +7,7 @@ import BellLink from './BellLink';
 import MenuButton from './MenuButton';
 import SectionBar from './SectionBar';
 import FlowHide from './FlowHide';
-import SeasonGreeting from './SeasonGreeting';
+import Masthead from './seasonal/Masthead';
 
 /**
  * Masthead, laid out like The Hindu and The Indian Express: menu, search and
@@ -15,14 +15,14 @@ import SeasonGreeting from './SeasonGreeting';
  * the right, the sections underneath. Signed-out visitors get the same
  * masthead without the menu; sections ask them to sign in.
  */
-export default function Header({ user, staff = false, unread = 0, subscribed = true, visitor = false, paywall = false, greeting = null }) {
+export default function Header({ user, staff = false, unread = 0, subscribed = true, visitor = false, paywall = false, season = null, greeting = null }) {
   const today = formatDate(new Date(), { extra: { weekday: 'long', month: 'long' } });
   return (
     <header className="relative z-40 bg-paper">
       <a href="#main" className="sr-only focus:not-sr-only focus:absolute focus:left-4 focus:top-3 focus:z-50 focus:bg-card focus:px-3 focus:py-2">
         Skip to content
       </a>
-      <div className="border-b border-line shadow-[0_2px_6px_rgb(0_0_0/0.04)]">
+      <Masthead theme={season} greeting={greeting}>
         <div className="mx-auto grid min-h-[60px] w-full max-w-[1840px] grid-cols-[1fr_auto_1fr] items-center gap-2 px-3 py-2 sm:min-h-[76px] sm:px-6 lg:min-h-[112px] lg:px-8 lg:py-4 2xl:px-12">
           <div className="flex min-w-0 flex-col items-start gap-1.5">
             <div className="flex items-center gap-0.5">
@@ -54,7 +54,6 @@ export default function Header({ user, staff = false, unread = 0, subscribed = t
                   </Link>
                 </>
               )}
-              <SeasonGreeting greeting={greeting} lineBreak={visitor} dot={!visitor} />
             </p>
             </FlowHide>
           </div>
@@ -92,7 +91,7 @@ export default function Header({ user, staff = false, unread = 0, subscribed = t
             )}
           </div>
         </div>
-      </div>
+      </Masthead>
       <SectionBar />
     </header>
   );
