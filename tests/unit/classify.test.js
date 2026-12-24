@@ -132,6 +132,8 @@ describe('classify', () => {
   it('does not call places already given out an offer, but keeps a real call', () => {
     const given = classify({ title: 'India Clears 23 Deep Tech Projects for ₹1,214 Cr Under Second RDI Cohort: Report', summary: 'The second cohort includes AI and robotics.' }, src());
     for (const s of ['opportunity', 'deadline', 'actionable']) expect(given.signals).not.toContain(s);
+    const gift = classify({ title: "Apple's Christmas Gift Shipping Deadline Is Today", summary: 'Apply an education discount or trade-in credits when you order by today.' }, src());
+    for (const s of ['opportunity', 'deadline']) expect(gift.signals).not.toContain(s);
     const call = classify({ title: 'Google picks its new accelerator cohort', summary: 'Applications are now open for the next one.' }, src());
     expect(call.signals).toContain('opportunity');
   });
