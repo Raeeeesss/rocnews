@@ -3,7 +3,7 @@
 import { useEffect } from 'react';
 import { SPECIAL_DAY_IDS } from '@/lib/special-days';
 import { playTune } from '@/lib/tunes';
-import { effectsOff, prefersLessMotion } from '@/components/site/SeasonalEffects';
+import { effectsOff, prefersLessMotion } from '@/components/site/seasonal/settings';
 
 /** On a busy day alerts come every minute: the tune plays at most this often. */
 const GAP_MS = 5 * 60_000;

@@ -1,0 +1,255 @@
+/* The seasonal masthead (Masthead.js) and opening card (OpeningCard.js). */
+
+.mast {
+  display: grid;
+  --lit: #fffaf0;
+  --metal: #f0cf8e;
+  --news: #ff5a55;
+  --aura: 255 190 110;
+}
+.mast > * {
+  grid-area: 1 / 1;
+  min-width: 0;
+}
+/* Behind the row but above the header's paper; not a positioned ancestor of the menus. */
+.scene {
+  position: relative;
+  z-index: -1;
+  overflow: hidden;
+}
+.canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+}
+.row {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+}
+.mast[data-festival] .row {
+  min-height: 148px;
+  padding: 10px 0 22px;
+}
+.wish {
+  margin-top: -2px;
+  text-align: center;
+  font-family: var(--font-display);
+  font-style: italic;
+  font-size: 17px;
+  line-height: 1.2;
+  color: #fff6e2;
+  text-shadow: 0 1px 10px rgb(0 0 0 / 0.55);
+}
+
+/* colours of each scene */
+.mast[data-season='winter'],
+.mast[data-season='monsoon'] {
+  --metal: #cfe0f7;
+  --aura: 190 216 255;
+}
+.mast[data-season='newyear'],
+.card[data-season='newyear'] {
+  --aura: 255 170 190;
+}
+.mast[data-season='republic'],
+.mast[data-season='independence'],
+.card[data-season='republic'],
+.card[data-season='independence'] {
+  --lit: #ffb067;
+  --metal: #ff8a1f;
+  --news: #3fd07a;
+  --aura: 255 255 255;
+}
+.mast[data-season='vishu'],
+.card[data-season='vishu'],
+.mast[data-season='onam'],
+.card[data-season='onam'] {
+  --lit: #fffdf4;
+  --metal: #ffe08a;
+  --news: #fff1c9;
+  --aura: 255 214 90;
+}
+
+/* light type on the scene; the menus that open from the masthead stay paper */
+.row {
+  --color-ink: #ffffff;
+  --color-ink-2: #f1efe9;
+  --color-muted: #e2e0d8;
+  color: #ffffff;
+}
+.row :global(#site-menu),
+.row :global([role='menu']) {
+  --color-ink: #121212;
+  --color-ink-2: #2a2a2a;
+  --color-muted: #545454;
+  color: #121212;
+}
+.row :global(.btn-ghost) {
+  color: #ffffff;
+}
+.row :global(.btn-ghost:hover) {
+  background: rgb(255 255 255 / 0.14);
+}
+.row :global(button[aria-haspopup='menu']) {
+  background: rgb(255 255 255 / 0.18);
+  color: #ffffff;
+}
+.row p :global(.text-red) {
+  color: var(--metal);
+}
+
+/* the name: metal lit from the front, a slow glow, and a glint passing over it */
+.row :global(a[aria-label='RocNews home']) > span:first-child,
+.name {
+  position: relative;
+  color: transparent;
+  background: linear-gradient(178deg, #ffffff 12%, var(--lit) 45%, var(--metal) 88%);
+  background-clip: text;
+  -webkit-background-clip: text;
+}
+/* the light the name gives off: only its opacity moves, so it costs phones nothing */
+.row :global(a[aria-label='RocNews home']) {
+  position: relative;
+  isolation: isolate;
+}
+.row :global(a[aria-label='RocNews home'])::before,
+.cardText::before {
+  content: '';
+  position: absolute;
+  z-index: -1;
+  inset: -45% -22%;
+  background: radial-gradient(closest-side, rgb(var(--aura) / 0.42), rgb(var(--aura) / 0.14) 55%, transparent);
+  pointer-events: none;
+  animation: aura 4.5s ease-in-out infinite;
+}
+.row :global(a[aria-label='RocNews home']) > span:first-child > span,
+.name > span {
+  color: transparent;
+  background: linear-gradient(178deg, color-mix(in srgb, var(--news) 62%, #ffffff) 10%, var(--news) 58%, color-mix(in srgb, var(--news) 84%, #000000) 95%);
+  background-clip: text;
+  -webkit-background-clip: text;
+}
+.row :global(a[aria-label='RocNews home']) > span:first-child::after,
+.name::after {
+  content: 'RocNews';
+  position: absolute;
+  inset: 0;
+  color: transparent;
+  background: linear-gradient(105deg, transparent 44%, rgb(255 255 255 / 0.95) 50%, transparent 56%) no-repeat 130% 0 / 260% 100%;
+  background-clip: text;
+  -webkit-background-clip: text;
+  animation: glint 5.5s ease-in-out 0.8s infinite;
+}
+.row :global(a[aria-label='RocNews home']) > span + span {
+  text-shadow: 0 1px 6px rgb(0 0 0 / 0.5);
+}
+.mast[data-festival] .row :global(a[aria-label='RocNews home']) > span:first-child {
+  font-size: 36px;
+}
+
+@media (min-width: 640px) {
+  .mast[data-festival] .row {
+    min-height: 168px;
+  }
+  .mast[data-festival] .row :global(a[aria-label='RocNews home']) > span:first-child {
+    font-size: 54px;
+  }
+  .wish {
+    font-size: 20px;
+  }
+}
+@media (min-width: 1024px) {
+  .mast[data-festival] .row {
+    min-height: 200px;
+  }
+  .mast[data-festival] .row :global(a[aria-label='RocNews home']) > span:first-child {
+    font-size: 72px;
+  }
+}
+
+/* the opening card */
+.card {
+  --lit: #fffaf0;
+  --metal: #f0cf8e;
+  --news: #ff5a55;
+  --aura: 255 190 110;
+  position: fixed;
+  inset: 0;
+  z-index: 90;
+  display: grid;
+  place-items: center;
+  overflow: hidden;
+  cursor: pointer;
+  animation: cardIn 0.35s ease-out both;
+}
+.card[data-leaving] {
+  animation: cardOut 0.7s cubic-bezier(0.6, 0, 0.3, 1) both;
+}
+.cardText {
+  position: relative;
+  display: grid;
+  justify-items: center;
+  gap: 14px;
+  margin-top: -12vh;
+  animation: textIn 1.1s cubic-bezier(0.2, 0.7, 0.2, 1) 0.15s both;
+}
+.name {
+  font-family: var(--font-display);
+  font-weight: 900;
+  line-height: 1;
+  letter-spacing: -0.025em;
+}
+.cardName {
+  font-size: clamp(64px, 19vw, 132px);
+}
+.cardName::after {
+  animation-duration: 2.6s;
+}
+.cardWish {
+  font-family: var(--font-display);
+  font-style: italic;
+  font-size: clamp(25px, 7vw, 44px);
+  color: #fff6e2;
+  text-shadow: 0 2px 18px rgb(0 0 0 / 0.6);
+}
+
+@keyframes aura {
+  50% {
+    opacity: 0.55;
+  }
+}
+@keyframes glint {
+  0% {
+    background-position: 130% 0;
+  }
+  38%,
+  100% {
+    background-position: -30% 0;
+  }
+}
+@keyframes cardIn {
+  from {
+    opacity: 0;
+  }
+}
+@keyframes cardOut {
+  to {
+    opacity: 0;
+    transform: translateY(-14%);
+  }
+}
+@keyframes textIn {
+  from {
+    opacity: 0;
+    transform: scale(0.94);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .row :global(a[aria-label='RocNews home'])::before,
+  .row :global(a[aria-label='RocNews home']) > span:first-child::after {
+    animation: none;
+  }
+}
