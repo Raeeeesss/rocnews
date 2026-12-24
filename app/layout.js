@@ -64,7 +64,7 @@ export default async function RootLayout({ children }) {
         <Suspense fallback={null}>
           <NavProgress />
         </Suspense>
-        <Header user={user} staff={isStaff(user)} unread={unread} subscribed={access.ok} visitor={visitor} paywall={paywallEnabled()} greeting={season.greeting} />
+        <Header user={user} staff={isStaff(user)} unread={unread} subscribed={access.ok && access.reason !== 'trial'} visitor={visitor} paywall={paywallEnabled()} greeting={season.greeting} />
         <main id="main" className="min-h-[60vh]">
           {children}
         </main>

@@ -110,7 +110,7 @@ describe.skipIf(!hasTestDb)('payments in rupees in India: Cashfree (integration)
   it('a payment whose time is already over writes nothing', async () => {
     const u = await newUser();
     expect(await applyCashfreeRow(sql, paid(u, 'rny', 400 * DAY))).toMatchObject({ result: 'not_started' });
-    expect((await readingAccess(reader(u))).reason).toBe('no_subscription');
+    expect((await readingAccess(reader(u))).reason).toBe('trial');
   });
 
   it('a card subscription that still gives access is never replaced', async () => {
@@ -140,7 +140,7 @@ describe.skipIf(!hasTestDb)('payments in rupees in India: Cashfree (integration)
     expect(await syncCashfreeCheckout(reader(u), id)).toMatchObject({ result: 'applied', outcome: 'paid' });
     expect(fetched).toEqual([`https://sandbox.cashfree.com/pg/orders/${id}`]);
     expect((await readingAccess(reader(u))).reason).toBe('subscribed');
-    expect((await readingAccess(reader(other))).reason).toBe('no_subscription');
+    expect((await readingAccess(reader(other))).reason).toBe('trial');
     // Counted: asking again needs no call to Cashfree.
     expect(await paymentState(reader(u), id)).toBe('paid');
     expect(fetched).toHaveLength(1);

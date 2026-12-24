@@ -1,5 +1,3 @@
-import { TRIAL_DAYS } from '@/lib/billing/trial';
-
 /**
  * Where the reader is on the way in: a numbered bar for each step, the
  * current one in black, finished ones ticked. Labels stay short so three fit
@@ -35,7 +33,7 @@ export default function FlowSteps({ steps, current, label = 'Steps' }) {
   );
 }
 
-/** The three steps every new reader goes through while the paywall is on. */
-export const JOIN_STEPS = ['Account', TRIAL_DAYS ? 'Free trial' : 'Payment', 'Set up'];
-/** The way in for someone who pays from day one (subscribing again after a subscription ended). */
+/** The way in for a new reader: the free days need no payment step. */
+export const JOIN_STEPS = ['Account', 'Set up'];
+/** The way in for someone who pays from day one (or while the free days still run). */
 export const PAY_STEPS = ['Account', 'Payment', 'Set up'];

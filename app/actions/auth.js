@@ -1,5 +1,6 @@
 'use server';
 
+import { TRIAL_DAYS } from '@/lib/billing/trial';
 import { cookies, headers } from 'next/headers';
 import { redirect } from 'next/navigation';
 import { z } from 'zod';
@@ -89,9 +90,9 @@ export async function signUpAction(_prev, formData) {
   redirect(dest === '/' ? firstStep() : dest);
 }
 
-/** After a new account: payment first while the paywall is on, then the set-up. */
+/** After a new account: straight to the set-up. The free days need no payment page. */
 function firstStep() {
-  return paywallEnabled() ? '/subscribe' : '/onboarding';
+  return paywallEnabled() && !TRIAL_DAYS ? '/subscribe' : '/onboarding';
 }
 
 export async function signInAction(_prev, formData) {

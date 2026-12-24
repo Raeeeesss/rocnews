@@ -85,7 +85,11 @@ describe.skipIf(!hasTestDb)('billing, devices and push (integration)', () => {
     it('activates access once, ignores duplicates and stale events', async () => {
       const u = await newUser();
       const reader = { id: u, role: 'reader' };
-      expect((await readingAccess(reader)).reason).toBe('no_subscription');
+      // New account: the free days, with nothing to pay first. Alerts go to these readers too.
+      expect(await readingAccess(reader)).toMatchObject({ ok: true, reason: 'trial', trial: { daysLeft: 7 } });
+      const { freeDaysSql } = await import('../../lib/billing/access.js');
+      const inSql = async () => (await sql`select ${freeDaysSql(sql)} as free from profiles pr left join subscriptions sb on sb.user_id = pr.id where pr.id = ${u}`)[0].free;
+      expect(await inSql()).toBe(true);
 
       const t1 = new Date(Date.now() - 60_000).toISOString();
       const t0 = new Date(Date.now() - 120_000).toISOString();
@@ -100,6 +104,7 @@ describe.skipIf(!hasTestDb)('billing, devices and push (integration)', () => {
       const t2 = new Date().toISOString();
       await handleWebhook(sql, { id: `wh_${u}_2`, event: ev('subscription.expired', sub(u, { status: 'expired' }), t2) });
       expect((await readingAccess(reader)).reason).toBe('lapsed');
+      expect(await inSql()).toBe(false);
     });
 
     it('keeps access after cancelling until the period end', async () => {
@@ -137,7 +142,7 @@ describe.skipIf(!hasTestDb)('billing, devices and push (integration)', () => {
       const u = await newUser();
       const res = await handleWebhook(sql, { id: `wh_${u}_other`, event: ev('subscription.active', sub(u, { product_id: 'pdt_cheap_other' }), new Date().toISOString()) });
       expect(res).toEqual({ result: 'unknown_product' });
-      expect((await readingAccess({ id: u, role: 'reader' })).reason).toBe('no_subscription');
+      expect((await readingAccess({ id: u, role: 'reader' })).reason).toBe('trial');
       const [{ n }] = await sql`select count(*)::int as n from billing_events where id = ${`wh_${u}_other`}`;
       expect(n).toBe(1);
     });
@@ -274,11 +279,18 @@ describe.skipIf(!hasTestDb)('billing, devices and push (integration)', () => {
         values (${u}, 'manual', ${`sub_${u}`}, 'active', now() + interval '30 days')`;
     };
 
-    it('creates keyword and act-now alerts only for paying readers, then pushes each one', async () => {
+    const lapse = async (u) => {
+      await sql`insert into subscriptions (user_id, provider, subscription_id, status, current_period_end)
+        values (${u}, 'manual', ${`sub_${u}`}, 'expired', now() - interval '1 day')`;
+    };
+
+    it('creates keyword and act-now alerts for readers with access only, then pushes each one', async () => {
       const payer = await newUser();
-      const free = await newUser();
+      const free = await newUser(); // in the free days
+      const ended = await newUser();
       await subscribe(payer);
-      for (const u of [payer, free]) {
+      await lapse(ended);
+      for (const u of [payer, free, ended]) {
         await sql`update user_preferences set alert_keywords = ${[`Zorblax${tag}`]}, alert_categories = '{ai}', alert_level = 'actionable' where user_id = ${u}`;
       }
       await story('kw', `Zorblax${tag} ships a new API`, { category: 'developers' });
@@ -290,8 +302,9 @@ describe.skipIf(!hasTestDb)('billing, devices and push (integration)', () => {
       expect(mine.map((n) => n.kind)).toEqual(['actionable', 'keyword']); // devices story filtered by alert categories
       expect(mine.find((n) => n.kind === 'keyword').body).toBe(`Matches “Zorblax${tag}”`);
       expect(mine.find((n) => n.kind === 'actionable').body).toBe('Free credits');
-      const [{ n: freeCount }] = await sql`select count(*)::int as n from notifications where user_id = ${free} and title like ${`%${tag}%`}`;
-      expect(freeCount).toBe(0);
+      const count = async (u) => (await sql`select count(*)::int as n from notifications where user_id = ${u} and title like ${`%${tag}%`}`)[0].n;
+      expect(await count(free)).toBe(2);
+      expect(await count(ended)).toBe(0);
 
       await sql`insert into push_subscriptions (user_id, endpoint, p256dh, auth, created_at) values (${payer}, ${`https://push.example/ok-${payer}`}, 'k', 'a', now() - interval '1 hour')`;
       sent.length = 0;
@@ -388,6 +401,7 @@ describe.skipIf(!hasTestDb)('billing, devices and push (integration)', () => {
     it('no push for lapsed readers or level "off"', async () => {
       const lapsed = await newUser();
       const off = await newUser();
+      await lapse(lapsed);
       await subscribe(off);
       await sql`update user_preferences set alert_level = 'off' where user_id = ${off}`;
       for (const u of [lapsed, off]) {

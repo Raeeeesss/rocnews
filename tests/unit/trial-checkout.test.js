@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { TRIAL_DAYS, trialEligible, trialEndsAt } from '../../lib/billing/trial.js';
+import { TRIAL_DAYS, freeDaysLeft, trialEligible, trialEndsAt } from '../../lib/billing/trial.js';
 
 // The Dodo SDK is replaced: the test reads what RocNews would send to Dodo.
 const created = [];
@@ -14,19 +14,27 @@ vi.mock('dodopayments', () => ({
   },
 }));
 
-describe('free trial', () => {
-  it('is 7 days for an account that never had a subscription', () => {
+describe('free days', () => {
+  it('are 7, for an account without a subscription that went through', () => {
     expect(TRIAL_DAYS).toBe(7);
-    expect(trialEligible(null)).toBe(true);
-    expect(trialEligible(undefined)).toBe(true);
+    for (const sub of [null, undefined, { status: 'pending' }, { status: 'failed' }]) expect(trialEligible(sub)).toBe(true);
   });
 
-  it('is not given again after a subscription (cancelled, lapsed or active)', () => {
+  it('are not given again after a subscription (cancelled, lapsed or active)', () => {
     for (const status of ['cancelled', 'expired', 'on_hold', 'active']) expect(trialEligible({ status })).toBe(false);
   });
 
-  it('ends 7 days after it starts (the first payment date)', () => {
-    expect(trialEndsAt(new Date('2026-12-16T10:00:00Z')).toISOString()).toBe('2026-12-23T10:00:00.000Z');
+  it('run from the moment the account is made; older accounts get them from the change', () => {
+    expect(trialEndsAt('2027-01-10T10:00:00Z').toISOString()).toBe('2027-01-17T10:00:00.000Z');
+    expect(trialEndsAt('2026-12-12T10:00:00Z').toISOString()).toBe('2026-12-31T00:00:00.000Z');
+  });
+
+  it('count down to zero', () => {
+    const made = '2027-01-10T10:00:00Z';
+    expect(freeDaysLeft(made, new Date('2027-01-10T10:00:01Z'))).toBe(7);
+    expect(freeDaysLeft(made, new Date('2027-01-17T09:00:00Z'))).toBe(1);
+    expect(freeDaysLeft(made, new Date('2027-01-17T10:00:00Z'))).toBe(0);
+    expect(freeDaysLeft(null)).toBe(0);
   });
 });
 

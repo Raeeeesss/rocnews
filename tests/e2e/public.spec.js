@@ -5,7 +5,7 @@ import { E2E_ADMIN_EMAIL as email, E2E_ADMIN_PASSWORD as password } from './glob
 test.describe('visitors who are not signed in', () => {
   test("see today's front page, and sign in to read a story", async ({ page }, info) => {
     await page.goto('/');
-    await expect(page.getByRole('heading', { level: 1 })).toContainText('tech news before you miss it');
+    await expect(page.getByRole('heading', { level: 1 })).toContainText('Free credits, betas and startup programmes');
     await expect(page.getByRole('link', { name: 'Login' }).first()).toBeVisible();
     await expect(page.getByRole('heading', { name: 'The whole story, A to Z.' })).toBeVisible();
     // Headlines and pictures are public; the story pages behind them are for readers.

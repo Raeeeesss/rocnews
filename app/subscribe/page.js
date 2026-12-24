@@ -14,8 +14,8 @@ import BackToApp from '@/components/billing/BackToApp';
 import PlanPicker from '@/components/billing/PlanPicker';
 import UpiPlanPicker from '@/components/billing/UpiPlanPicker';
 import FlowPage from '@/components/flow/FlowPage';
-import FlowSteps, { JOIN_STEPS, PAY_STEPS } from '@/components/flow/FlowSteps';
-import { TRIAL_DAYS, trialEligible, trialEndsAt } from '@/lib/billing/trial';
+import FlowSteps, { PAY_STEPS } from '@/components/flow/FlowSteps';
+import { TRIAL_DAYS, trialEligible } from '@/lib/billing/trial';
 import Icon from '@/components/ui/Icon';
 import { Notice } from '@/components/ui/Primitives';
 
@@ -43,7 +43,8 @@ const INCLUDED = [
  */
 export default async function SubscribePage({ searchParams }) {
   const sp = await searchParams;
-  const plan = sp?.plan === 'yearly' ? 'yearly' : 'monthly';
+  // Yearly comes chosen: fees take almost half of a $1 payment. Monthly is one tap away.
+  const plan = sp?.plan === 'monthly' ? 'monthly' : 'yearly';
   const checkout = sp?.checkout === 'done' ? 'done' : sp?.checkout === 'cancelled' ? 'cancelled' : null;
   // Paid from the Home Screen app: Dodo's page opened in a browser window over the app.
   const fromApp = checkout === 'done' && sp?.app === '1';
@@ -70,10 +71,10 @@ export default async function SubscribePage({ searchParams }) {
   // here, just the way back. The app itself has already moved on (PlanPicker).
   if (fromApp && !(await getCurrentUser())) {
     return (
-      <FlowPage steps={<FlowSteps steps={trialStarted ? JOIN_STEPS : PAY_STEPS} current={3} />} title={trialStarted ? 'Free trial started' : 'Payment done'}>
+      <FlowPage steps={<FlowSteps steps={PAY_STEPS} current={3} />} title={trialStarted ? 'You’re subscribed' : 'Payment done'}>
         <div className="border-2 border-green p-5">
           <p className="flex items-center gap-2.5 text-[18px] font-bold text-green">
-            <Icon name="check" size={22} /> {trialStarted ? `Your ${TRIAL_DAYS} free days have begun.` : 'Thank you!'}
+            <Icon name="check" size={22} /> {trialStarted ? 'Nothing is charged until your free days end.' : 'Thank you!'}
           </p>
           <p className="mt-2 text-[15.5px] leading-relaxed text-ink-2">
             Close this window to go back to the RocNews app: tap <b>Done</b> or <b>✕</b> at the top. The app opens the next step by itself.
@@ -102,17 +103,19 @@ export default async function SubscribePage({ searchParams }) {
     }
   }
   const access = await readingAccess(user);
+  // Reading during the free days is not a payment: only a subscription counts as paid here.
+  const subscribed = access.ok && access.reason !== 'trial';
   const setupDone = (await setupState(user)).done;
   const continueHref = setupDone ? next : `/onboarding?next=${encodeURIComponent(next)}`;
   // Paid ahead in rupees and still reading: may pay for more time.
   const renew = renewAsked && access.reason === 'subscribed' && isPaidAhead(access.subscription) && indiaPlans().length > 0;
 
-  // Nothing to pay here: already subscribed, staff, or the paywall is off.
-  if (access.ok && checkout !== 'done' && !renew) redirect(access.reason === 'subscribed' && !sp?.next ? '/account/billing' : continueHref);
+  // Nothing to pay here: already subscribed, staff, or the paywall is off. During the free days a reader may subscribe early.
+  if (subscribed && checkout !== 'done' && !renew) redirect(access.reason === 'subscribed' && !sp?.next ? '/account/billing' : continueHref);
 
   // Back from paying: a Cashfree payment counts once it is itself through (the reader may
   // have been able to read already); a Dodo checkout once the subscription gives access.
-  const paid = cf ? cfState === 'paid' && access.ok : access.ok;
+  const paid = cf ? cfState === 'paid' && subscribed : subscribed;
   if (checkout === 'done' && paid) {
     const sub = access.subscription;
     const p = planDetails(sub);
@@ -121,17 +124,17 @@ export default async function SubscribePage({ searchParams }) {
     const upi = sub?.provider === 'cashfree';
     return (
       <FlowPage
-        steps={<FlowSteps steps={trialStarted ? JOIN_STEPS : PAY_STEPS} current={setupDone ? 4 : 3} />}
-        title={trialStarted ? 'Your free trial has started' : 'Payment received'}
+        steps={<FlowSteps steps={PAY_STEPS} current={setupDone ? 4 : 3} />}
+        title={trialStarted ? 'You’re subscribed' : 'Payment received'}
       >
         {fromApp && <BackToApp />}
         <div className="border-2 border-green p-5">
           <p className="flex items-center gap-2.5 text-[18px] font-bold text-green">
-            <Icon name="check" size={22} /> {trialStarted ? `RocNews is free for ${TRIAL_DAYS} days.` : 'You’re subscribed. Thank you!'}
+            <Icon name="check" size={22} /> {trialStarted ? 'All set. Thank you!' : 'You’re subscribed. Thank you!'}
           </p>
           {trialStarted ? (
             <p className="mt-2 text-[15px] leading-relaxed text-ink-2">
-              Nothing was charged today.{p ? ` From ${until || 'the end of the trial'}, RocNews ${p.label} is ${p.price} a ${p.per}.` : ''} Cancel before
+              Nothing was charged today.{p ? ` From ${until || 'the end of your free days'}, RocNews ${p.label} is ${p.price} a ${p.per}.` : ''} Cancel before
               then in Account → Billing and you pay nothing.
             </p>
           ) : (
@@ -162,9 +165,9 @@ export default async function SubscribePage({ searchParams }) {
 
   // Came back from a Cashfree payment that did not go through: nothing to wait for.
   if (checkout === 'done' && cfState === 'failed') {
-    const again = `/subscribe?pay=upi${parseCashfreeId(cf).plan === 'yearly' ? '&plan=yearly' : ''}${access.ok ? '&renew=1' : ''}${sp?.next ? `&next=${encodeURIComponent(next)}` : ''}`;
+    const again = `/subscribe?pay=upi${parseCashfreeId(cf).plan === 'yearly' ? '' : '&plan=monthly'}${subscribed ? '&renew=1' : ''}${sp?.next ? `&next=${encodeURIComponent(next)}` : ''}`;
     return (
-      <FlowPage steps={<FlowSteps steps={trialStarted ? JOIN_STEPS : PAY_STEPS} current={2} />} title="Payment didn’t go through">
+      <FlowPage steps={<FlowSteps steps={PAY_STEPS} current={2} />} title="Payment didn’t go through">
         {fromApp && <BackToApp />}
         <div role="alert" className="border-2 border-red p-5">
           <p className="text-[18px] font-bold text-red">The payment was not completed.</p>
@@ -181,7 +184,7 @@ export default async function SubscribePage({ searchParams }) {
 
   if (checkout === 'done') {
     return (
-      <FlowPage steps={<FlowSteps steps={trialStarted ? JOIN_STEPS : PAY_STEPS} current={2} />} title="Almost there">
+      <FlowPage steps={<FlowSteps steps={PAY_STEPS} current={2} />} title="Almost there">
         {fromApp && <BackToApp />}
         <AwaitActivation />
       </FlowPage>
@@ -194,14 +197,14 @@ export default async function SubscribePage({ searchParams }) {
   // Rupees through Cashfree for readers in India (always), when asked for, or when it is the only way to pay.
   const upi = upiPlans.length > 0 && (inIndia || pay === 'upi' || !cardPlans.length);
   const plans = upi ? upiPlans : cardPlans;
-  const switchHref = (to) => `/subscribe?pay=${to}${plan === 'yearly' ? '&plan=yearly' : ''}${sp?.next ? `&next=${encodeURIComponent(next)}` : ''}`;
+  const switchHref = (to) => `/subscribe?pay=${to}${plan === 'monthly' ? '&plan=monthly' : ''}${sp?.next ? `&next=${encodeURIComponent(next)}` : ''}`;
   const ended = access.reason === 'lapsed' && access.subscription?.current_period_end ? formatDate(access.subscription.current_period_end) : null;
-  // A first subscription starts with the free trial (by card: free days, then Dodo charges;
-  // in rupees: the free days are added to the first month or year paid); subscribing again pays from day one.
+  // Free days still running: by card, Dodo charges only when they end. In rupees, a first
+  // payment gets its extra days (`bonus`). Subscribing again pays from day one.
   const trial = trialEligible(access.subscription);
-  const monthly = plans.find((p) => p.key === 'monthly');
-  const freeStart = trial && !upi && Boolean(monthly);
-  const doneHref = `/subscribe?checkout=done${trial ? '&trial=1' : ''}${sp?.next ? `&next=${encodeURIComponent(next)}` : ''}`;
+  const free = access.reason === 'trial' ? access.trial : null;
+  const freeOver = access.reason === 'no_subscription';
+  const doneHref = `/subscribe?checkout=done${free ? '&trial=1' : ''}${sp?.next ? `&next=${encodeURIComponent(next)}` : ''}`;
   const now = new Date();
   // A payment starts now, or for more time, where the time already paid for ends.
   const paidEnd = renew ? new Date(access.subscription.current_period_end) : null;
@@ -209,18 +212,18 @@ export default async function SubscribePage({ searchParams }) {
   const endsFor = (key) => formatDate(paidUntil(key, from, { bonus: trial }));
   return (
     <FlowPage
-      steps={renew ? null : <FlowSteps steps={freeStart ? JOIN_STEPS : PAY_STEPS} current={2} />}
-      title={renew ? 'Pay for more time' : access.reason === 'lapsed' ? 'Subscribe again' : freeStart ? 'Start your free trial' : 'Choose your plan'}
+      steps={renew ? null : <FlowSteps steps={PAY_STEPS} current={2} />}
+      title={renew ? 'Pay for more time' : access.reason === 'lapsed' ? 'Subscribe again' : freeOver ? 'Your free days are over' : 'Keep RocNews'}
       subtitle={
         renew
           ? `You can read until ${formatDate(paidEnd)}. Pay now and the new month or year is added after that.`
           : access.reason === 'lapsed'
             ? `Your subscription ended${ended ? ` on ${ended}` : ''}. Subscribe again to keep reading.`
-            : freeStart
-              ? `${TRIAL_DAYS} days free, then ${monthly.price} a ${monthly.per}. Cancel before the trial ends and you pay nothing.`
-              : upi && trial
-                ? `Pay ahead for a month or a year, in rupees. Your first payment gets ${TRIAL_DAYS} extra days free.`
-                : 'Every important tech story the moment it breaks, with alerts on your phone.'
+            : upi && trial
+              ? `${free ? `You are reading free until ${formatDate(free.endsAt)}. ` : ''}Pay ahead for a month or a year, in rupees. Your first payment gets ${TRIAL_DAYS} extra days.`
+              : free
+                ? `You are reading free until ${formatDate(free.endsAt)}. Subscribe now and nothing is charged before then.`
+                : 'Nothing was charged. Choose a plan to keep your credits feed, deadlines and alerts.'
       }
     >
       {checkout === 'cancelled' && (
@@ -244,8 +247,8 @@ export default async function SubscribePage({ searchParams }) {
           plans={plans}
           initial={plan}
           doneHref={doneHref}
-          trialDays={trial ? TRIAL_DAYS : 0}
-          trialEnds={trial ? formatDate(trialEndsAt(now)) : null}
+          trialDays={free ? free.daysLeft : 0}
+          trialEnds={free ? formatDate(new Date(now.getTime() + free.daysLeft * 86400000)) : null}
           upiHref={upiPlans.length ? switchHref('upi') : null}
         />
       ) : (
