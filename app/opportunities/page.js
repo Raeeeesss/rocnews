@@ -1,5 +1,8 @@
 import Link from '@/components/ui/Link';
-import { requireReader } from '@/lib/access';
+import { isVisitor, requireReader } from '@/lib/access';
+import { getSession } from '@/lib/auth';
+import { paywallEnabled } from '@/lib/env';
+import { ProgrammesPreview } from '@/components/opportunities/ProgrammePreview';
 import { listOpportunities, opportunityStatusCounts, recentStatusChanges } from '@/lib/data/opportunities';
 import { userItemState } from '@/lib/data/user';
 import { STATUS_META, TYPE_LABELS } from '@/lib/opportunities/status';
@@ -8,8 +11,8 @@ import OpportunityCard, { StatusPill } from '@/components/opportunities/Opportun
 import { EmptyState, PageHeader, SectionHeader } from '@/components/ui/Primitives';
 
 export const metadata = {
-  title: 'Opportunities',
-  description: 'Accelerators, grants, cloud and AI credits, government schemes and programmes — with verified status, deadlines and India eligibility.',
+  title: 'Startup credits and programmes open now',
+  description: 'Free cloud and AI credits, grants, accelerators and government schemes for startups: what each is worth, its deadline, and whether it is open to founders in India.',
   alternates: { canonical: '/opportunities' },
 };
 
@@ -32,6 +35,7 @@ const SORTS = [
 ];
 
 export default async function OpportunitiesPage({ searchParams }) {
+  if (isVisitor(await getSession())) return <ProgrammesPreview items={await listOpportunities({ limit: 100 })} paywall={paywallEnabled()} />;
   const sp = await searchParams;
   const status = STATUS_FILTERS.some(([v]) => v === sp.status) ? sp.status || null : null;
   const type = TYPE_LABELS[sp.type] ? sp.type : null;

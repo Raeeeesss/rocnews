@@ -64,7 +64,7 @@ const AZ = [
   ['external', 'Every source linked'],
 ];
 
-export default function Landing({ stats, publishers = [], openProgrammes = 0, plans, upiPlans = [], paywall, front = {}, offers = [] }) {
+export default function Landing({ stats, publishers = [], openProgrammes = 0, plans, upiPlans = [], paywall, front = {}, offers = [], moved = false }) {
   const join = '/signup';
   // The live bar offers "N new stories" for anything RocNews adds after this moment.
   const renderedAt = new Date().toISOString();
@@ -101,7 +101,7 @@ export default function Landing({ stats, publishers = [], openProgrammes = 0, pl
       {/* ── Front page: today's real top stories, set like The Hindu and The Indian Express ── */}
       <section className="container-page pt-4 sm:pt-5" aria-labelledby="lp-title">
         <LiveUpdates key={renderedAt} since={renderedAt} />
-        <Offer join={join} joinLabel={joinLabel} paywall={paywall} offers={offers} more={openProgrammes - offers.length} />
+        <Offer join={join} joinLabel={joinLabel} paywall={paywall} offers={offers} more={openProgrammes - offers.length} moved={moved} />
         <div className="mb-5 flex flex-wrap items-center gap-x-4 gap-y-1 border-b border-line pb-3 text-[12.5px]">
           <span className="inline-flex items-center gap-2 font-bold uppercase tracking-[0.1em] text-red">
             <span className="live-dot" aria-hidden /> Live
@@ -353,8 +353,14 @@ export default function Landing({ stats, publishers = [], openProgrammes = 0, pl
 }
 
 /** What RocNews is for, first thing on every screen: the offer, one button, and real programmes open today. */
-function Offer({ join, joinLabel, paywall, offers, more }) {
+function Offer({ join, joinLabel, paywall, offers, more, moved }) {
   return (
+    <>
+    {moved && (
+      <p className="mb-5 border-l-[3px] border-ink bg-paper-2 px-4 py-3 text-[14.5px] text-ink-2">
+        Your account is now in use on another device. <Link href="/signin" className="link font-semibold">Sign in</Link> to read here instead.
+      </p>
+    )}
     <div className="mb-6 grid gap-x-12 gap-y-6 border-b-[3px] border-ink pb-6 lg:grid-cols-12 lg:items-center">
       <div className={offers.length ? 'lg:col-span-6' : 'lg:col-span-9'}>
         <h1 id="lp-title" className="font-display text-[32px] font-black leading-[1.05] tracking-[-0.02em] text-ink sm:text-[46px]">
@@ -376,7 +382,7 @@ function Offer({ join, joinLabel, paywall, offers, more }) {
           <ul>
             {offers.map((o) => (
               <li key={o.id} className="border-b border-line py-2.5 last:border-0">
-                <Link href={join} className="group block">
+                <Link href={`/opportunities/${o.slug}`} className="group block">
                   <span className="headline block text-[17px] leading-snug group-hover:underline">{o.name}</span>
                   {o.benefit_value_text && <span className="mt-0.5 line-clamp-1 text-[14px] font-semibold text-ink-2">{o.benefit_value_text}</span>}
                   <span className="mt-0.5 block text-[13px] text-muted">
@@ -387,13 +393,14 @@ function Offer({ join, joinLabel, paywall, offers, more }) {
             ))}
           </ul>
           {more > 0 && (
-            <Link href={join} className="link text-[14px] font-semibold">
+            <Link href="/opportunities" className="link text-[14px] font-semibold">
               See {more} more
             </Link>
           )}
         </div>
       )}
     </div>
+    </>
   );
 }
 

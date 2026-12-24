@@ -40,7 +40,7 @@ export const metadata = {
   appleWebApp: { capable: true, title: 'RocNews', statusBarStyle: 'default' },
   formatDetection: { telephone: false },
   openGraph: { type: 'website', siteName: 'RocNews', locale: 'en_IN' },
-  twitter: { card: 'summary' },
+  twitter: { card: 'summary_large_image' },
 };
 
 export const viewport = {

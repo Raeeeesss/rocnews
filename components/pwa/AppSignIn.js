@@ -18,7 +18,8 @@ export default function AppSignIn() {
   const app = useInstalledApp();
   const router = useRouter();
   useEffect(() => {
-    if (app) router.replace(APP_SIGN_IN);
+    // Phones only: on a computer the front page always shows, with Login at the top.
+    if (app && window.matchMedia('(pointer: coarse)').matches) router.replace(APP_SIGN_IN);
   }, [app, router]);
   return null;
 }

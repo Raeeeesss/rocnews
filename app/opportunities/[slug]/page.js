@@ -1,8 +1,10 @@
 import Link from '@/components/ui/Link';
-import { requireReader } from '@/lib/access';
+import { isVisitor, requireReader } from '@/lib/access';
+import { paywallEnabled } from '@/lib/env';
+import { ProgrammePreview } from '@/components/opportunities/ProgrammePreview';
 import { notFound } from 'next/navigation';
-import { isStaff } from '@/lib/auth';
-import { getOpportunityBySlug } from '@/lib/data/opportunities';
+import { getSession, isStaff } from '@/lib/auth';
+import { getOpportunityBySlug, listOpportunities } from '@/lib/data/opportunities';
 import { userItemState } from '@/lib/data/user';
 import { INDIA_ELIGIBILITY_LABELS, STATUS_META, TYPE_LABELS, daysUntil } from '@/lib/opportunities/status';
 import { formatDate, formatDateTime, hostname } from '@/lib/format';
@@ -17,7 +19,7 @@ export async function generateMetadata({ params }) {
   const o = await getOpportunityBySlug(slug);
   if (!o) return { title: 'Opportunity' };
   return {
-    title: `${o.name} — ${STATUS_META[o.status]?.label || o.status}`,
+    title: `${o.name}: ${o.benefit_value_text && o.benefit_value_text.length <= 50 ? o.benefit_value_text : TYPE_LABELS[o.type] || 'programme'}`,
     description: (o.summary || `${TYPE_LABELS[o.type]} by ${o.organisation}`).slice(0, 200),
     alternates: { canonical: `/opportunities/${o.slug}` },
   };
@@ -35,6 +37,11 @@ function Field({ label, children }) {
 
 export default async function OpportunityPage({ params }) {
   const { slug } = await params;
+  if (isVisitor(await getSession())) {
+    const [shown, open] = await Promise.all([getOpportunityBySlug(slug), listOpportunities({ status: 'open', sort: 'value', limit: 6 })]);
+    if (!shown) notFound();
+    return <ProgrammePreview o={shown} others={open.filter((x) => x.id !== shown.id).slice(0, 5)} paywall={paywallEnabled()} />;
+  }
   const { user } = await requireReader(`/opportunities/${slug}`);
   const o = await getOpportunityBySlug(slug, { includeDraft: isStaff(user) });
   if (!o) notFound();

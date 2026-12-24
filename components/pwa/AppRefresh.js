@@ -25,7 +25,8 @@ export function requestRefresh() {
 }
 
 // ── Opened from the Home Screen (or installed on a computer)? ──
-const QUERIES = ['(display-mode: standalone)', '(display-mode: fullscreen)', '(display-mode: minimal-ui)'];
+// Not "fullscreen": an ordinary browser window made full screen (the green button on a Mac) matches that too.
+const QUERIES = ['(display-mode: standalone)', '(display-mode: minimal-ui)'];
 function subscribeDisplay(cb) {
   const lists = QUERIES.map((q) => window.matchMedia(q));
   for (const m of lists) m.addEventListener?.('change', cb);
