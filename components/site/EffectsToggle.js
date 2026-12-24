@@ -1,7 +1,7 @@
 'use client';
 
 import { useSyncExternalStore } from 'react';
-import { effectsOff, prefersLessMotion, setEffectsOff, subscribeEffects } from './SeasonalEffects';
+import { effectsOff, prefersLessMotion, setEffectsOff, subscribeEffects } from './seasonal/settings';
 
 // Readers who ask for less motion never see the effects, so they get no switch.
 const snapshot = () => (prefersLessMotion() ? 'none' : effectsOff() ? 'off' : 'on');

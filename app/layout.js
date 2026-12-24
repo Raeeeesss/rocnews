@@ -10,13 +10,14 @@ import AppAlertsPrompt from '@/components/pwa/AppAlertsPrompt';
 import { PullToRefresh } from '@/components/pwa/AppRefresh';
 import UpdateNotice from '@/components/pwa/UpdateNotice';
 import SpecialDayTune from '@/components/pwa/SpecialDayTune';
-import SeasonalEffects from '@/components/site/SeasonalEffects';
+import OpeningCard from '@/components/site/seasonal/OpeningCard';
 import NavProgress from '@/components/site/NavProgress';
 import { getCurrentUser, isStaff } from '@/lib/auth';
 import { readingAccess } from '@/lib/billing/access';
 import { unreadNotificationCount } from '@/lib/data/user';
 import { paywallEnabled, signInRequired, siteUrl } from '@/lib/env';
 import { currentTheme } from '@/lib/seasons';
+import { specialDay } from '@/lib/special-days';
 import AuthLinkCatcher from '@/components/auth/AuthLinkCatcher';
 import './globals.css';
 
@@ -58,6 +59,8 @@ export default async function RootLayout({ children }) {
   const visitor = signInRequired() && !user;
   // Snow, petals, rain…: chosen from today's date in India, so it changes by itself.
   const season = currentTheme();
+  // Festivals open with a card, on the day itself (lib/special-days.js).
+  const today = specialDay();
 
   return (
     <html lang="en" className={`${merriweather.variable} ${playfair.variable} ${roboto.variable}`}>
@@ -65,7 +68,7 @@ export default async function RootLayout({ children }) {
         <Suspense fallback={null}>
           <NavProgress />
         </Suspense>
-        <Header user={user} staff={isStaff(user)} unread={unread} subscribed={access.ok && access.reason !== 'trial'} visitor={visitor} paywall={paywallEnabled()} greeting={season.greeting} />
+        <Header user={user} staff={isStaff(user)} unread={unread} subscribed={access.ok && access.reason !== 'trial'} visitor={visitor} paywall={paywallEnabled()} season={season.id} greeting={season.greeting} />
         <main id="main" className="min-h-[60vh]">
           {children}
         </main>
@@ -83,8 +86,9 @@ export default async function RootLayout({ children }) {
         {/* Home Screen app left open: a small bar when a newer RocNews is live. */}
         <UpdateNotice tabBar={!visitor} />
         <ServiceWorker />
+        {/* Before SpecialDayTune: both read ?wish= from the address, and that one removes it. */}
+        <OpeningCard day={today && { id: today.id, year: today.year }} signedIn={Boolean(user)} />
         <SpecialDayTune />
-        <SeasonalEffects theme={season.id} />
       </body>
     </html>
   );
