@@ -32,10 +32,18 @@ test.describe('visitors who are not signed in', () => {
   });
 
   test('are sent to sign in from every news page', async ({ page }) => {
-    for (const path of ['/ai', '/opportunities', '/search?q=india', '/brief']) {
+    for (const path of ['/ai', '/search?q=india', '/brief']) {
       await page.goto(path);
       await expect(page).toHaveURL(/\/signin\?next=/);
     }
+  });
+
+  test('can see what each programme is, but not how to apply', async ({ page }) => {
+    await page.goto('/opportunities');
+    await page.locator('main li a[href^="/opportunities/"]').first().click();
+    await expect(page.getByText('See who qualifies and how to apply')).toBeVisible();
+    await expect(page.locator('main')).not.toContainText('Required documents');
+    await expect(page.locator('main a[target="_blank"]')).toHaveCount(0);
   });
 
   test('drafts and staff areas stay hidden', async ({ page }) => {

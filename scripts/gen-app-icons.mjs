@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 /**
  * Draws the RocNews app icon and writes every size the site uses:
- *   app/icon.svg and app/favicon.ico (browser tab), app/apple-icon.png and public/icons/*.png.
+ *   app/icon.svg, app/icon1.png and app/favicon.ico (browser tab, search results), app/apple-icon.png and public/icons/*.png.
  * The icon (asked for by the owner on 2026-12-16, from their own sample): a white tile
  * with a black R and a red N. Drawn here for RocNews; it is not, and must not imitate,
  * the Rocduert logo or any other brand's mark.
@@ -51,6 +51,8 @@ const OUT = [
   // Android crops maskable icons to a circle or squircle: keep the letters well inside the safe zone.
   { file: 'public/icons/maskable-512.png', size: 512, body: art({ scale: 0.8 }) },
   { file: 'public/icons/apple-touch-icon.png', size: 180, body: art() },
+  // Search results show the site icon from this one (Google asks for more than 48 px).
+  { file: 'app/icon1.png', size: 192, body: art() },
   { file: 'app/apple-icon.png', size: 180, body: art() },
   { file: 'public/icons/badge-96.png', size: 96, body: badge, transparent: true },
 ];

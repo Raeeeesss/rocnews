@@ -3,7 +3,7 @@ import { PageHeader } from '@/components/ui/Primitives';
 import Prose from '@/components/ui/Prose';
 import { BOT_NAME, botUserAgent } from '@/lib/env';
 
-export const metadata = { title: 'About', description: 'What RocNews is, how it works and who makes it.', alternates: { canonical: '/about' } };
+export const metadata = { title: 'About', description: 'RocNews is a technology news service by Rocduert: AI, apps, developer tools, devices, security and startups from 130 sources, plus free credits and startup programmes.', alternates: { canonical: '/about' } };
 
 export default function AboutPage() {
   return (

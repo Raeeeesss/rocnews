@@ -2,8 +2,9 @@ import Link from '@/components/ui/Link';
 import { cookies } from 'next/headers';
 import { redirect } from 'next/navigation';
 import { getSession } from '@/lib/auth';
-import { requireReader } from '@/lib/access';
-import { paywallEnabled, signInRequired } from '@/lib/env';
+import { isVisitor, requireReader } from '@/lib/access';
+import { paywallEnabled, siteUrl } from '@/lib/env';
+import { siteJsonLd } from '@/lib/structured-data';
 import { indiaPlans } from '@/lib/billing/cashfree';
 import { availablePlans } from '@/lib/billing/plans';
 import { readingAccess } from '@/lib/billing/access';
@@ -42,10 +43,11 @@ const OPEN_STATUSES = ['OPEN', 'DEADLINE SOON', 'LIMITED'];
 export default async function HomePage({ searchParams }) {
   const session = await getSession();
   // Visitors who are not signed in see the front door, not the news.
-  if (signInRequired() && !session.user) {
+  const moved = session.device === 'revoked';
+  if (isVisitor(session)) {
     // The Home Screen app opens here (manifest start_url). Signed out there means a reader
     // who has to sign in again (an iPhone Home Screen app keeps its own sign-in): no prices.
-    if ((await searchParams)?.source === 'pwa') redirect('/signin?app=1');
+    if ((await searchParams)?.source === 'pwa') redirect(moved ? '/signin?reason=device&app=1' : '/signin?app=1');
     const [stats, publishers, programmes, top, latest, offers] = await Promise.all([
       storyCountsSince(24),
       activePublishers(),
@@ -58,7 +60,12 @@ export default async function HomePage({ searchParams }) {
     // Today's real front page: headlines and pictures; reading a story needs an account.
     const [lead, ...rest] = pictureFirst(top);
     const front = { lead, left: rest.slice(0, 5), under: rest.slice(5, 11), latest };
-    return <Landing stats={stats} publishers={publishers} openProgrammes={openProgrammes} plans={availablePlans()} upiPlans={indiaPlans()} paywall={paywallEnabled()} front={front} offers={offers} />;
+    return (
+      <>
+        <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: siteJsonLd(siteUrl()) }} />
+        <Landing stats={stats} publishers={publishers} openProgrammes={openProgrammes} plans={availablePlans()} upiPlans={indiaPlans()} paywall={paywallEnabled()} front={front} offers={offers} moved={moved} />
+      </>
+    );
   }
 
   const { user, access } = await requireReader('/');
