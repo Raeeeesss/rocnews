@@ -57,7 +57,7 @@ self.addEventListener('push', (event) => {
       renotify: Boolean(data.tag),
       icon,
       badge: '/icons/badge-96.png',
-      data: { url },
+      data: { url, tune: typeof data.tune === 'string' && /^[a-z]+$/.test(data.tune) ? data.tune : null },
       timestamp: data.ts || Date.now(),
     });
   // A notification cannot choose its own sound, so an open RocNews window plays the day's tune.
@@ -69,14 +69,21 @@ self.addEventListener('push', (event) => {
 
 self.addEventListener('notificationclick', (event) => {
   event.notification.close();
-  const url = new URL(event.notification.data?.url || '/', self.location.origin).href;
+  const target = new URL(event.notification.data?.url || '/', self.location.origin);
+  const url = target.href;
+  // On a special day the page that opens plays the day's tune (components/pwa/SpecialDayTune.js).
+  const tune = event.notification.data?.tune;
+  if (tune && !target.searchParams.has('wish')) target.searchParams.set('tune', tune);
   event.waitUntil(
     self.clients.matchAll({ type: 'window', includeUncontrolled: true }).then((wins) => {
       const same = wins.find((w) => w.url === url);
-      if (same) return same.focus();
+      if (same) {
+        if (tune) same.postMessage({ type: 'rocnews:tune', tune, tapped: true });
+        return same.focus();
+      }
       const any = wins.find((w) => new URL(w.url).origin === self.location.origin);
-      if (any) return any.navigate(url).then((w) => w && w.focus());
-      return self.clients.openWindow(url);
+      if (any) return any.navigate(target.href).then((w) => w && w.focus());
+      return self.clients.openWindow(target.href);
     }),
   );
 });

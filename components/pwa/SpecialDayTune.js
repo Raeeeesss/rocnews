@@ -7,11 +7,22 @@ import { effectsOff, prefersLessMotion } from '@/components/site/seasonal/settin
 
 /** On a busy day alerts come every minute: the tune plays at most this often. */
 const GAP_MS = 5 * 60_000;
+const LAST_KEY = 'rocnews:tune-at';
+
+// Kept across pages: every tapped alert opens a new one.
+function lastPlayed() {
+  try {
+    return Number(localStorage.getItem(LAST_KEY)) || 0;
+  } catch {
+    return 0;
+  }
+}
 
 /**
  * Plays a special day's tune while RocNews is open: when an alert arrives
- * (public/sw.js sends the message) and after a tap on the day's greeting
- * (/?wish=<day>, on any date, so it can be tried). Browsers allow sound only
+ * or is tapped (public/sw.js sends a message, or opens the page with
+ * ?tune=<day>) and after a tap on the day's greeting (/?wish=<day>).
+ * Both work on any date, so they can be tried. Browsers allow sound only
  * after a touch, so a tune that cannot start yet waits for the first one.
  * Quiet for readers who turned seasonal effects off or ask for less motion.
  */
@@ -26,6 +37,11 @@ export default function SpecialDayTune() {
     const start = (id) => {
       waiting = null;
       lastAt = Date.now();
+      try {
+        localStorage.setItem(LAST_KEY, String(lastAt));
+      } catch {
+        // No storage: the gap lasts for this page.
+      }
       playTune(ctx, id);
     };
     const ask = async (id, { wait = false } = {}) => {
@@ -48,15 +64,17 @@ export default function SpecialDayTune() {
       if (waiting && ctx.state === 'running') start(waiting);
     };
     const onMessage = (event) => {
-      if (event.data?.type === 'rocnews:tune') ask(event.data.tune);
+      if (event.data?.type === 'rocnews:tune') ask(event.data.tune, { wait: event.data.tapped && Date.now() - lastPlayed() >= GAP_MS });
     };
 
     const url = new URL(window.location.href);
     const wish = url.searchParams.get('wish');
-    if (wish) {
-      ask(wish, { wait: true });
-      // Once per tap on the greeting: a reload stays quiet.
+    const tapped = url.searchParams.get('tune');
+    if (wish || tapped) {
+      if (wish || Date.now() - lastPlayed() >= GAP_MS) ask(wish || tapped, { wait: true });
+      // Once per tap: a reload stays quiet.
       url.searchParams.delete('wish');
+      url.searchParams.delete('tune');
       window.history.replaceState(window.history.state, '', url);
     }
     window.addEventListener('pointerup', onTouch);

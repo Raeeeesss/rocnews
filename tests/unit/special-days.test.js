@@ -39,7 +39,7 @@ describe('special days', () => {
   it('dresses alerts without touching the headline, and leaves ordinary days alone', () => {
     const day = specialDay(at('2026-12-25'));
     const msg = { title: 'Data breach at Acme', body: 'Security · WIRED', url: '/story/x' };
-    expect(dressPush(msg, day)).toEqual({ ...msg, body: 'Security · WIRED · 🎄 Merry Christmas', icon: '/icons/days/christmas.png', tune: 'christmas' });
+    expect(dressPush(msg, day)).toEqual({ ...msg, body: '🎄 Merry Christmas · Security · WIRED', icon: '/icons/days/christmas.png', tune: 'christmas' });
     expect(dressPush({ ...msg, url: greetingUrl('christmas') }, day).body).toBe('Security · WIRED');
     expect(dressPush(msg, null)).toBe(msg);
   });
